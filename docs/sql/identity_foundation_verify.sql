@@ -9,11 +9,13 @@ select
   has_table_privilege('authenticated','private.role_assignments','INSERT') as member_can_grant_role;
 -- Expected: false, true, true, false, false, false.
 
-select schemaname, tablename, rowsecurity, forcerowsecurity
-from pg_tables
-where (schemaname = 'public' and tablename = 'member_profiles')
-   or (schemaname = 'private' and tablename in ('member_identity','role_assignments'))
-order by schemaname, tablename;
+select n.nspname as schema_name, c.relname as table_name,
+       c.relrowsecurity as rowsecurity, c.relforcerowsecurity as force_rowsecurity
+from pg_class c
+join pg_namespace n on n.oid = c.relnamespace
+where (n.nspname = 'public' and c.relname = 'member_profiles')
+   or (n.nspname = 'private' and c.relname in ('member_identity','role_assignments'))
+order by schema_name, table_name;
 -- Expected: all three tables show rowsecurity=true.
 
 select schemaname, tablename, policyname, roles, cmd, qual, with_check
