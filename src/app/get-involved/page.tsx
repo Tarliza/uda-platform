@@ -1,0 +1,3 @@
+import type { Metadata } from "next";
+export const metadata:Metadata={title:"Get Involved"};
+export default function GetInvolved(){return <div className="container content"><div className="eyebrow">Get Involved</div><h1>Help shape a more accessible technology community.</h1><p>UDA is being developed for learners, mentors, coding clubs, educational institutions, businesses and organizations.</p><h2>Future participation</h2><p>We intend to create clear ways for people and organizations to express interest, contribute expertise and collaborate when the necessary systems and safeguards are ready.</p><p className="note">Registration and application channels have not launched. We will not collect personal information through an unconfigured form.</p></div>}
