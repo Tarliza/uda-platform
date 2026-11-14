@@ -3,6 +3,11 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { signOut } from "./actions";
 
+// Account authorization must always check the latest database state.
+// Never reuse a rendered member page or a cached Supabase REST response.
+export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+
 export const metadata: Metadata = {
   title: "Member workspace (development)",
   robots: { index: false, follow: false },
@@ -21,7 +26,20 @@ export default async function MemberPage() {
     .eq("user_id", user.id)
     .maybeSingle();
 
-  // Fail closed for missing profile, unexpected queries or pending/suspended.
+  // Fail closed on an RLS miss, missing provisioning or database/API error.
+  // Only diagnostic error codes are logged; never log JWTs, emails, cookies,
+  // passwords or private identity fields.
+  if (profileError) {
+    console.error("[UDA member] profile lookup failed", {
+      code: profileError.code,
+      status: profileError.details ? "database_error_with_details" : "database_error",
+    });
+  } else if (!profile) {
+    console.warn("[UDA member] no RLS-visible member profile");
+  } else if (profile.account_status !== "active") {
+    console.info("[UDA member] account not active");
+  }
+
   const allowed = !profileError && profile?.account_status === "active";
 
   return (
