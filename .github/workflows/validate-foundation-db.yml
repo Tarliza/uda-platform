@@ -23,11 +23,11 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: uda_ci_disposable_only
-          POSTGRES_DB: postgres
+          POSTGRES_DB: uda_ci_only
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-cmd "pg_isready -U postgres -d uda_ci_only"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -36,7 +36,7 @@ jobs:
       PGPORT: '5432'
       PGUSER: postgres
       PGPASSWORD: uda_ci_disposable_only
-      PGDATABASE: postgres
+      PGDATABASE: uda_ci_only
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
