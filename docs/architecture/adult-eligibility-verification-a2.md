@@ -1,10 +1,10 @@
 # UDA A2 — adult eligibility verification proposal
 
-**Status:** A2 **manual-first, no-paid-provider direction approved by UDA owner on 18 November 2026**. Detailed evidence, verifier authority, storage, security, legal review and retention remain UNAPPROVED. Not implemented. A1 risk-based approval is approved; A3–A8 remain unresolved.
+**Status:** A2 **date-of-birth initial screening followed by manual adult verification, with no paid provider, approved by UDA owner on 18 November 2026**. Detailed evidence, verifier authority, storage, security, legal review and retention remain UNAPPROVED. Not implemented. A1 risk-based approval is approved; A3–A8 remain unresolved.
 
 ## Approved A2 direction — no vendor fees (18 November 2026)
 
-- Use **restricted, trained manual verification (A2-M2) first**, subject to an approved evidence and safeguarding workflow.
+- Use **self-reported date of birth for initial age screening**, followed by **restricted, trained manual verification (A2-M2)** before any adult activation, subject to approved privacy, evidence and safeguarding workflows.
 - Do **not** subscribe to, procure, configure or incur charges for any identity-verification provider or other paid service for A2.
 - **2028 is an optional future reconsideration window**, NOT a deadline or commitment to spend. Any paid option in or after 2028 requires a new explicit budget and owner approval.
 - Continue using synthetic accounts only while security, evidence categories, lawful processing, access controls and review/appeal practices are defined.
@@ -26,6 +26,17 @@
 
 The proposed [restricted manual verification checklist and review gates](../development/manual-adult-verification-procedure.md) describes how future trained verifiers would check evidence and record only minimal outcomes. **It is a draft, not permission to collect or retain documents.** Proof categories, verifier appointments and handling procedures still require owner/security/legal approval.
 
+## Approved two-stage age-check design (18 November 2026)
+
+1. **Initial screening (self-report):** At a future, separately authorized application step, the applicant enters their **date of birth**, not a South African ID number. A server-side calculation checks whether the declared date indicates age 18 or older **on the screening date**. Reject nonexistent/future dates, handle calendar boundaries and leap years, and do not use a client-computed age as a trusted result.
+2. **Screening outcome only:** A declared adult is `self_reported_adult_unverified`, **never** `adult_verified`. Missing, invalid, under-18 or disputed dates remain ineligible for adult activation and `pending`. Under-18 safeguarding flows are outside A2 and await A3/A4 decisions.
+3. **Manual independent verification:** An explicitly authorized, trained verifier uses separately approved evidence to establish actual adulthood and correct account mapping, even when the date of birth claims 18+. **No account activation from self-report alone.**
+4. **Approval and activation:** Only a separately authorized, MFA-protected A1 approval workflow, with the A5/A6 controls and audit implementation, may later activate eligible applicants.
+5. **Privacy by design:** Do not put DOB, declared age, ID numbers or age-screening responses in `public.member_profiles`, JWT claims, logs or analytics. Whether the **exact DOB is stored at all**, where, for how long, and how user corrections work require privacy/security review. Prefer minimal screening outcomes where legally sufficient. This update authorizes **design documentation only**, not a live input field, API, storage or processing.
+6. **No paid service:** Keep the current zero-vendor-fee requirement; reconsideration in or after 2028 is optional and requires fresh owner approval.
+
+**Decision boundary:** Initial screening establishes only a *claim*, not identity, date-of-birth authenticity, consent or verified eligibility. It does not set `member_identity.adult_verified_at`, change `is_minor` or change `account_status`.
+
 ## A2 outcome to establish
 
 For purposes of **adult-only membership activation**, an approved verification process must establish that the applicant was **18 or older at the time eligibility was checked**, and that the result belongs to the correct Auth account. A claimed birth date, email confirmation, existing `is_minor` flag, synthetic-account label or user-editable metadata alone is not proof.
@@ -40,7 +51,7 @@ If the outcome cannot be established, keep `public.member_profiles.account_statu
 | **A2-M2: Restricted, trained manual verifier** | Human reviews accepted evidence in a controlled workflow and records the minimal approved outcome | Security of inspection, fraud resistance, staffing, access auditing and evidence-handling/retention must be designed; avoid routine image retention |
 | **A2-M3: Self-attested birth date only** | Low cost and low friction | **Not acceptable as sole evidence** for reliable verified adult eligibility |
 
-**Chosen direction:** A2-M2 restricted manual verification first, without a paid provider. A2-M1 may only be reconsidered in or after 2028 with explicit authorization and a confirmed budget. A2-M3 self-attestation alone remains insufficient. No verification evidence type or fee has been authorized.
+**Chosen direction:** self-reported date-of-birth screening **followed by** A2-M2 restricted manual verification, without a paid provider. A2-M1 may only be reconsidered in or after 2028 with explicit authorization and a confirmed budget. A2-M3 self-attestation alone remains insufficient. No verification evidence type or fee has been authorized.
 
 ## Minimal verification record — proposed fields, not SQL
 
@@ -78,6 +89,9 @@ Store only in a restricted schema, never `public.member_profiles`, public logs, 
 ## Acceptance tests for future implementation
 
 - Under-18 claim, unknown age, contradictory proof or mismatched UID => remains pending.
+- Invalid/future DOB, leap-day birthdays, exactly-18 boundary and timezone/calendar differences => correct screening classification and no activation.
+- Claimed 18+ DOB with no manual verification => pending, never adult-verified.
+- DOB is not stored in member-readable fields, frontend logs or JWT metadata; persistence requires separate approval.
 - Email confirmation or DOB claim alone => not accepted as adult verification.
 - Adult result with no trusted signature/verifier or expired/revoked verification => rejected.
 - Applicant/ordinary member cannot set `adult_verified_at`, modify `is_minor` or activate themselves.
@@ -88,7 +102,7 @@ Store only in a restricted schema, never `public.member_profiles`, public logs, 
 
 ## Decisions to approve before building A2
 
-1. **Method:** A2-M2 manual-first **approved**. Still decide which evidence categories and alternatives are acceptable for actual verification.
+1. **Method:** self-reported DOB initial screening followed by A2-M2 manual verification **approved**. Still decide which evidence categories and alternatives are acceptable for actual verification.
 2. **Who verifies:** separate verifier function vs Membership Administrator permitted to verify and approve routine cases (with audit)?
 3. **Evidence handling:** may UDA ever store images/documents, or only a signed adult-outcome assertion?
 4. **Validity/rechecks:** whether and when to reverify, correction and appeals routes.
