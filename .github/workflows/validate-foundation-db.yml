@@ -1,0 +1,51 @@
+name: Disposable database foundation RLS checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'docs/sql/identity_foundation_review.sql'
+      - 'scripts/db/**'
+      - '.github/workflows/validate-foundation-db.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  foundation-rls:
+    name: PostgreSQL 16 synthetic identity isolation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: uda_ci_disposable_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: uda_ci_disposable_only
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Verify psql availability
+        run: psql --version
+      - name: Setup disposable Supabase-like Auth roles and test accounts
+        run: psql -X -v ON_ERROR_STOP=1 -f scripts/db/ci-bootstrap.sql
+      - name: Apply foundation REVIEW DRAFT to temporary database only
+        run: psql -X -v ON_ERROR_STOP=1 -f docs/sql/identity_foundation_review.sql
+      - name: Test row-level and column-level isolation with fictional members
+        run: psql -X -v ON_ERROR_STOP=1 -f scripts/db/foundation-rls.test.sql
