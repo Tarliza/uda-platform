@@ -1,7 +1,23 @@
 # UDA trusted member activation — design proposal 1
 
-**Status: review-only proposal. NOT an approved production policy or deployed implementation.**  
+**Status: A1 governance rules approved by UDA owner on 18 November 2026; implementation review only. A2–A8 are NOT approved and no activation service has been deployed.**  
 **Depends on:** `docs/architecture/identity-and-authorization.md`, `docs/sql/identity_foundation_review.sql` and the synthetic-account provisioning review in PR #4.
+
+## Approved A1 — risk-based activation governance (18 November 2026)
+
+**Approved by UDA owner in conversation:**
+
+1. One explicitly authorized Membership Administrator may approve a **routine, verified eligible adult** application. A1 does not decide how adulthood is verified (A2).
+2. Sensitive applications require a second, independent approval by a separately authorized reviewer.
+3. No self-approval; a person cannot be both the first and second approver for the same application.
+4. Safeguarding Officers and Security Investigators provide specialist review and clearance, **not automatic activation authority**.
+5. Real minors and applicants whose adult eligibility is not verified **remain pending** until additional age, consent and safeguarding rules are approved.
+
+**Permission boundaries:** No implicit right for founders, leadership, mentors, institution staff or club officials to approve membership. No self-assignment of activation rights. Baseline activation never grants Works, mentoring or administrator capabilities. The membership-approver role and assignment authority are **not yet implemented or assigned**.
+
+**Open A1 operational definitions:** who appoints and revokes administrators/reviewers; exact risk-classification triggers and escalation; appeals and overrides. In addition, A2–A8 remain unresolved and must be satisfied before any real-user approval endpoint or database transition exists.
+
+**Code safety:** `src/lib/activation/approval-policy.ts` is a non-authoritative, fail-closed policy scaffold with negative tests. It *always* returns not eligible for live activation, even when the A1 checks pass. It never authenticates someone, verifies evidence, activates a user or writes SQL.
 
 ## Purpose and boundaries
 
@@ -55,7 +71,7 @@ These statuses **already exist** in `member_profiles`; the diagram does **not** 
 
 | ID | Decision | Currently approved | Proposed guardrail (not policy approval) |
 |---|---|---|---|
-| A1 | Who may request, review and approve activation, and whether approval requires two people | **No** | Least privilege; do not assign yourself or founders any implicit role |
+| A1 | Risk-based approval authority and independent review | **Five governance rules approved; detailed appointments/risk triggers remain open** | Least privilege; no implicit founder or leadership grants |
 | A2 | Minimum evidence to establish adult eligibility | **No** | Do not infer adulthood from a test-user label or `is_minor` default |
 | A3 | Guardian verification, legal basis and age transition for minors | **No** | No real minor onboarding until safeguarding and South African legal review |
 | A4 | Whether minor accounts can be activated at all in the initial release | **No** | Block activation while unresolved |
@@ -87,7 +103,7 @@ Include **real user-scoped JWT/API tests**, negative cases and audit integrity t
 
 ## Delivery gates and current status
 
-- **Current:** design proposal only. No SQL migration, service-role action, public endpoint, activation capability, approval assignment or real identity storage.
+- **Current:** A1 approved design plus fail-closed code scaffold only. No SQL migration, service-role action, public endpoint, activation capability, approval assignment or real identity storage.
 - **Next:** review decisions A1–A8 with UDA owner; security/legal input for age and guardian processing.
 - **Then:** reconcile hosted SQL migration history; write a separately reviewed schema and authorization implementation; run tests with synthetic accounts; review pull request before any deployment.
 - **Until authorized:** leave `uda_test_alex` pending and `is_minor=true`, public registration disabled, deployment protected, and no automatic signup/profile triggers. Do not treat successful synthetic provisioning as verified adulthood.
