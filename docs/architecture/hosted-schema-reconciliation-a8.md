@@ -20,9 +20,17 @@ Project ID: `hgemgzzywqzbydqhpjct` (do not include keys in documentation). SQL i
 - `scripts/db/foundation-rls.test.sql` exercises pending-user username update denial, cross-member read/update denial, active-user own-username update, protected private-table access denial, forbidden update to `account_status`, unauthenticated read denial, table RLS enabled state, and table/column privilege boundaries.
 - Tests use static fictional UUIDs and `SET ROLE` with a simulated `request.jwt.claim.sub`; they are PostgreSQL policy checks **not a substitute for full Supabase Auth JWT/API integration tests**.
 - The GitHub job is scoped to PR changes in the SQL draft, test scripts or workflow (plus manual dispatch), uses no UDA credentials, service tokens or hosted DB connection, and does not add a vendor subscription. GitHub Actions usage is subject to the existing plan limits.
+- Two accidental malformed PostgreSQL dollar-quoting delimiters in the initial DB guards were corrected on the draft branch. A new `scripts/db/ci-fixtures.test.mjs` static safety suite, called by `validate.yml`, now checks the guard syntax, ordering, disposable DB target, and expected negative test coverage before runtime SQL tests are attempted.
 - **Verification:** File commits checked; workflow run results are unconfirmed until GitHub executes the new CI job. Do not claim the SQL assertions have passed until a successful run is observed.
 
 **Caution:** A database-name guard is only an accidental-use defense, not a guarantee against deliberate misconfiguration. Test scripts must still only be invoked by trusted workflows on isolated containers; never reuse project production credentials.
+
+## Read-only security advisory findings (18 November 2026)
+
+- Supabase Security Advisor reported `rls_enabled_no_policy` (INFO) for `private.member_identity` and `private.role_assignments`. These are deliberately closed private tables with RLS on and **no member policies**; do not fix by granting broad `authenticated` or `anon` access. Review role grants and future least-privilege trusted backend design. [Advisor explanation](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy).
+- Supabase Security Advisor reported `auth_leaked_password_protection` (WARN): leaked-password protection disabled. Review whether enabling this feature is available on the existing free plan, its effect on current auth, and user-facing password policy before modifying settings. [Password protection guide](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
+- Vercel project metadata reports the latest deployment is READY but **Vercel Authentication protection applies to all deployments**. `live:false` means this must not be described as a public launch. No deployment/protection settings were changed.
+- GitHub application workflow has an older successful run from an earlier commit; **no confirmed successful run of the newly corrected DB workflow or latest PR head** as of this review.
 
 ## Safe remediation sequence — future review, not migration script
 
