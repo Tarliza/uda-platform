@@ -1,17 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-// Test the compiled TypeScript using Node's type stripping available on Node 22
-// by importing source from a data URL after erasing only the type declarations.
-// The authoritative CI TypeScript check validates the TS file directly.
-import { readFile } from "node:fs/promises";
-
-const source = await readFile(new URL("../../src/lib/activation/approval-policy.ts", import.meta.url), "utf8");
-const stripped = source
-  .replace(/export type ActivationRisk =[\s\S]*?;\n/, "")
-  .replace(/export type ApprovalPolicyInput = \{[\s\S]*?\};\n/, "")
-  .replace(/input: ApprovalPolicyInput/, "input")
-  .replace(/\): \{[\s\S]*?\} \{/, ") {");
-const { evaluateActivationPolicy } = await import("data:text/javascript," + encodeURIComponent(stripped));
+import { evaluateActivationPolicy } from "../../src/lib/activation/approval-policy.ts";
 
 const base = {
   targetUserId:"applicant", targetStatus:"pending", risk:"routine_adult",
