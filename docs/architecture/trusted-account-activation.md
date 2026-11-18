@@ -1,6 +1,6 @@
 # UDA trusted member activation — design proposal 1
 
-**Status: A1 governance rules approved by UDA owner on 18 November 2026; implementation review only. A2 manual-first direction approved; A2 implementation details and A3–A8 are NOT approved and no activation service has been deployed.**  
+**Status: A1 governance rules approved by UDA owner on 18 November 2026; implementation review only. A2 DOB screening followed by manual verification approved; A2 implementation details and A3–A8 are NOT approved and no activation service has been deployed.**  
 **Depends on:** `docs/architecture/identity-and-authorization.md`, `docs/sql/identity_foundation_review.sql` and the synthetic-account provisioning review in PR #4.
 
 ## Approved A1 — risk-based activation governance (18 November 2026)
@@ -21,7 +21,7 @@
 
 ## A2 adult eligibility verification — manual-first direction approved, details open
 
-See [A2 verification options and privacy safeguards](./adult-eligibility-verification-a2.md). Legal majority at 18 is the baseline. The owner approved restricted manual verification first without paid vendors; paid options may only be reconsidered in or after 2028 with fresh approval. Acceptable evidence, storage, verifier authority, recheck schedule and inclusion alternatives remain subject to review. No identity documents or activation have been collected or authorized.
+See [A2 verification options and privacy safeguards](./adult-eligibility-verification-a2.md). Legal majority at 18 is the baseline. The owner approved initial self-reported date-of-birth screening followed by restricted manual verification without paid vendors; paid options may only be reconsidered in or after 2028 with fresh approval. Acceptable evidence, storage, verifier authority, recheck schedule and inclusion alternatives remain subject to review. No identity documents or activation have been collected or authorized.
 
 ## Purpose and boundaries
 
@@ -39,7 +39,7 @@ Existing UDA safeguards retained:
 ## Proposed workflow (subject to decisions below)
 
 1. **Create and link identity.** An authorized operator provisions a pre-existing Auth identity and a `pending` UDA profile. The process checks the Auth UID against the intended email/account and rejects duplicate mappings.
-2. **Collect minimal verification evidence.** The required method and evidence fields are **not decided**. Until approved, absence of authoritative evidence blocks activation. No invented birth date, guardian relationship or `adult_verified_at` value.
+2. **Screen claimed age then verify it separately.** An initial applicant-provided DOB may screen claimed adult eligibility; **this is never proof of adulthood**. A restricted manual verifier must establish actual adulthood using separately approved evidence. Until those methods and controls are implemented, absent authoritative evidence blocks activation. No invented birth date, guardian relationship or `adult_verified_at` value.
 3. **Submit approval request.** A dedicated private record (proposed, not created) names target Auth UID, requested transition, requestor, evidence reference, reason, and status. Do not put confidential evidence in user-editable metadata.
 4. **Independent authorization.** Server validates the acting Auth user, current database role/scope assignment, revocation state, MFA assurance when applicable, eligibility checks, and an approved approval policy. Requested target UID is never itself proof of authorization.
 5. **Atomic decision and audit.** Server/database transaction rechecks current profile status and proof; records approved/denied outcome and prior/new status with actor, time, policy version and reason; performs **only** the permitted status change. Refuse a stale/duplicate decision. Tamper-resistance, access retention and roles require further review.
@@ -76,7 +76,7 @@ These statuses **already exist** in `member_profiles`; the diagram does **not** 
 | ID | Decision | Currently approved | Proposed guardrail (not policy approval) |
 |---|---|---|---|
 | A1 | Risk-based approval authority and independent review | **Five governance rules approved; detailed appointments/risk triggers remain open** | Least privilege; no implicit founder or leadership grants |
-| A2 | Adult eligibility verification method and minimum evidence | **Manual-first/no paid vendor direction approved; evidence and safeguards open** | Do not infer adulthood from a test-user label or `is_minor` default |
+| A2 | Adult eligibility screening and manual verification | **Self-reported DOB screening then manual verification, no paid vendors approved; evidence, storage and safeguards open** | Do not infer adulthood from a test-user label or `is_minor` default |
 | A3 | Guardian verification, legal basis and age transition for minors | **No** | No real minor onboarding until safeguarding and South African legal review |
 | A4 | Whether minor accounts can be activated at all in the initial release | **No** | Block activation while unresolved |
 | A5 | MFA method, assurance, enrollment and recovery for approvers | **No** | No privileged activation endpoint until enforced |
