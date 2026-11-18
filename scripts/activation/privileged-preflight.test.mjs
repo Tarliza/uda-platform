@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { inspectSyntheticPrivilegedAction as check } from "./privileged-preflight.mjs";
+const base={
+  action:"routine_adult_activation",actorAuthenticated:true,actorActive:true,
+  currentScopedGrant:true,revocationChecked:true,sessionAal:"aal2",
+  factorVerified:true,auditAppendReady:true,auditRecordValidated:true,
+  targetPending:true,actorUid:"synthetic-admin",targetUid:"synthetic-applicant",
+};
+test("full synthetic routine scenario cannot authorize a real action",()=>{
+  const r=check(base);assert.equal(r.readyForDesignReview,true);
+  assert.equal(r.realActionAuthorized,false);
+});
+test("AAL1, missing factor and missing grant fail closed",()=>{
+  assert.ok(check({...base,sessionAal:"aal1"}).missing.includes("fresh_aal2_required"));
+  assert.ok(check({...base,factorVerified:false}).missing.includes("verified_mfa_factor_required"));
+  assert.ok(check({...base,currentScopedGrant:false}).missing.includes("current_scoped_grant_required"));
+});
+test("audit failure, revoked assignment and self approval block",()=>{
+  assert.ok(check({...base,auditAppendReady:false}).missing.includes("audit_sink_unavailable"));
+  assert.ok(check({...base,revocationChecked:false}).missing.includes("revocation_check_required"));
+  assert.ok(check({...base,actorUid:base.targetUid}).missing.includes("self_approval_denied"));
+});
+test("minor activation needs two distinct approvers and all other safeguards",()=>{
+  const r=check({...base,action:"minor_activation",firstApproverUid:"synthetic-admin",secondApproverUid:"synthetic-admin"});
+  assert.ok(r.missing.includes("second_independent_approver_required"));
+  assert.ok(r.missing.includes("child_safeguards_unverified"));
+  assert.ok(r.missing.includes("minor_release_not_authorized"));
+});
+test("invalid input or action never grants privileges",()=>{
+  assert.equal(check({}).realActionAuthorized,false);
+  assert.ok(check({...base,action:"unknown"}).missing.includes("unknown_action"));
+  assert.equal(check({...base,targetPending:false}).readyForDesignReview,false);
+});
