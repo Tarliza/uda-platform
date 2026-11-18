@@ -15,12 +15,14 @@ Project ID: `hgemgzzywqzbydqhpjct` (do not include keys in documentation). SQL i
 
 ## Disposable CI test harness — added to PR #5, not yet proven green
 
-- `scripts/db/ci-bootstrap.sql` creates a **fictional** minimal `auth.users` table, `auth.uid()` and test-only `anon`, `authenticated`, `service_role` roles on a temporary PostgreSQL 16 service container.
+- `scripts/db/ci-bootstrap.sql` creates a **fictional** minimal `auth.users` table, `auth.uid()` and test-only `anon`, `authenticated`, `service_role` roles on a temporary PostgreSQL 16 service container, **named `uda_ci_only`**. Both SQL scripts refuse to run if `current_database()` is not `uda_ci_only`; the workflow explicitly configures that disposable database name.
 - The `.github/workflows/validate-foundation-db.yml` workflow applies the **existing, unchanged** `docs/sql/identity_foundation_review.sql` draft *only to that disposable CI database*. This review draft is **not a migration and must never be replayed on hosted UDA**.
 - `scripts/db/foundation-rls.test.sql` exercises pending-user username update denial, cross-member read/update denial, active-user own-username update, protected private-table access denial, forbidden update to `account_status`, unauthenticated read denial, table RLS enabled state, and table/column privilege boundaries.
 - Tests use static fictional UUIDs and `SET ROLE` with a simulated `request.jwt.claim.sub`; they are PostgreSQL policy checks **not a substitute for full Supabase Auth JWT/API integration tests**.
 - The GitHub job is scoped to PR changes in the SQL draft, test scripts or workflow (plus manual dispatch), uses no UDA credentials, service tokens or hosted DB connection, and does not add a vendor subscription. GitHub Actions usage is subject to the existing plan limits.
 - **Verification:** File commits checked; workflow run results are unconfirmed until GitHub executes the new CI job. Do not claim the SQL assertions have passed until a successful run is observed.
+
+**Caution:** A database-name guard is only an accidental-use defense, not a guarantee against deliberate misconfiguration. Test scripts must still only be invoked by trusted workflows on isolated containers; never reuse project production credentials.
 
 ## Safe remediation sequence — future review, not migration script
 
