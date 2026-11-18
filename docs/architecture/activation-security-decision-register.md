@@ -5,6 +5,7 @@
 ## Decisions already given by UDA owner
 
 - **A1:** Risk-based approval: one explicitly authorized administrator for routine verified eligible adult cases; a distinct second approver for sensitive cases; no self-approval or same-person double approvals; safeguarding/security reviewers have no implicit activation power; minor/unverified-age accounts stay pending.
+- **A2 tiered adult membership (approved 18 November 2026):** [Three-level design](./adult-membership-trust-levels.md) distinguishes low-friction basic adult learners, verified capability-specific members, and explicitly appointed privileged members. The tiers are **not** automatic grants or deployed account-status fields; the baseline activation workflow and evidence remain unapproved. Minors are separate under A3/A4.
 - **A2 revised direction (18 November 2026):** Self-reported DOB is screened automatically. Verification should be **risk-based and proportionate**, rather than requiring every routine adult to undergo manual review. Manual verification may be required for higher-risk cases and privileged capabilities. A claimed DOB remains unverified and the exact low-risk activation threshold is not approved. Zero paid verification providers. Optional paid-service review **in or after 2028** requires fresh approval and funding.
 - **A3-2 (approved 18 November 2026):** Every minor activation requires two **distinct, explicitly authorized** approvers. No self-approval, same-person double approval or automatic appointment of guardians, founders or school officials. Guardian authority, lawful consent, safeguarding, MFA, audit and release approval are still independent unsatisfied requirements.
 - **A4 initial-release scope (approved 18 November 2026):** Design for **both adults and minors** from the beginning. **Real minor activation remains blocked** until guardian verification, lawful consent, safeguarding rules and tested permissions are separately approved and implemented. Design readiness does NOT mean minor onboarding or launch approval.
@@ -52,7 +53,7 @@ A staged, privacy-minimizing [guardian verification and child safeguarding A3 pr
 
 **Decision 2 (A4):** **Answered:** design the initial release for both adults and minors. **Still unresolved:** the independent permission to activate real minors after A3 guardian, consent and safeguarding requirements have been approved, implemented and tested.
 
-**Decision 3 (A2-E1):** Which low-risk adult membership features may rely on self-declaration, what stronger evidence is required for full activation, and what triggers higher-risk verification? These are distinct decisions; age claims do not create `adult_verified` status.
+**Decision 3 (A2-R1, implementation pending):** The **three-level adult model is approved**: ordinary learning and suitable community participation should be available at basic adult level, with verified and privileged capability-specific access requiring stronger checks. **Still open:** exact basic activation authority and evidence, what features require cohort/moderation restrictions, and risk escalation triggers. An age claim alone cannot create `adult_verified` status.
 
 Other decisions remain open for subsequent reviews; this document does not define their final policies.
 
