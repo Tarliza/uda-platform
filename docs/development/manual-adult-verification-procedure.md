@@ -1,8 +1,8 @@
 # UDA A2 — manual adult-verification procedure (zero vendor fees)
 
-**Status:** DRAFT STANDARD OPERATING PROCEDURE for review; **not authorization to process real identities**. Owner has approved **initial self-reported date-of-birth screening followed by manual verification, with no paid third-party services**, not the proof categories, verifier appointments, processing notices, or retention schedule. No live verification or activation is enabled by this document.
+**Status:** DRAFT **ESCALATED / HIGHER-RISK ADULT VERIFICATION** PROCEDURE for review, not mandatory for every routine adult under the updated automation-first risk-based A2 direction; **not authorization to process real identities**. Owner has approved **DOB screening and a proportional, risk-based design rather than blanket manual verification for every adult, with no paid third-party services**, not the proof categories, verifier appointments, processing notices, or retention schedule. No live verification or activation is enabled by this document.
 
-**Applies to:** adult-eligibility determination before a future trusted member activation, under the approved risk-based A1 rules. All participants, screenshots and IDs used during development must be **fictional/synthetic**. This procedure assumes the adult eligibility threshold of **18 years** under South African law, subject to legal review of the actual processing setup.
+**Applies to:** cases that a **future, separately approved adult verification risk policy** routes for manual evidence review. The exact eligibility threshold for routine low-risk adult participation/activation is still unapproved under A1/A2. This document must not be used to impose a blanket manual requirement. All participants, screenshots and IDs used during development must be **fictional/synthetic**. This procedure assumes the adult eligibility threshold of **18 years** under South African law, subject to legal review of the actual processing setup.
 
 ## Zero-cost and infrastructure boundaries
 
@@ -22,7 +22,7 @@ Who appoints/revokes these roles, whether the verifier can also be the routine-c
 
 ## Approved screening direction — not a deployed registration flow
 
-Before any manual evidence review, a future applicant would enter a **self-reported date of birth** for initial adult-age screening. The backend should calculate whether the date claims an age of at least **18 years as of the check date** and handle invalid/future dates, February 29 birthdays and year boundaries. The computed result is an **unverified claim**, not proof of adulthood or of account ownership.
+At a future separately authorized application, a person would provide a **self-reported date of birth** for initial adult-age screening. The updated A2 direction routes only cases requiring additional assurance into this manual procedure. The backend should calculate whether the date claims an age of at least **18 years as of the check date** and handle invalid/future dates, February 29 birthdays and year boundaries. The computed result is an **unverified claim**, not proof of adulthood or of account ownership.
 
 - Claimed age 18+ => *eligible to request manual adult verification*, never automatically `adult_verified` or `active`.
 - Claimed under 18, unknown or invalid age => **pending**; do not process through the adult-only activation workflow. A3/A4 rules are required for any minor route.
@@ -56,7 +56,7 @@ If any gate is missing, leave `account_status='pending'` and `is_minor=true` and
 
 ### 1. Identify the correct application and initial DOB claim
 - Retrieve the target record by the trusted **Supabase Auth user ID** using an approved restricted operator workflow.
-- Verify the initial DOB screening was present and indicated a **claimed adult**, but never accept it as evidence of age or identity.
+- For any case escalated by approved risk rules, verify the initial DOB screening was present and indicated a **claimed adult**, but never accept it as evidence of age or identity.
 - Show the verifier only the minimum account matching fields necessary to avoid another UID swap.
 - Do not trust a user-supplied UID, display username or client-editable metadata as proof of account ownership.
 
@@ -99,7 +99,7 @@ Never copy a full ID number, image, national identifier, legal name or exact dat
 | Test scenario | Expected result |
 |---|---|
 | Two synthetic Auth UIDs accidentally swapped | Stop; no verification outcome attributed or account activated |
-| No approved evidence / self-declared DOB only | Pending, never adult-verified |
+| Escalated case with no approved evidence / self-declared DOB only | Pending, never adult-verified |
 | Synthetic DOB is invalid, future, under-18 or missing | Pending; no adult verification or activation |
 | Synthetic DOB indicates 18+ but manual proof missing | Pending; only initial screening may pass |
 | DOB is logged, copied to public profile or JWT | Fail privacy/security acceptance tests |
@@ -113,6 +113,8 @@ Never copy a full ID number, image, national identifier, legal name or exact dat
 | No funded provider or external subscription | Procedure still works in synthetic, manual design/testing mode |
 
 ## Pending UDA decisions (do not silently approve)
+
+- **A2-R1:** exact features permitted for adults on self-declaration, if any; threshold for full adult activation; risk signals and escalation rules; no DOB claim may write `adult_verified_at` or grant privileged access.
 
 - **A2-E0:** recommended transient DOB processing (**E0-1**, not approved); decide if/when to retain only a private screening outcome, plus notice, access, lawful basis, retention/deletion and correction process.
 - **A2-E1:** exact permitted documents/proof categories, including accessible alternatives for persons without SA ID.
