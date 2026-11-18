@@ -111,7 +111,7 @@ The PR includes `scripts/activation/minor-safeguards.mjs` with tests in `scripts
 
 ## A3 owner decisions for next review
 
-**A3-1:** Which relationship/authority evidence categories and verification channels are practical without paid vendors and accessible for nonstandard families? The app can assist reviewers but not certify authority from a checkbox.
+**A3-1:** Review the [zero-vendor-fee guardian-authority evidence options](./guardian-authority-evidence-a3-1.md), including supervised in-person inspection, secure live remote review and specialist referrals for disputed or nonstandard families. **No evidence categories or actual handling process have been approved.** The app can assist reviewers but not certify authority from a checkbox.
 
 **A3-2 (APPROVED):** Every minor activation requires two different, explicitly authorized approvers, with no self-approval or double-counting. **Still open:** appointment authority, MFA, audit, safeguarding clearance and workflow enforcement.
 
