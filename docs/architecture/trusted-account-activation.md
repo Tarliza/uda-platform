@@ -43,6 +43,10 @@ See [A3 review proposal](./guardian-child-safeguarding-a3.md). It maps the propo
 
 See [A5 privileged MFA design](./privileged-mfa-a5.md) and [A6 private decision audit design](./privileged-audit-a6.md). These proposals explore existing Supabase Auth TOTP/\`aal2\` capabilities and minimum append-only, atomic audit outcomes without a paid provider. A synthetic-only helper at \`scripts/activation/privileged-preflight.mjs\` and offline negative tests check missing MFA, revoked grants, missing audit, minor dual approvals and sensitive adult approvals. **These are not deployed MFA, trusted role grants, real audit infrastructure, or permission to activate anyone.** Enrollment, recovery, actor assignments, retention, incident authority and hosting require separate approval.
 
+## A7/A8 account safety and deployment reconciliation — draft review
+
+See [A7 restricted/suspended/reinstatement and appeals design](./account-safety-lifecycle-a7.md) and [A8 read-only Supabase baseline reconciliation findings](./hosted-schema-reconciliation-a8.md). A7 proposes separate authorities for restriction, suspension, reinstatement and appeal; no operational appointments or transitions were made. A8 found that identity foundation tables exist in the hosted project but only the later RLS security migration appears in migration history. **Do not add any new SQL or history entries until the baseline is reconciled and deployment is explicitly authorized.**
+
 ## Safeguard decisions and release readiness
 
 See [activation security decision register](./activation-security-decision-register.md) for the prioritized owner questions A2-E0 through A8 and the zero-vendor-cost automation approach. A pure, offline, fail-closed checklist in `scripts/activation/readiness-checklist.mjs` reports missing release gates; it **never** authorizes activation or changes any account. A2-E0 exact-DOB handling remains unapproved; A4 initial-release dual-audience design is approved, **but authorization to activate real minors is not**.
