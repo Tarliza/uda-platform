@@ -1,6 +1,6 @@
 # UDA A8 — hosted schema baseline and safe deployment reconciliation
 
-**Status: read-only discovery completed on 18 November 2026; reconciliation proposal NOT APPROVED OR EXECUTED.** Do not modify hosted SQL history, user records, account statuses, permissions, production deployment settings or billing under this document.
+**Status: read-only discovery and disposable PostgreSQL test harness added on 18 November 2026; hosted reconciliation proposal NOT APPROVED OR EXECUTED.** Do not modify hosted SQL history, user records, account statuses, permissions, production deployment settings or billing under this document.
 
 ## Read-only observations verified against current hosted UDA Supabase project
 
@@ -10,7 +10,17 @@ Project ID: `hgemgzzywqzbydqhpjct` (do not include keys in documentation). SQL i
 - `public.member_profiles` exists, with `user_id`, `username`, `is_minor`, `account_status`, `created_at`, `updated_at`. This one table uses authenticated `member_read_own_profile` (SELECT) and `active_member_update_own_username` (UPDATE) policies, as expected from the foundation review.
 - `private.member_identity` exists, including protected `legal_name`, `date_of_birth`, `adult_verified_at`, `identity_verified_at` and timestamps. The existence of a private DOB column **does not authorize collecting or storing DOB** under unapproved A2-E0.
 - `private.role_assignments` exists, including `user_id`, role key/scope, `granted_by`, grant timestamp and revocation fields. **Existence of this table does not imply anyone has appointment/activation authority.**
-- No `pg_policies` rows were reported for the two inspected private tables. This is **not** a complete assessment of grants, RLS status or exposed APIs; future review must inspect ACLs, table RLS flags, functions, triggers and runtime JWT negative cases.
+- No `pg_policies` rows were reported for the two inspected private tables. Additional **read-only** `pg_class`/ACL checks confirmed RLS enabled on all three foundation tables. The roles `anon` and `authenticated` have no SELECT on either private table; `authenticated` has SELECT but no INSERT/DELETE on `public.member_profiles`, and `anon` has no SELECT there. This does not prove every row/column-level boundary, as those still require runtime JWT/RLS tests.
+- **Important grant finding:** `has_table_privilege('service_role','public.member_profiles','SELECT')` returned **false** while it returned **true** for both private foundation tables. This matches the repository review draft, which does not grant service_role access to `member_profiles`. A future trusted activation backend must choose and implement a properly reviewed DB access boundary, rather than assume service-role reads/writes work or broadly grant privileged access now. No changes made.
+
+## Disposable CI test harness — added to PR #5, not yet proven green
+
+- `scripts/db/ci-bootstrap.sql` creates a **fictional** minimal `auth.users` table, `auth.uid()` and test-only `anon`, `authenticated`, `service_role` roles on a temporary PostgreSQL 16 service container.
+- The `.github/workflows/validate-foundation-db.yml` workflow applies the **existing, unchanged** `docs/sql/identity_foundation_review.sql` draft *only to that disposable CI database*. This review draft is **not a migration and must never be replayed on hosted UDA**.
+- `scripts/db/foundation-rls.test.sql` exercises pending-user username update denial, cross-member read/update denial, active-user own-username update, protected private-table access denial, forbidden update to `account_status`, unauthenticated read denial, table RLS enabled state, and table/column privilege boundaries.
+- Tests use static fictional UUIDs and `SET ROLE` with a simulated `request.jwt.claim.sub`; they are PostgreSQL policy checks **not a substitute for full Supabase Auth JWT/API integration tests**.
+- The GitHub job is scoped to PR changes in the SQL draft, test scripts or workflow (plus manual dispatch), uses no UDA credentials, service tokens or hosted DB connection, and does not add a vendor subscription. GitHub Actions usage is subject to the existing plan limits.
+- **Verification:** File commits checked; workflow run results are unconfirmed until GitHub executes the new CI job. Do not claim the SQL assertions have passed until a successful run is observed.
 
 ## Safe remediation sequence — future review, not migration script
 
@@ -34,4 +44,4 @@ The current hosted `member_profiles` status model is `pending|active|restricted|
 - What rollback and backup strategy is feasible without paid upgrades, with verified recovery?
 - At what point can protected deployment previews be made available to invited reviewers, without enabling real registration or exposing sensitive data?
 
-**Current action:** documentation and synthetic/offline tests only. No SQL migrations, table changes, new users, activation or Vercel setting changes.
+**Current action:** documentation, read-only hosted metadata checks and disposable-CI test harness only. No hosted SQL migrations, table changes, new users, activation or Vercel setting changes.
