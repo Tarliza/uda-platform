@@ -27,6 +27,10 @@ See [automation-first design guide](./automation-first-principle.md). Automate r
 
 See [A2 verification options and privacy safeguards](./adult-eligibility-verification-a2.md). Legal majority at 18 is the baseline. The owner approved initial self-reported date-of-birth screening followed by restricted manual verification without paid vendors; paid options may only be reconsidered in or after 2028 with fresh approval. Acceptable evidence, storage, verifier authority, recheck schedule and inclusion alternatives remain subject to review. No identity documents or activation have been collected or authorized.
 
+## Safeguard decisions and release readiness
+
+See [activation security decision register](./activation-security-decision-register.md) for the prioritized owner questions A2-E0 through A8 and the zero-vendor-cost automation approach. A pure, offline, fail-closed checklist in `scripts/activation/readiness-checklist.mjs` reports missing release gates; it **never** authorizes activation or changes any account. A2-E0 exact-DOB handling and A4 initial-release minor eligibility remain unapproved.
+
 ## Purpose and boundaries
 
 Provisioning creates a linked Supabase Auth + UDA `member_profiles` identity in the **pending** state; it does not prove adulthood or confer member access. Activation is a **separate, trusted authorization decision**. An Auth session alone never changes membership status.
