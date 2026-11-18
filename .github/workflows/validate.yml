@@ -31,6 +31,8 @@ jobs:
           else
             npm install --no-audit --no-fund
           fi
+      - name: Provisioning validation (offline, no secrets)
+        run: node --test scripts/lib/provisioning-validation.test.mjs
       - name: TypeScript validation
         run: npm run typecheck
       - name: ESLint validation
