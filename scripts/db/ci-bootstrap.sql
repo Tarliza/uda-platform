@@ -3,11 +3,11 @@
 -- the identity foundation draft in PostgreSQL 16 using fictional UUIDs.
 \set ON_ERROR_STOP on
 -- Fail before any DDL unless this is the specifically named disposable CI DB.
-DO $ BEGIN
+DO $$ BEGIN
   IF current_database() <> 'uda_ci_only' THEN
     RAISE EXCEPTION 'UDA database tests require the disposable uda_ci_only database';
   END IF;
-END $;
+END $$;
 CREATE ROLE anon NOLOGIN;
 CREATE ROLE authenticated NOLOGIN;
 CREATE ROLE service_role NOLOGIN;
