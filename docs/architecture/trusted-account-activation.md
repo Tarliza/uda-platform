@@ -1,6 +1,6 @@
 # UDA trusted member activation — design proposal 1
 
-**Status: A1 governance rules approved by UDA owner on 18 November 2026; implementation review only. A2 DOB screening followed by manual verification approved; A2 implementation details, A3 except the approved two-approver rule, A4 minor activation, and A5–A8 are NOT approved and no activation service has been deployed.**  
+**Status: A1 governance rules approved by UDA owner on 18 November 2026; implementation review only. A2 DOB screening with simplified risk-based verification direction approved; A2 implementation details, A3 except the approved two-approver rule, A4 minor activation, and A5–A8 are NOT approved and no activation service has been deployed.**  
 **Depends on:** `docs/architecture/identity-and-authorization.md`, `docs/sql/identity_foundation_review.sql` and the synthetic-account provisioning review in PR #4.
 
 ## Approved A1 — risk-based activation governance (18 November 2026)
@@ -25,7 +25,7 @@ See [automation-first design guide](./automation-first-principle.md). Automate r
 
 ## A2 adult eligibility verification — manual-first direction approved, details open
 
-See [A2 verification options and privacy safeguards](./adult-eligibility-verification-a2.md). Legal majority at 18 is the baseline. The owner approved initial self-reported date-of-birth screening followed by restricted manual verification without paid vendors; paid options may only be reconsidered in or after 2028 with fresh approval. Acceptable evidence, storage, verifier authority, recheck schedule and inclusion alternatives remain subject to review. No identity documents or activation have been collected or authorized.
+See [A2 verification options and privacy safeguards](./adult-eligibility-verification-a2.md). Legal majority at 18 is the baseline. The owner approved DOB screening and an automation-first **risk-based** verification approach, replacing blanket manual document checks for routine adults as the default; manual review is reserved for risk-based escalation, with exact adult eligibility and activation standards still open. paid options may only be reconsidered in or after 2028 with fresh approval. Acceptable evidence, storage, verifier authority, recheck schedule and inclusion alternatives remain subject to review. No identity documents or activation have been collected or authorized.
 
 ## Approved A4 dual-audience initial-release design (18 November 2026)
 
@@ -55,7 +55,7 @@ Existing UDA safeguards retained:
 ## Proposed workflow (subject to decisions below)
 
 1. **Create and link identity.** An authorized operator provisions a pre-existing Auth identity and a `pending` UDA profile. The process checks the Auth UID against the intended email/account and rejects duplicate mappings.
-2. **Screen claimed age then verify it separately.** An initial applicant-provided DOB may screen claimed adult eligibility; **this is never proof of adulthood**. A restricted manual verifier must establish actual adulthood using separately approved evidence. Until those methods and controls are implemented, absent authoritative evidence blocks activation. No invented birth date, guardian relationship or `adult_verified_at` value.
+2. **Screen claimed age and apply future risk-appropriate checks.** DOB alone establishes only a claimed age, not proof of adulthood. Automate checks and escalate to manual evidence review only as required by the separately approved risk and feature-access policy. Until adult activation eligibility rules and trusted evidence controls are approved and implemented, absent authoritative approval blocks activation. No invented birth date, guardian relationship or `adult_verified_at` value.
 3. **Submit approval request.** A dedicated private record (proposed, not created) names target Auth UID, requested transition, requestor, evidence reference, reason, and status. Do not put confidential evidence in user-editable metadata.
 4. **Independent authorization.** Server validates the acting Auth user, current database role/scope assignment, revocation state, MFA assurance when applicable, eligibility checks, and an approved approval policy. Requested target UID is never itself proof of authorization.
 5. **Atomic decision and audit.** Server/database transaction rechecks current profile status and proof; records approved/denied outcome and prior/new status with actor, time, policy version and reason; performs **only** the permitted status change. Refuse a stale/duplicate decision. Tamper-resistance, access retention and roles require further review.
@@ -92,7 +92,7 @@ These statuses **already exist** in `member_profiles`; the diagram does **not** 
 | ID | Decision | Currently approved | Proposed guardrail (not policy approval) |
 |---|---|---|---|
 | A1 | Risk-based approval authority and independent review | **Five governance rules approved; detailed appointments/risk triggers remain open** | Least privilege; no implicit founder or leadership grants |
-| A2 | Adult eligibility screening and manual verification | **Self-reported DOB screening then manual verification, no paid vendors approved; evidence, storage and safeguards open** | Do not infer adulthood from a test-user label or `is_minor` default |
+| A2 | Adult eligibility screening and risk-based verification | **Automation-first risk-based design direction approved; exact adult evidence/activation threshold, storage and safeguards open; no paid vendors** | Do not infer adulthood from a test-user label or `is_minor` default |
 | A3 | Guardian verification, lawful processing and age transition for minors | **Two independent approvers required for every minor activation (A3-2 approved); all other A3 conditions unresolved** | No real minor onboarding until safeguarding and South African legal review |
 | A4 | Initial-release scope and minor activation | **Both adult and minor pathways in design approved; real minor activation NOT authorized** | Block activation until A3 guardian/consent/safeguarding requirements and child-specific tests pass |
 | A5 | MFA method, assurance, enrollment and recovery for approvers | **No** | No privileged activation endpoint until enforced |
