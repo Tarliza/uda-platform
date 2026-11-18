@@ -1,6 +1,6 @@
 # UDA trusted member activation — design proposal 1
 
-**Status: A1 governance rules approved by UDA owner on 18 November 2026; implementation review only. A2 DOB screening followed by manual verification approved; A2 implementation details and A3–A8 are NOT approved and no activation service has been deployed.**  
+**Status: A1 governance rules approved by UDA owner on 18 November 2026; implementation review only. A2 DOB screening followed by manual verification approved; A2 implementation details, A3, A4 minor activation, and A5–A8 are NOT approved and no activation service has been deployed.**  
 **Depends on:** `docs/architecture/identity-and-authorization.md`, `docs/sql/identity_foundation_review.sql` and the synthetic-account provisioning review in PR #4.
 
 ## Approved A1 — risk-based activation governance (18 November 2026)
@@ -27,9 +27,13 @@ See [automation-first design guide](./automation-first-principle.md). Automate r
 
 See [A2 verification options and privacy safeguards](./adult-eligibility-verification-a2.md). Legal majority at 18 is the baseline. The owner approved initial self-reported date-of-birth screening followed by restricted manual verification without paid vendors; paid options may only be reconsidered in or after 2028 with fresh approval. Acceptable evidence, storage, verifier authority, recheck schedule and inclusion alternatives remain subject to review. No identity documents or activation have been collected or authorized.
 
+## Approved A4 dual-audience initial-release design (18 November 2026)
+
+The owner chose to **design the initial UDA release for both adults and minors**. This rejects an adult-only architectural scope; it does **not** enable real child onboarding or activation. Minor accounts remain `pending` until guardian eligibility, lawful consent, age transitions, safeguarding roles, age-appropriate privacy, cohort access and supervised communications are reviewed, approved, implemented and tested under A3 and a separate minor-release authorization. A self-reported date of birth does not verify age, identity or guardianship. Do not silently reduce UDA Learn or Connect to an adult-only product, or turn on minor access based solely on this design decision.
+
 ## Safeguard decisions and release readiness
 
-See [activation security decision register](./activation-security-decision-register.md) for the prioritized owner questions A2-E0 through A8 and the zero-vendor-cost automation approach. A pure, offline, fail-closed checklist in `scripts/activation/readiness-checklist.mjs` reports missing release gates; it **never** authorizes activation or changes any account. A2-E0 exact-DOB handling and A4 initial-release minor eligibility remain unapproved.
+See [activation security decision register](./activation-security-decision-register.md) for the prioritized owner questions A2-E0 through A8 and the zero-vendor-cost automation approach. A pure, offline, fail-closed checklist in `scripts/activation/readiness-checklist.mjs` reports missing release gates; it **never** authorizes activation or changes any account. A2-E0 exact-DOB handling remains unapproved; A4 initial-release dual-audience design is approved, **but authorization to activate real minors is not**.
 
 ## Purpose and boundaries
 
@@ -86,7 +90,7 @@ These statuses **already exist** in `member_profiles`; the diagram does **not** 
 | A1 | Risk-based approval authority and independent review | **Five governance rules approved; detailed appointments/risk triggers remain open** | Least privilege; no implicit founder or leadership grants |
 | A2 | Adult eligibility screening and manual verification | **Self-reported DOB screening then manual verification, no paid vendors approved; evidence, storage and safeguards open** | Do not infer adulthood from a test-user label or `is_minor` default |
 | A3 | Guardian verification, legal basis and age transition for minors | **No** | No real minor onboarding until safeguarding and South African legal review |
-| A4 | Whether minor accounts can be activated at all in the initial release | **No** | Block activation while unresolved |
+| A4 | Initial-release scope and minor activation | **Both adult and minor pathways in design approved; real minor activation NOT authorized** | Block activation until A3 guardian/consent/safeguarding requirements and child-specific tests pass |
 | A5 | MFA method, assurance, enrollment and recovery for approvers | **No** | No privileged activation endpoint until enforced |
 | A6 | Required audit fields, audit storage, access, retention and incident response | **No** | No approval action without authoritative reviewable record |
 | A7 | Restriction/suspension/reinstatement authority and appeal process | **No** | Prevent silent reactivation |
