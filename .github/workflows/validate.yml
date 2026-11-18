@@ -31,6 +31,8 @@ jobs:
           else
             npm install --no-audit --no-fund
           fi
+      - name: Activation policy negative tests (offline)
+        run: node --test scripts/activation/approval-policy.test.mjs
       - name: TypeScript validation
         run: npm run typecheck
       - name: ESLint validation
