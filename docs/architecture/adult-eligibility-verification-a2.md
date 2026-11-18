@@ -22,6 +22,10 @@
 
 **Interpretation limit:** These authorities do not select a single mandatory ID-check method for UDA. The legal basis, notices, processor contracts, safe evidence-handling procedure and appropriate retention periods must be assessed by qualified local counsel before real onboarding.
 
+## Draft no-fee operating procedure
+
+The proposed [restricted manual verification checklist and review gates](../development/manual-adult-verification-procedure.md) describes how future trained verifiers would check evidence and record only minimal outcomes. **It is a draft, not permission to collect or retain documents.** Proof categories, verifier appointments and handling procedures still require owner/security/legal approval.
+
 ## A2 outcome to establish
 
 For purposes of **adult-only membership activation**, an approved verification process must establish that the applicant was **18 or older at the time eligibility was checked**, and that the result belongs to the correct Auth account. A claimed birth date, email confirmation, existing `is_minor` flag, synthetic-account label or user-editable metadata alone is not proof.
