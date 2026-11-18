@@ -26,6 +26,10 @@
 
 The proposed [restricted manual verification checklist and review gates](../development/manual-adult-verification-procedure.md) describes how future trained verifiers would check evidence and record only minimal outcomes. **It is a draft, not permission to collect or retain documents.** Proof categories, verifier appointments and handling procedures still require owner/security/legal approval.
 
+## Automation-first principle approved (18 November 2026)
+
+UDA owner approved [automation-first development across UDA](./automation-first-principle.md): software should handle routine validation, calculations, case organization and auditing wherever safe; humans remain responsible for authenticity checks, safeguarding and privileged decisions. A pure offline test-only screening helper at `scripts/activation/age-screening.mjs` is implemented and tested using synthetic DOBs. It **does not collect data**, verify identity or grant access. The app is not connected to this helper and no live onboarding exists. Leap-day age screening uses a **provisional conservative 1 March rule for non-leap years**, subject to legal/business review before live use. A2-E0 exact-DOB retention and evidence acceptance remain undecided.
+
 ## Approved two-stage age-check design (18 November 2026)
 
 1. **Initial screening (self-report):** At a future, separately authorized application step, the applicant enters their **date of birth**, not a South African ID number. A server-side calculation checks whether the declared date indicates age 18 or older **on the screening date**. Reject nonexistent/future dates, handle calendar boundaries and leap years, and do not use a client-computed age as a trusted result.
