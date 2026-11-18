@@ -27,6 +27,16 @@ test("minor activation needs two distinct approvers and all other safeguards",()
   assert.ok(r.missing.includes("child_safeguards_unverified"));
   assert.ok(r.missing.includes("minor_release_not_authorized"));
 });
+test("sensitive adult cases require two independent current approvals",()=>{
+  const r=check({...base,action:"sensitive_adult_activation",firstApproverUid:"synthetic-admin",secondApproverUid:"synthetic-admin"});
+  assert.ok(r.missing.includes("second_independent_approver_required"));
+  assert.ok(r.missing.includes("second_approval_unverified"));
+});
+test("role assignment requires eligibility but is not a pending-account activation",()=>{
+  const r=check({...base,action:"role_grant",targetPending:false,targetEligibleForRole:true});
+  assert.equal(r.readyForDesignReview,true);
+  assert.equal(r.realActionAuthorized,false);
+});
 test("invalid input or action never grants privileges",()=>{
   assert.equal(check({}).realActionAuthorized,false);
   assert.ok(check({...base,action:"unknown"}).missing.includes("unknown_action"));
