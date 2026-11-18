@@ -43,6 +43,8 @@ jobs:
         run: node --test scripts/activation/risk-triage.test.mjs
       - name: Adult trust level isolation tests (synthetic only)
         run: node --test scripts/activation/adult-trust-boundaries.test.mjs
+      - name: Privileged MFA and audit preflight tests (synthetic only)
+        run: node --test scripts/activation/privileged-preflight.test.mjs
       - name: TypeScript validation
         run: npm run typecheck
       - name: ESLint validation
