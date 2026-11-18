@@ -1,6 +1,6 @@
 # UDA trusted member activation — design proposal 1
 
-**Status: A1 governance rules approved by UDA owner on 18 November 2026; implementation review only. A2–A8 are NOT approved and no activation service has been deployed.**  
+**Status: A1 governance rules approved by UDA owner on 18 November 2026; implementation review only. A2 manual-first direction approved; A2 implementation details and A3–A8 are NOT approved and no activation service has been deployed.**  
 **Depends on:** `docs/architecture/identity-and-authorization.md`, `docs/sql/identity_foundation_review.sql` and the synthetic-account provisioning review in PR #4.
 
 ## Approved A1 — risk-based activation governance (18 November 2026)
@@ -19,9 +19,9 @@
 
 **Code safety:** `src/lib/activation/approval-policy.ts` is a non-authoritative, fail-closed policy scaffold with negative tests. It *always* returns not eligible for live activation, even when the A1 checks pass. It never authenticates someone, verifies evidence, activates a user or writes SQL.
 
-## A2 adult eligibility verification — proposed, not approved
+## A2 adult eligibility verification — manual-first direction approved, details open
 
-See [A2 verification options and privacy safeguards](./adult-eligibility-verification-a2.md). Legal majority at 18 is the baseline, but the method, evidence storage, verifier authority, recheck schedule and inclusion alternatives remain subject to review. No identity documents or activation have been collected or authorized.
+See [A2 verification options and privacy safeguards](./adult-eligibility-verification-a2.md). Legal majority at 18 is the baseline. The owner approved restricted manual verification first without paid vendors; paid options may only be reconsidered in or after 2028 with fresh approval. Acceptable evidence, storage, verifier authority, recheck schedule and inclusion alternatives remain subject to review. No identity documents or activation have been collected or authorized.
 
 ## Purpose and boundaries
 
@@ -76,7 +76,7 @@ These statuses **already exist** in `member_profiles`; the diagram does **not** 
 | ID | Decision | Currently approved | Proposed guardrail (not policy approval) |
 |---|---|---|---|
 | A1 | Risk-based approval authority and independent review | **Five governance rules approved; detailed appointments/risk triggers remain open** | Least privilege; no implicit founder or leadership grants |
-| A2 | Minimum evidence to establish adult eligibility | **No** | Do not infer adulthood from a test-user label or `is_minor` default |
+| A2 | Adult eligibility verification method and minimum evidence | **Manual-first/no paid vendor direction approved; evidence and safeguards open** | Do not infer adulthood from a test-user label or `is_minor` default |
 | A3 | Guardian verification, legal basis and age transition for minors | **No** | No real minor onboarding until safeguarding and South African legal review |
 | A4 | Whether minor accounts can be activated at all in the initial release | **No** | Block activation while unresolved |
 | A5 | MFA method, assurance, enrollment and recovery for approvers | **No** | No privileged activation endpoint until enforced |
