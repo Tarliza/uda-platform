@@ -1,6 +1,20 @@
 # UDA A3 — guardian consent and safeguarding workflow proposal
 
-**Status: REVIEW-ONLY DESIGN (18 November 2026). NOT APPROVED AS LAW, IDENTITY/CONSENT POLICY, OR AN IMPLEMENTED FEATURE.** A4: UDA owner approved designing the initial release for **both adults and minors**. Real minor onboarding, personal-information collection, consent processing and activation remain **disabled** pending explicit A3 decisions, legal/safeguarding review and tested operational authorization. Zero paid-service requirement continues.
+**Status: A3-2 two-independent-approver rule APPROVED by UDA owner (18 November 2026); remaining A3 guardian, consent, privacy and safeguarding rules are REVIEW-ONLY and NOT approved or implemented.** A4: UDA owner approved designing the initial release for **both adults and minors**. Real minor onboarding, personal-information collection, consent processing and activation remain **disabled** pending explicit A3 decisions, legal/safeguarding review and tested operational authorization. Zero paid-service requirement continues.
+
+## Approved A3-2 rule — independent dual approval for every minor activation
+
+**Approved by UDA owner on 18 November 2026:**
+
+- **Every minor activation must receive two separate, affirmative decisions from two different explicitly authorized approvers**. This applies to *all* minor cases, not just those classified as sensitive.
+- Neither approver may be the minor applicant, approve their own account, or count as both first and second approver. No implied approval authority arises from being a guardian, founder, school facilitator, safeguarding officer, mentor or existing adult membership administrator.
+- Each approver's authority must be separately established and current at decision time; role appointment, revocation, MFA assurance, audit and workflow controls remain pending implementation.
+- **Two approvals are necessary, never sufficient:** verified guardian/competent-person legal authority, applicable lawful consent/processing grounds, minor-specific safeguarding checks and a separate release authorization are also required.
+- Both decisions must relate to the *same* child account and approval request. A future trusted backend must reject duplicates, stale or revoked approvals and conflicting decisions, enforce status checks and produce an audit trail before an atomic transition.
+- **No exception or emergency bypass is approved.** Appeals, special cases, identity evidence criteria and who appoints approvers require subsequent decisions.
+- This approval **does not activate any minor account, appoint any reviewer, collect guardian information, write SQL, or enable registration**.
+
+This rule is more restrictive than the approved A1 one-approver pathway for routine verified adults. A minor must never inherit that adult-only exception.
 
 ## Source basis, limits and legal review
 
@@ -28,8 +42,8 @@ CONSENT REVIEW (lawful basis and scope separately approved)
 SAFEGUARDING CHECK
     │ communications, pseudonyms, assigned cohorts, visibility, incident path
     ▼
-A1-ALIGNED MEMBERSHIP DECISION (minor authority policy NOT YET DECIDED)
-    │ privileged MFA, independent review where required, immutable audit
+MINOR MEMBERSHIP DECISION (two independent authorized approvals REQUIRED)
+    │ distinct first + second approvers; MFA and auditable decisions; all remaining safeguards
     ▼
 ACTIVE MINOR (DISABLED; requires explicit owner minor-release approval)
 ```
@@ -48,7 +62,7 @@ ACTIVE MINOR (DISABLED; requires explicit owner minor-release approval)
 | Assigned school facilitator | Read only expressly permitted progress for assigned cohorts once separately scoped | Consent on behalf of a guardian by virtue of employment, cross-school access |
 | UDA Works staff or mentors | Only specifically approved, supervised role-specific workflows | Unsupervised minor communications, unrestricted minor profiles or identity data |
 
-**Unresolved:** who appoints/revokes these roles; whether two independent approvers are always required for a minor; what additional safeguarding sign-off is mandatory. Do not infer the adult routine one-approver rule is sufficient for minors.
+**Resolved A3-2:** Two different authorized approvers are required for **every** minor activation. **Unresolved:** who appoints/revokes these roles, specific minor-approval capability/grant scope, required MFA/audit controls and any additional safeguarding sign-off. No person has been appointed. Do not infer the adult routine one-approver rule is sufficient for minors.
 
 ## Minimum safeguards, proposed
 
@@ -83,7 +97,7 @@ ACTIVE MINOR (DISABLED; requires explicit owner minor-release approval)
 - [ ] Child-specific legal basis, purpose limitation, privacy notice and lawful exception/consent grounds reviewed.
 - [ ] Competent-person qualification and relationship evidence categories approved.
 - [ ] Actual relationship/guardian verification and correction, contested/revoked authority process approved.
-- [ ] Child-specific activation approval and escalation authority explicitly assigned and implemented; independent dual-review question settled.
+- [ ] Approved dual-approval rule **implemented and tested** with two distinct, currently authorized approvers; appointment and revocation policy separately approved. **The rule itself is approved; implementation and assignments are not.**
 - [ ] Informed consent content, exact purpose/version, withdrawal, expiry and reconsent conditions approved.
 - [ ] Private RLS/API scopes, audit and retention (A6), privileged MFA (A5), safe communications and incident response implemented.
 - [ ] Tests cover forged guardian, multiple/disputed guardians, revoked consent, unauthorized facilitator, child self-consent, age transition, cross-child reads, direct messages, duplicate/replayed decisions and suspected abuse reporting.
@@ -93,7 +107,7 @@ ACTIVE MINOR (DISABLED; requires explicit owner minor-release approval)
 
 **A3-1:** Which relationship/authority evidence categories and verification channels are practical without paid vendors and accessible for nonstandard families? The app can assist reviewers but not certify authority from a checkbox.
 
-**A3-2:** Should **every minor activation** require an independent second authorized decision (proposed security default), or should UDA first consider a different reviewed escalation model?
+**A3-2 (APPROVED):** Every minor activation requires two different, explicitly authorized approvers, with no self-approval or double-counting. **Still open:** appointment authority, MFA, audit, safeguarding clearance and workflow enforcement.
 
 **A3-3:** Which educational purposes and platform capabilities should be covered by what consent/other lawful legal basis? Guardian consent for participation should not silently become consent for portfolios, third-party projects, marketing or Works assignments.
 
