@@ -25,6 +25,7 @@ export default async function PathwayPage({ params }: Props) {
     <article className="container content learn">
       <Link href="/learn">All Learn pathways</Link>
       <h1>{item.title}</h1>
+      <p><a className="practice-next" href={"/learn/" + item.slug + "/worksheet"} download>Download the {item.title} worksheet (.txt)</a><br />Open the saved file on your phone to practise offline.</p>
       <nav aria-label="Pathway steps">
         <ol>
           <li><a href="#lesson">{item.lesson}</a></li>
@@ -36,6 +37,9 @@ export default async function PathwayPage({ params }: Props) {
       <p>{item.explanation}</p>
       <pre><code>{item.example}</code></pre>
       <p>{item.walkthrough}</p>
+      <h3>Try it yourself</h3>
+      <p>{item.challenge}</p>
+      <details><summary>Check your answer</summary><p>{item.answer}</p></details>
       <h2 id="project" tabIndex={-1}>{item.project}</h2>
       <ol>{item.steps.map(step => <li key={step}>{step}</li>)}</ol>
       <h3>Check your work</h3>

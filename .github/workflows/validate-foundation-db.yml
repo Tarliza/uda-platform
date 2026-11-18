@@ -65,3 +65,26 @@ jobs:
           curl --silent --show-error --fail --retry 12 --retry-connrefused \
             --retry-delay 1 --max-time 3 http://127.0.0.1:35431/ >/dev/null
           node --test scripts/db/api/member-reads.test.mjs
+
+  local-auth:
+    name: Disposable Supabase Auth session lifecycle
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Exercise Auth and Data API in an unlinked local stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/uda-auth-ci"
+          cd "$RUNNER_TEMP/uda-auth-ci"
+          cli=(npx --yes supabase@2.39.2)
+          "${cli[@]}" init
+          trap '"${cli[@]}" stop --no-backup >/dev/null' EXIT
+          "${cli[@]}" start -x studio,storage-api,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta,inbucket >/dev/null
+          psql -X -v ON_ERROR_STOP=1 postgres://postgres:postgres@127.0.0.1:54322/postgres -f "$GITHUB_WORKSPACE/docs/sql/identity_foundation_review.sql"
+          export UDA_LOCAL_ANON_KEY
+          UDA_LOCAL_ANON_KEY=$("${cli[@]}" status -o json | jq -er '.ANON_KEY')
+          node --test "$GITHUB_WORKSPACE/scripts/db/api/local-auth.test.mjs"
