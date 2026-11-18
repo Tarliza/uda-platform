@@ -30,6 +30,18 @@ Before any manual evidence review, a future applicant would enter a **self-repor
 - Whether exact DOB is retained at all, its restricted storage location, lawful purpose, notice and deletion period remain unresolved. No public-profile DOB, JWT/user metadata, logs or analytics.
 - **No live DOB form, handler, collection or DB migration is authorized by this documentation update.** Synthetic DOB values may be used in offline tests.
 
+## Proposed privacy handling of the self-reported DOB — pending A2-E0 approval
+
+**Recommended option E0-1 (not yet approved):** Compute a claimed-adult screening result on the trusted server and **discard the exact self-reported DOB after that calculation**. If needed for later manual review, retain only a minimal private `self_reported_adult_unverified` / `adult_screen_not_passed` result with Auth UID, timestamp and policy version, **only after** the restricted data model, access rights, notices and retention requirements are approved.
+
+- No raw DOB in URL/query strings, browser storage, JWTs, public member profiles, analytics, request/application logs or error tracking.
+- No public onboarding or DOB input fields yet. Use invented DOBs in offline tests only.
+- A correction requires a fresh screening submission, not retrieval of the old self-reported DOB.
+- A claimed adult remains **unverified** until independent manual verification; unknown/under-18 claims remain pending.
+- Real data processing, retention periods and any exceptional raw DOB storage require additional UDA approval and appropriate South African privacy/legal review.
+
+See [A2-E0 options and unresolved questions](../architecture/adult-eligibility-verification-a2.md#a2-e0--date-of-birth-handling-proposal-owner-decision-pending).
+
 ## Proposed checklist for each future case
 
 ### 0. Readiness gate — STOP if any requirement is missing
@@ -102,7 +114,7 @@ Never copy a full ID number, image, national identifier, legal name or exact dat
 
 ## Pending UDA decisions (do not silently approve)
 
-- **A2-E0:** whether/how to retain exact self-reported DOB, approved notice, server-calculated screening results and correction/deletion process.
+- **A2-E0:** recommended transient DOB processing (**E0-1**, not approved); decide if/when to retain only a private screening outcome, plus notice, access, lawful basis, retention/deletion and correction process.
 - **A2-E1:** exact permitted documents/proof categories, including accessible alternatives for persons without SA ID.
 - **A2-E2:** in-person vs secure remote verification; proof of account-holder correspondence and fraud mitigations.
 - **A2-E3:** who can be appointed as verifier, and whether one person can verify and routinely approve a case.
