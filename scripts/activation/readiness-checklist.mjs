@@ -13,7 +13,7 @@ export const REQUIRED_RELEASE_GATES = Object.freeze([
   { id: "A2-evidence", description: "Adult evidence categories, verifier authority, access, notice and retention approved" },
   { id: "A2-E0", description: "Raw DOB handling, screening-result retention and correction policy approved" },
   { id: "A3", description: "Guardian and legal safeguards reviewed; minor cases blocked until separately authorized" },
-  { id: "A4", description: "Initial-release minor eligibility explicitly decided; default is no minor activation" },
+  { id: "A4", description: "Dual-audience initial-release design approved; real minor activation remains blocked until A3 child safeguards, separate authorization and tests are complete" },
   { id: "A5", description: "Privileged MFA assurance, enrollment and recovery implemented and tested" },
   { id: "A6", description: "Immutable audit, access restrictions, incident handling and retention reviewed and tested" },
   { id: "A7", description: "Restriction, suspension, reinstatement and appeal permissions decided and tested" },
