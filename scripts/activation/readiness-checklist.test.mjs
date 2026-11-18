@@ -13,6 +13,12 @@ test("A1 and A2 direction alone do not clear verification or safeguarding", () =
   for (const id of ["A2-E0","A3","A4","A5","A6","A7","A8"])
     assert.ok(report.blocked.some(x=>x.id===id));
 });
+test("A4 dual-audience design alone does not clear the minor activation gate", () => {
+  const report = inspectActivationReleaseReadiness([]);
+  assert.ok(report.blocked.some(x => x.id === "A4"));
+  assert.ok(report.blocked.some(x => x.id === "A3"));
+  assert.equal(report.activationAuthorized, false);
+});
 test("partial gates produce an actionable review queue", () => {
   const report = inspectActivationReleaseReadiness(["A3","A4"]);
   assert.equal(report.blocked.some(x=>x.id==="A3"), false);
