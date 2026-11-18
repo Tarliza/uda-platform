@@ -1,6 +1,10 @@
 # UDA A2 — adult eligibility verification proposal
 
-**Status:** UDA owner approved a **simplified, automation-first, risk-based verification design direction** on 18 November 2026, revising the earlier blanket manual-first approach. DOB remains an initial *self-reported* screen. Exact low-risk adult activation evidence and authority are still undecided, and no live verification/activation is enabled. Detailed evidence, verifier authority, storage, security, legal review and retention remain UNAPPROVED. Not implemented. A1 risk-based approval is approved; A3–A8 remain unresolved.
+**Status:** UDA owner approved a **simplified, automation-first, risk-based verification design direction** on 18 November 2026, revising the earlier blanket manual-first approach. DOB remains an initial *self-reported* screen. The tiered adult design is now approved, but its exact low-risk activation evidence and authority are still undecided, and no live verification/activation is enabled. Detailed evidence, verifier authority, storage, security, legal review and retention remain UNAPPROVED. Not implemented. A1 risk-based approval is approved; A3–A8 remain unresolved.
+
+## Approved three-level adult membership design (18 November 2026)
+
+The owner approved the [three-level adult participation and trust model](./adult-membership-trust-levels.md): **basic** self-declared adult learner/member access (no routine documents), **verified** capability-specific trust for mentors and comparable responsibilities, and **privileged** access only by explicit scoped appointment with appropriate MFA/audit. Public learning material may remain available without an account. These levels describe differentiated future permissions, not three live database roles or immediate signup/activation. Existing A1 approval safeguards remain until the specific low-risk activation process is separately approved. Minors follow A3/A4 instead; no real minors may be activated.
 
 ## Updated approval — proportionate, risk-based verification (18 November 2026)
 
