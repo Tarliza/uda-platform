@@ -2,6 +2,10 @@
 
 **Status: A3-2 two-independent-approver rule APPROVED by UDA owner (18 November 2026); remaining A3 guardian, consent, privacy and safeguarding rules are REVIEW-ONLY and NOT approved or implemented.** A4: UDA owner approved designing the initial release for **both adults and minors**. Real minor onboarding, personal-information collection, consent processing and activation remain **disabled** pending explicit A3 decisions, legal/safeguarding review and tested operational authorization. Zero paid-service requirement continues.
 
+## Relationship to simplified risk-based verification (18 November 2026)
+
+The owner approved **simpler, automated, risk-based registration** rather than routine blanket identity-document checks for every applicant. This changes the proposed *administrative burden*, **not the legal standards or the approved A3-2 dual-approval rule**. Do not demand documents as a blanket default without approved justification; automate basic completeness, consent-scope tracking, reminders and escalation queues when privacy requirements permit. But **a self-declared parent/guardian relationship or checkbox does not establish legal authority or valid consent**, and current real minor activation stays disabled until lawful, accessible verification, safeguarding, audit and explicit release controls are approved and working. No new real collection is authorized.
+
 ## Approved A3-2 rule — independent dual approval for every minor activation
 
 **Approved by UDA owner on 18 November 2026:**
