@@ -39,6 +39,8 @@ jobs:
         run: node --test scripts/activation/readiness-checklist.test.mjs
       - name: Minor safeguarding preflight tests (synthetic only)
         run: node --test scripts/activation/minor-safeguards.test.mjs
+      - name: Risk-based triage tests (synthetic only)
+        run: node --test scripts/activation/risk-triage.test.mjs
       - name: TypeScript validation
         run: npm run typecheck
       - name: ESLint validation
