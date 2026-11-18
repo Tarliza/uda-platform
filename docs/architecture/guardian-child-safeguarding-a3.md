@@ -83,6 +83,12 @@ ACTIVE MINOR (DISABLED; requires explicit owner minor-release approval)
 
 **Impossible to claim from self-report alone:** legal parent/guardian status, competent-person authority, genuine informed consent, adult age, fitness to mentor minors. An email link or OTP proves at most control of a channel, not legal authority.
 
+## Offline implementation aid — synthetic A3 preflight (not authorization)
+
+The PR includes `scripts/activation/minor-safeguards.mjs` with tests in `scripts/activation/minor-safeguards.test.mjs`, wired into GitHub CI. Its sole purpose is to **list missing safeguards in fictional cases**: pending account, two different affirmative approvers, same child/request, unrevoked decisions, verified guardian authority, reviewed lawful processing basis, scoped consent/exception, safeguarding readiness, current grants, MFA, audit and independent minor-release permission.
+
+**Important limits:** The inputs are synthetic booleans and IDs, not trusted evidence. The preflight always returns `activationAuthorized: false` and cannot issue accounts, collect guardians' data, change Supabase records, or override the A1 approval boundary. Even "ready for policy review" means only that a fictional checklist has no omissions, never that an account may activate. A real implementation must validate authority from current trusted records and log an atomic, access-controlled decision after separate review.
+
 ## Proposed logical data model (NO SQL APPLIED)
 
 - Private child case `child_uid`, request reference and status.
