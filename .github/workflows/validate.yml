@@ -33,6 +33,8 @@ jobs:
           fi
       - name: Activation policy negative tests (offline)
         run: node --experimental-strip-types --test scripts/activation/approval-policy.test.mjs
+      - name: Automated age-screening tests (synthetic only)
+        run: node --test scripts/activation/age-screening.test.mjs
       - name: TypeScript validation
         run: npm run typecheck
       - name: ESLint validation
