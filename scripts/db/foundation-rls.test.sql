@@ -1,6 +1,13 @@
 -- UDA temporary PostgreSQL RLS regression tests.
 -- Runs only in a fresh disposable CI database. Does not change Supabase.
 \set ON_ERROR_STOP on
+-- This test deliberately changes synthetic profiles within a transaction.
+-- Refuse to run on any database except the disposable CI-only instance.
+DO $ BEGIN
+  IF current_database() <> 'uda_ci_only' THEN
+    RAISE EXCEPTION 'UDA RLS tests require the disposable uda_ci_only database';
+  END IF;
+END $;
 BEGIN;
 -- As the test owner, seed synthetic profiles only, never real identities.
 INSERT INTO public.member_profiles (user_id,username,account_status)
