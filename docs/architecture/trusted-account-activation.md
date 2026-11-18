@@ -31,6 +31,10 @@ See [A2 verification options and privacy safeguards](./adult-eligibility-verific
 
 The owner chose to **design the initial UDA release for both adults and minors**. This rejects an adult-only architectural scope; it does **not** enable real child onboarding or activation. Minor accounts remain `pending` until guardian eligibility, lawful consent, age transitions, safeguarding roles, age-appropriate privacy, cohort access and supervised communications are reviewed, approved, implemented and tested under A3 and a separate minor-release authorization. A self-reported date of birth does not verify age, identity or guardianship. Do not silently reduce UDA Learn or Connect to an adult-only product, or turn on minor access based solely on this design decision.
 
+## A3 guardian verification and child safeguarding — proposal, not approved
+
+See [A3 review proposal](./guardian-child-safeguarding-a3.md). It maps the proposed guardian authority, legal-consent and child-safeguarding workflow, including restricted records, moderated communications, age transition, disputes, negative tests and release gates. This is a **review-only design**. No parent, school official, guardian or founder is implicitly appointed; minor approval authority, evidence criteria and lawful processing conditions remain open. Real minor activation is disabled under A4 until A3 is separately approved, implemented, tested and expressly released.
+
 ## Safeguard decisions and release readiness
 
 See [activation security decision register](./activation-security-decision-register.md) for the prioritized owner questions A2-E0 through A8 and the zero-vendor-cost automation approach. A pure, offline, fail-closed checklist in `scripts/activation/readiness-checklist.mjs` reports missing release gates; it **never** authorizes activation or changes any account. A2-E0 exact-DOB handling remains unapproved; A4 initial-release dual-audience design is approved, **but authorization to activate real minors is not**.
@@ -89,7 +93,7 @@ These statuses **already exist** in `member_profiles`; the diagram does **not** 
 |---|---|---|---|
 | A1 | Risk-based approval authority and independent review | **Five governance rules approved; detailed appointments/risk triggers remain open** | Least privilege; no implicit founder or leadership grants |
 | A2 | Adult eligibility screening and manual verification | **Self-reported DOB screening then manual verification, no paid vendors approved; evidence, storage and safeguards open** | Do not infer adulthood from a test-user label or `is_minor` default |
-| A3 | Guardian verification, legal basis and age transition for minors | **No** | No real minor onboarding until safeguarding and South African legal review |
+| A3 | Guardian verification, lawful processing and age transition for minors | **Draft review proposal only; NOT approved** | No real minor onboarding until safeguarding and South African legal review |
 | A4 | Initial-release scope and minor activation | **Both adult and minor pathways in design approved; real minor activation NOT authorized** | Block activation until A3 guardian/consent/safeguarding requirements and child-specific tests pass |
 | A5 | MFA method, assurance, enrollment and recovery for approvers | **No** | No privileged activation endpoint until enforced |
 | A6 | Required audit fields, audit storage, access, retention and incident response | **No** | No approval action without authoritative reviewable record |
