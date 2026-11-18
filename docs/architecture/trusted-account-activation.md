@@ -19,6 +19,10 @@
 
 **Code safety:** `src/lib/activation/approval-policy.ts` is a non-authoritative, fail-closed policy scaffold with negative tests. It *always* returns not eligible for live activation, even when the A1 checks pass. It never authenticates someone, verifies evidence, activates a user or writes SQL.
 
+## Automation-first UDA development principle (approved 18 November 2026)
+
+See [automation-first design guide](./automation-first-principle.md). Automate repetitive validation, summaries and controlled routing where reliable, while preserving required human decisions, scope, MFA, audit and privacy. No spending, real onboarding or privilege assignments follow from this direction. An offline synthetic A2 DOB screening helper with automated tests is included in this PR; no live form or endpoint exists.
+
 ## A2 adult eligibility verification — manual-first direction approved, details open
 
 See [A2 verification options and privacy safeguards](./adult-eligibility-verification-a2.md). Legal majority at 18 is the baseline. The owner approved initial self-reported date-of-birth screening followed by restricted manual verification without paid vendors; paid options may only be reconsidered in or after 2028 with fresh approval. Acceptable evidence, storage, verifier authority, recheck schedule and inclusion alternatives remain subject to review. No identity documents or activation have been collected or authorized.
