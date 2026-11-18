@@ -16,7 +16,7 @@
 | 1 | **A2-E0** | Discard exact DOB immediately after server-side screening vs retain it; whether to store restricted screening outcome | Transient DOB, minimal private unverified screening result if necessary; no live collection now |
 | 2 | **A4** | **Dual-audience initial-release design chosen**; separate minor activation authorization still pending | Structure for adults and minors; keep actual minor accounts pending until A3/guardian/consent/safeguarding protections are approved, implemented and tested |
 | 3 | **A2-E1/E2** | Which evidence and accessible alternatives can a trained verifier inspect, and in person or remotely? | Design fraud/UID-match controls, no copied ID scans or personal-messaging collection |
-| 4 | **A3** | Requirements for any future minor/guardian route and age transition | Defer real minor enrollment; conduct South African child/POPIA legal and safeguarding review |
+| 4 | **A3** | Review [guardian, consent and safeguarding proposal](./guardian-child-safeguarding-a3.md), including legal authority, consent scope, safe communications, appeals and age transitions | **Design review only**; real minor enrollment stays disabled until safeguards and separate release authorization |
 | 5 | **A1 operations / A2-E3** | Who can appoint/revoke verifiers, administrators and second reviewers? May a verifier also approve routine cases? | Explicit time-bound grants, independent second reviewer on sensitive cases; no founder privileges by default |
 | 6 | **A5** | How should an appointed approver enroll in MFA, what assurance is required, and how does recovery work? | Enforce fresh server-verified MFA for each privileged decision; tightly controlled recovery, no SMS paid dependency |
 | 7 | **A6** | Who accesses audit events, what must be logged, integrity/retention/incident response? | Private, append-only decision events, minimum necessary fields, no raw DOB/ID in logs |
@@ -40,6 +40,10 @@
 ### Developer verification tool — non-authoritative
 
 The pure helper in `scripts/activation/readiness-checklist.mjs` generates an offline list of missing policy/security gates. Run its synthetic tests with `node --test scripts/activation/readiness-checklist.test.mjs`. **Even when every checkbox is passed, `activationAuthorized` remains false**. This checklist is not coupled to Supabase or runtime authorization and must never be used to open the activation endpoint.
+
+## New A3 review document
+
+A staged, privacy-minimizing [guardian verification and child safeguarding A3 proposal](./guardian-child-safeguarding-a3.md) has been drafted. It includes A3-1 through A3-6 owner decisions, automated queue/completeness checks, scoped guardian authority, consent withdrawal and age-transition controls; **none of those new policy choices are implicitly approved**. A4 design for both audiences remains approved while real minor activation stays blocked.
 
 ## Owner review prompts
 
