@@ -1,6 +1,17 @@
 # UDA A2 — adult eligibility verification proposal
 
-**Status:** PROPOSED FOR APPROVAL, not approved as a verification method, and not implemented. A1 risk-based approval is approved; A3–A8 remain unresolved.
+**Status:** A2 **manual-first, no-paid-provider direction approved by UDA owner on 18 November 2026**. Detailed evidence, verifier authority, storage, security, legal review and retention remain UNAPPROVED. Not implemented. A1 risk-based approval is approved; A3–A8 remain unresolved.
+
+## Approved A2 direction — no vendor fees (18 November 2026)
+
+- Use **restricted, trained manual verification (A2-M2) first**, subject to an approved evidence and safeguarding workflow.
+- Do **not** subscribe to, procure, configure or incur charges for any identity-verification provider or other paid service for A2.
+- **2028 is an optional future reconsideration window**, NOT a deadline or commitment to spend. Any paid option in or after 2028 requires a new explicit budget and owner approval.
+- Continue using synthetic accounts only while security, evidence categories, lawful processing, access controls and review/appeal practices are defined.
+- Prefer recording only the trusted adult-eligibility outcome and minimal traceable audit metadata. **No ID-document image, selfie, biometric or national ID number collection/storage is authorized** by this decision.
+- No new active account, adult-verified flag or guardian status is implied by manual verification design. Existing conservative pending and `is_minor=true` defaults remain.
+- Free software or free-tier plans can still have usage limits or future pricing changes; do not enable upgrades, billing or tools with costs without separate approval.
+
 
 ## Source basis and legal review
 
@@ -17,7 +28,7 @@ For purposes of **adult-only membership activation**, an approved verification p
 
 If the outcome cannot be established, keep `public.member_profiles.account_status = 'pending'` and the conservative `is_minor = true`. A previous account that was active is not grandfathered into verified adulthood without approved evidence.
 
-## Verification approaches for the owner to choose
+## Verification approaches (manual-first approved; other options not selected)
 
 | Approach | What it provides | Drawback / open issue |
 |---|---|---|
@@ -25,7 +36,7 @@ If the outcome cannot be established, keep `public.member_profiles.account_statu
 | **A2-M2: Restricted, trained manual verifier** | Human reviews accepted evidence in a controlled workflow and records the minimal approved outcome | Security of inspection, fraud resistance, staffing, access auditing and evidence-handling/retention must be designed; avoid routine image retention |
 | **A2-M3: Self-attested birth date only** | Low cost and low friction | **Not acceptable as sole evidence** for reliable verified adult eligibility |
 
-**Recommended design direction (NOT YET APPROVED):** allow a verified over-18 attestation from a vetted provider when feasible, with a restricted manual fallback after security and legal review. No vendor, identity-document category, biometric process or fee has been approved.
+**Chosen direction:** A2-M2 restricted manual verification first, without a paid provider. A2-M1 may only be reconsidered in or after 2028 with explicit authorization and a confirmed budget. A2-M3 self-attestation alone remains insufficient. No verification evidence type or fee has been authorized.
 
 ## Minimal verification record — proposed fields, not SQL
 
@@ -73,11 +84,11 @@ Store only in a restricted schema, never `public.member_profiles`, public logs, 
 
 ## Decisions to approve before building A2
 
-1. **Method:** M1 provider, M2 restricted manual, or M1 with M2 fallback? Identify proof categories allowed under the chosen method.
+1. **Method:** A2-M2 manual-first **approved**. Still decide which evidence categories and alternatives are acceptable for actual verification.
 2. **Who verifies:** separate verifier function vs Membership Administrator permitted to verify and approve routine cases (with audit)?
 3. **Evidence handling:** may UDA ever store images/documents, or only a signed adult-outcome assertion?
 4. **Validity/rechecks:** whether and when to reverify, correction and appeals routes.
 5. **Inclusion:** accepted alternatives for users without standard ID and availability for resource-limited members.
-6. **Legal and service-review gate:** assess POPIA lawful basis, processor security, retention and contracts before real processing.
+6. **Legal and service-review gate:** assess POPIA lawful basis, access security, retention and notices before real processing; third-party contracts are not needed unless a future provider is separately approved.
 
 **Operational restriction:** A1 code scaffold remains fail-closed; do not activate Alex, change `is_minor`, populate `adult_verified_at`, enable signup, or issue any privileged verification/activation key without a further implementation review.
