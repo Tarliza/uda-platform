@@ -35,3 +35,15 @@ test("anonymous profile read is denied", async () => {
   assert.equal(response.status, 401);
   assert.equal((await response.json()).code, "42501");
 });
+
+test("member workspace projection returns the current pending profile", async () => {
+  const subject = "11111111-1111-4111-8111-111111111111";
+  const url = new URL(endpoint);
+  url.searchParams.set("user_id", "eq." + subject);
+  const response = await fetch(url, {
+    headers: { Authorization: "Bearer " + fixtureToken(subject), Accept: "application/vnd.pgrst.object+json" },
+    redirect: "error", signal: AbortSignal.timeout(5000),
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { username: "test_alex", account_status: "pending" });
+});

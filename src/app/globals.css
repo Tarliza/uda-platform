@@ -10,3 +10,25 @@
 .learn pre { padding: 1rem; background: var(--soft); overflow-x: auto; }
 .learn summary { width: fit-content; padding-block: .5rem; cursor: pointer; }
 .learn :is(a, summary):focus-visible { outline: 3px solid #1d4ed8; outline-offset: 3px; }
+
+.brand { display: inline-block; width: min(13.5rem, 100%); flex-shrink: 0; }
+.brand img { display: block; width: 100%; height: auto; }
+.site-footer .brand { background: white; border-radius: .5rem; padding: .5rem; }
+.links a { display: inline-flex; align-items: center; min-height: 44px; }
+.content { padding-inline: clamp(1rem, 4vw, 2rem); }
+.content :is(h1,h2,h3), .section :is(h2,h3), .hero h1 { font-weight: 700; line-height: 1.16; }
+.content h2 { font-size: clamp(1.35rem, 3vw, 1.9rem); margin-bottom: .65rem; }
+.content ol, .content ul { padding-inline-start: 1.5rem; margin-block: 1rem; }
+.content ol { list-style: decimal; }
+.content ul { list-style: disc; }
+.content li + li { margin-top: .4rem; }
+.content a, .section .card a { color: #1d4ed8; text-decoration: underline; text-underline-offset: .2em; }
+.content nav a, .practice-next { display: inline-block; padding-block: .5rem; }
+body :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 3px; }
+.site-footer :focus-visible, .hero :focus-visible { outline-color: white; }
+@media (max-width: 720px) {
+  .links { column-gap: 1rem; row-gap: 0; }
+  .nav { padding-block: .8rem; }
+  .content { padding-block: 2.5rem; }
+}
+.learn pre { white-space: pre-wrap; overflow-wrap: anywhere; }

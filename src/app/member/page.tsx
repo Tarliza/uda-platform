@@ -49,10 +49,11 @@ export default async function MemberPage() {
         <p>Signed in as {profile.username}. The member workspace is in development.</p>
       ) : (
         <div role="status">
-          <h2>Account access is not enabled</h2>
+          <h2>{profileError ? "Workspace temporarily unavailable" : "Account access is not enabled"}</h2>
           <p>
-            This account cannot access member features. Profile provisioning and
-            account verification must be completed through a trusted UDA process.
+            {profileError
+              ? "We could not check your access. Please try again later."
+              : "This account cannot access member features. Profile provisioning and account verification must be completed through a trusted UDA process."}
           </p>
         </div>
       )}

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import Link from "next/link";
+
 export const metadata: Metadata = { title: "UDA Learn" };
 
 export default function Learn() {
@@ -11,9 +13,9 @@ export default function Learn() {
       <h2>Introductory pathways under consideration</h2>
       <p>Try a short exercise from any pathway. You can work through each one on paper or on your phone.</p>
       <nav aria-label="Practice exercises" className="cards">
-        <div className="card"><h3>Web Development</h3><p>Learn the foundations of building for the web.</p><a href="#web">Organise a web page</a></div>
-        <div className="card"><h3>Python Programming</h3><p>Develop programming fundamentals and problem-solving habits.</p><a href="#python">Trace a Python loop</a></div>
-        <div className="card"><h3>Data Analysis</h3><p>Explore how data can support understanding and decisions.</p><a href="#data">Compare project counts</a></div>
+        <div className="card"><h3>Web Development</h3><p>Learn the foundations of building for the web.</p><a href="#web">Organise a web page</a><br /><Link href="/learn/web-development">Web Development lesson and project</Link></div>
+        <div className="card"><h3>Python Programming</h3><p>Develop programming fundamentals and problem-solving habits.</p><a href="#python">Trace a Python loop</a><br /><Link href="/learn/python-programming">Python Programming lesson and project</Link></div>
+        <div className="card"><h3>Data Analysis</h3><p>Explore how data can support understanding and decisions.</p><a href="#data">Compare project counts</a><br /><Link href="/learn/data-analysis">Data Analysis lesson and project</Link></div>
       </nav>
 
       <h2 id="web" tabIndex={-1}>Organise a web page</h2>
@@ -25,6 +27,7 @@ export default function Learn() {
       <details><summary>Check the heading structure</summary>
         <p>Use <code>h1</code> for “Club day”. Both main sections use <code>h2</code>. Inside “Getting there”, use <code>h3</code> for “Bus routes”. This gives readers who navigate by headings the same outline.</p>
       </details>
+      <Link className="practice-next" href="/learn/web-development#project">Continue to the Web Development project</Link>
 
       <h2 id="python" tabIndex={-1}>Trace a Python loop</h2>
       <p>Read this program one line at a time. Write the value of <code>total</code> after each pass through the loop, then predict what the last line prints.</p>
@@ -35,6 +38,7 @@ print(total)`}</code></pre>
       <details><summary>Check the running total</summary>
         <p>The total starts at 0. The loop adds 2, then 5, then 3, giving running totals of 2, 7 and 10. The final line sits outside the loop, so it prints 10 once.</p>
       </details>
+      <Link className="practice-next" href="/learn/python-programming#project">Continue to the Python Programming project</Link>
 
       <h2 id="data" tabIndex={-1}>Try a five-minute data exercise</h2>
       <p>A fictional coding club counted how many projects its members finished over three weeks. In order, the counts were 2, 5 and 3.</p>
@@ -45,6 +49,7 @@ print(total)`}</code></pre>
       <details><summary>Check your reasoning</summary>
         <p>The club finished 10 projects altogether (2 + 5 + 3). Week two had the most, with 5 projects. Subtracting 2 from 5 gives a difference of 3 projects.</p>
       </details>
+      <Link className="practice-next" href="/learn/data-analysis#project">Continue to the Data Analysis project</Link>
       <p className="note">These pathways are under consideration. Course enrollment, progress tracking and mentor support are not live yet.</p>
     </div>
   );

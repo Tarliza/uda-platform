@@ -1,0 +1,32 @@
+export const pathways = [
+  {
+    slug: "web-development", exercise: "web", title: "Web Development",
+    lesson: "Give a page a readable structure",
+    explanation: "A heading names the content that follows it. Start with the page title, then give each main topic a heading one level below. People can use this outline to move directly to what they need.",
+    example: "<h1>Club day</h1>\n<h2>Workshops</h2>\n<h3>Web basics</h3>",
+    walkthrough: "Web basics belongs inside Workshops. Moving it to the same heading level as Workshops would make it a separate main topic.",
+    project: "Make a one-page club guide",
+    steps: ["Invent a club event. Sketch or write a page with a title and two main sections.", "Add a subsection with a short list of things to bring.", "Write a link label that tells a reader where the link goes."],
+    evidence: "Keep a paper outline or an HTML file. Read only the headings aloud. Can someone identify the event, both sections and the subsection without seeing text size or colour?",
+  },
+  {
+    slug: "python-programming", exercise: "python", title: "Python Programming",
+    lesson: "Follow a value through a loop",
+    explanation: "A loop repeats an instruction for each item in a collection. A running total keeps its value between repetitions. Trace the changes in order before trying to run the program.",
+    example: "total = 0\nfor count in [1, 4]:\n    total += count\nprint(total)",
+    walkthrough: "On paper, start at 0, add 1 to get 1, then add 4 to get 5. The unindented print runs after both additions.",
+    project: "Build a weekly project counter",
+    steps: ["Choose three fictional daily project counts. Draw columns for day, count and running total.", "Write a loop or pseudocode that prints the total once after the last day.", "Try counts of 0, 4 and 0. Then try an empty list and explain the result."],
+    evidence: "Keep your program or pseudocode beside your trace. The two trials should finish at 4 and 0 respectively. Explain why the starting value matters when the list is empty.",
+  },
+  {
+    slug: "data-analysis", exercise: "data", title: "Data Analysis",
+    lesson: "Use a comparison to answer a question",
+    explanation: "A total tells you how many things there were across all periods. A difference tells you how far apart two counts are. Name the weeks and the unit so a reader can tell which question you answered.",
+    example: "Week 1: 3 projects\nWeek 2: 5 projects\nTotal: 3 + 5 = 8 projects\nChange: 5 − 3 = 2 more projects",
+    walkthrough: "Eight describes both weeks together. Two describes the increase from the first week to the second. Neither number tells us why the count changed.",
+    project: "Write a three-week club report",
+    steps: ["Make a small table of fictional project counts for three weeks. Include two weeks with the same count.", "Calculate the total and compare week three with week one.", "Write a sentence reporting the highest week or all weeks tied for highest."],
+    evidence: "Keep the table, calculations and two sentences. Can a reader reproduce the total, find every highest week and see whether the count rose, fell or stayed the same?",
+  },
+];

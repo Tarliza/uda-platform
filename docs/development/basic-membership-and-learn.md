@@ -31,3 +31,11 @@ Run `npm ci`, `npm run build`, `npx playwright install chromium --only-shell` an
 The disposable database workflow now starts PostgREST after the foundation SQL tests. Its test-only login can assume the anonymous and authenticated database roles. The runner supplies a freshly generated JWT signing key. Four HTTP assertions cover two distinct pending members, an unprovisioned identity and an anonymous caller. They verify the Data API read boundary. Auth token issuance, expiry/refresh through Supabase Auth, gateway configuration and hosted migration parity still need separate testing in an isolated stack.
 
 No approval is needed to review the sample activities. Enrolling learners, persisting progress, collecting identity information and activating accounts still depend on the decisions in the table above.
+
+## Approved artwork and pathway projects · 19 November 2026
+
+The shared header and footer use the supplied horizontal artwork on a light background. The two lossless WebP sizes preserve the full composition, including its lettering and tagline. The favicon and 192/512-pixel manifest icons use the entire supplied square UDA badge. Neither source was redrawn, recoloured or cropped. The icons declare ordinary use; installability and offline support need separate device testing.
+
+Each pathway links a short lesson and worked example to its original exercise, then to a project brief with a deliverable and a self-check. Learners can keep their work on paper or on their own device. The prompts are practice examples. Competency assessment, formal rubrics, submissions and stored progress require separate review before implementation.
+
+The member workspace continues to require a server-verified user and current active profile. A failed profile lookup shows a retry-later message. An unexpected rendering failure offers a retry and a link back to Learn. The disposable API suite checks the workspace projection for a fictional pending member. Hosted grants, registration and activation are outside this change.
