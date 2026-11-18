@@ -21,3 +21,13 @@ GitHub reported a merge conflict with current main in the application workflow. 
 Local verification used the committed dependency lockfile. All 47 offline Node tests passed. TypeScript, ESLint and the Next.js production build passed. The SQL bootstrap, unchanged foundation review SQL and RLS assertions passed on a disposable PostgreSQL 16.15 instance. Both fixture guards rejected the wrong database and rollback left zero profiles. The fixture now includes an authenticated but unprovisioned identity.
 
 The rendered Learn HTML contains the skip link, focus target, native answer disclosure and sample solution. Interactive keyboard and screen-reader verification remains open. The SQL checks simulate auth identities. End-to-end Supabase JWT/API enforcement, hosted migration reconciliation, trusted activation authority, audit and release approval remain separate work.
+
+## Practice exercises and read-only API checks · 19 November 2026
+
+The Learn preview now offers three independent exercises: outline an HTML page, trace a Python loop and compare project counts. Each opens from a link to a heading and has a native answer disclosure. Each can be completed without an account, personal data or saved answers. The examples are draft teaching material.
+
+Run `npm ci`, `npm run build`, `npx playwright install chromium --only-shell` and `npx playwright test` to exercise the production build on loopback. The suite checks skip navigation, keyboard focus, opening and closing solutions, deep links after refresh and horizontal fit. It covers desktop and a 320-pixel viewport with JavaScript disabled. Screen-reader usability still needs human review.
+
+The disposable database workflow now starts PostgREST after the foundation SQL tests. Its test-only login can assume the anonymous and authenticated database roles. The runner supplies a freshly generated JWT signing key. Four HTTP assertions cover two distinct pending members, an unprovisioned identity and an anonymous caller. They verify the Data API read boundary. Auth token issuance, expiry/refresh through Supabase Auth, gateway configuration and hosted migration parity still need separate testing in an isolated stack.
+
+No approval is needed to review the sample activities. Enrolling learners, persisting progress, collecting identity information and activating accounts still depend on the decisions in the table above.

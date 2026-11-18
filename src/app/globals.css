@@ -5,3 +5,8 @@
 .skip-link:focus{transform:translateY(.25rem)}
 .content .eyebrow{color:#1d4ed8}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.learn .card a { color: #1d4ed8; text-decoration: underline; text-underline-offset: .2em; }
+.learn pre { padding: 1rem; background: var(--soft); overflow-x: auto; }
+.learn summary { width: fit-content; padding-block: .5rem; cursor: pointer; }
+.learn :is(a, summary):focus-visible { outline: 3px solid #1d4ed8; outline-offset: 3px; }

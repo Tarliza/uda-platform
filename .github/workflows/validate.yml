@@ -34,3 +34,7 @@ jobs:
         run: npm run lint
       - name: Production build
         run: npm run build
+      - name: Install Chromium for the Learn browser checks
+        run: npx playwright install --with-deps chromium --only-shell
+      - name: Test built Learn page on desktop and small screens
+        run: npx playwright test

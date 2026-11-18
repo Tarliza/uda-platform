@@ -49,3 +49,19 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f docs/sql/identity_foundation_review.sql
       - name: Test row-level and column-level isolation with fictional members
         run: psql -X -v ON_ERROR_STOP=1 -f scripts/db/foundation-rls.test.sql
+      - name: Prepare disposable API fixtures
+        run: psql -X -v ON_ERROR_STOP=1 -f scripts/db/api/ci-api-fixture.sql
+      - name: Verify Supabase Data API profile reads through PostgREST
+        shell: bash
+        run: |
+          export UDA_CI_JWT_SECRET="$(openssl rand -hex 32)"
+          docker run --detach --name uda-ci-api --network host \
+            -e PGRST_DB_URI=postgres://uda_ci_api:disposable_ci_api_only@127.0.0.1:5432/uda_ci_only \
+            -e PGRST_DB_ANON_ROLE=anon \
+            -e PGRST_JWT_SECRET="$UDA_CI_JWT_SECRET" \
+            -e PGRST_SERVER_HOST=127.0.0.1 -e PGRST_SERVER_PORT=35431 \
+            postgrest/postgrest:v12.2.12
+          trap 'docker rm -f uda-ci-api >/dev/null' EXIT
+          curl --silent --show-error --fail --retry 12 --retry-connrefused \
+            --retry-delay 1 --max-time 3 http://127.0.0.1:35431/ >/dev/null
+          node --test scripts/db/api/member-reads.test.mjs
