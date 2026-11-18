@@ -43,6 +43,14 @@
 
 The pure helper in `scripts/activation/readiness-checklist.mjs` generates an offline list of missing policy/security gates. Run its synthetic tests with `node --test scripts/activation/readiness-checklist.test.mjs`. **Even when every checkbox is passed, `activationAuthorized` remains false**. This checklist is not coupled to Supabase or runtime authorization and must never be used to open the activation endpoint.
 
+## A5–A8 draft engineering progress
+
+- [A5 MFA design](./privileged-mfa-a5.md): proposed authenticator-app TOTP/`aal2` for appointed privileged staff, subject to approved factor/recovery/recency rules and free-plan verification.
+- [A6 private audit design](./privileged-audit-a6.md): append-only minimum audit events and atomic status+audit decisions, with retention and access not yet approved.
+- [A7 account safety lifecycle](./account-safety-lifecycle-a7.md): independent restriction, suspension, reinstatement and appeal powers; no automatic reinstatement or implied actor rights.
+- [A8 hosted schema reconciliation](./hosted-schema-reconciliation-a8.md): read-only verification that the foundation tables exist while migration history is incomplete; do not apply migrations or repair the ledger blindly.
+- Offline privileged preflight and negative tests under `scripts/activation/privileged-preflight.*` cannot authorize real operations and are included in CI. They are planning/test aids only.
+
 ## New A3 review document
 
 A staged, privacy-minimizing [guardian verification and child safeguarding A3 proposal](./guardian-child-safeguarding-a3.md) has been drafted. It includes A3-1 through A3-6 owner decisions, automated queue/completeness checks, scoped guardian authority, consent withdrawal and age-transition controls. **Only A3-2 is explicitly approved**: two different authorized approvers are mandatory for all minor activations; all other specific guardian/safeguarding decisions remain open. A4 design for both audiences remains approved while real minor activation stays blocked.
