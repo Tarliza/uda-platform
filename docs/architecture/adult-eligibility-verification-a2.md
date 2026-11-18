@@ -75,6 +75,10 @@ UDA owner approved [automation-first development across UDA](./automation-first-
 
 **Unresolved:** Whether E0-1 is accepted; whether a private screening result is necessary; lawful basis and notice; approved retention and deletion schedule; access and audit roles; screening correction/appeal process; A3/A4 treatment of under-18 claims. This proposal does **not** set a retention period, assign a verifier, authorize real-data collection or create a database field. Minors and unknown-age applicants remain pending.
 
+## Offline risk-routing implementation aid (synthetic only)
+
+The PR contains a pure helper `scripts/activation/risk-triage.mjs` and synthetic tests in `scripts/activation/risk-triage.test.mjs`. It suggests either a low-friction self-declaration queue or additional human review for account mismatch, conflicting evidence, prior restriction, privileged access or safeguarding flags. It **never** proves age, clears a guardian claim or authorizes membership activation. Flags are fake inputs in tests; risk signal collection and escalation thresholds still need privacy/policy approval. GitHub validation runs the tests on PR updates.
+
 ## A2 outcome to establish
 
 For purposes of **verified-adult eligibility status and protected adult-only capabilities**, an approved verification process must establish that the applicant was **18 or older at the time eligibility was checked**, and that the result belongs to the correct Auth account. A claimed birth date, email confirmation, existing `is_minor` flag, synthetic-account label or user-editable metadata alone is not proof.
