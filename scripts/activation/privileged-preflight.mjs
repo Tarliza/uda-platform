@@ -16,13 +16,19 @@ export function inspectSyntheticPrivilegedAction(input = {}) {
   check(input.factorVerified === true, "verified_mfa_factor_required");
   check(input.auditAppendReady === true, "audit_sink_unavailable");
   check(input.auditRecordValidated === true, "audit_record_not_validated");
-  check(input.targetPending === true, "target_not_pending");
+  if (["routine_adult_activation","sensitive_adult_activation","minor_activation"].includes(input.action))
+    check(input.targetPending === true, "target_not_pending");
+  if (input.action === "role_grant") check(input.targetEligibleForRole === true, "target_role_eligibility_unverified");
   if (input.actorUid && input.targetUid && input.actorUid === input.targetUid)
     missing.push("self_approval_denied");
-  if (input.action === "minor_activation") {
+  if (input.action === "minor_activation" || input.action === "sensitive_adult_activation") {
     check(input.secondApproverUid && input.firstApproverUid &&
-      input.firstApproverUid !== input.secondApproverUid, "second_independent_approver_required");
+      input.firstApproverUid !== input.secondApproverUid &&
+      input.secondApproverUid !== input.targetUid && input.firstApproverUid !== input.targetUid,
+      "second_independent_approver_required");
     check(input.secondApprovalCurrent === true, "second_approval_unverified");
+  }
+  if (input.action === "minor_activation") {
     check(input.guardianAndSafeguardingVerified === true, "child_safeguards_unverified");
     check(input.minorReleaseAuthorized === true, "minor_release_not_authorized");
   }
