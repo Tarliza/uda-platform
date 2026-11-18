@@ -1,0 +1,23 @@
+# Basic membership and UDA Learn · draft handover, 19 November 2026
+
+## First usable slice
+
+The Learn page includes a short, text-only practice exercise with an answer learners can reveal. Adults and younger learners can read it without giving a name, birthday, school or email. It records no answers or progress. The exercise is a preview. Curriculum selection is still open.
+
+## Next implementation stages
+
+| Stage | Development acceptance criteria | Release dependency |
+| --- | --- | --- |
+| Basic adult preview | Model a confirmed email, self-declared adult screening outcome, terms acknowledgement, current good standing and review outcome with fictional records. Unknown or inconsistent input stays pending. Test a returning learner and an interrupted submission. | Owner selects the basic activation threshold, who can authorize it and how DOB screening, correction and retention work. |
+| Private Learn progress | Exercise save, reload and retry using fictional progress tied to one authenticated learner and one activity. Repeated submission must not duplicate progress. Check missing profiles and restricted or suspended accounts before each protected operation. Completing an activity never changes trust level. | Review progress fields, retention and erasure, schema reconciliation and isolated authorization tests before any hosted writes. |
+| Both audiences | Keep shared reading material accessible without an account. Test small screens, keyboard use and low-bandwidth delivery. Keep younger learners out of the adult activation path. | Obtain separate approval of guardian authority, consent and revocation, safeguarding operations and two independent authorized approvals before real minor activation. |
+
+Verified activities require their own scope. Privileged duties additionally require an explicit current appointment, MFA and audit. The sample exercise and synthetic adult capability checks confer no authority.
+
+## Engineering record
+
+GitHub reported a merge conflict with current main in the application workflow. The three recorded Actions runs for this draft before reconciliation were older application runs. There was no recorded PostgreSQL run for that head. Reconciliation preserves the provisioning tests added on main and the activation and fixture tests added here.
+
+Local verification used the committed dependency lockfile. All 47 offline Node tests passed. TypeScript, ESLint and the Next.js production build passed. The SQL bootstrap, unchanged foundation review SQL and RLS assertions passed on a disposable PostgreSQL 16.15 instance. Both fixture guards rejected the wrong database and rollback left zero profiles. The fixture now includes an authenticated but unprovisioned identity.
+
+The rendered Learn HTML contains the skip link, focus target, native answer disclosure and sample solution. Interactive keyboard and screen-reader verification remains open. The SQL checks simulate auth identities. End-to-end Supabase JWT/API enforcement, hosted migration reconciliation, trusted activation authority, audit and release approval remain separate work.

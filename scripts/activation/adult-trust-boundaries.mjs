@@ -9,10 +9,10 @@ const VERIFIED = new Set(["mentor_activity", "instructor_activity"]);
 const PRIVILEGED = new Set(["school_cohort_admin", "works_confidential", "membership_review"]);
 export function inspectSyntheticAdultCapability(input = {}) {
   const { capability, trustLevel, declaredAdult, accountActive, approvedScope,
-    explicitRoleGrant, privilegedMfa, auditReady, restricted } = input;
+    explicitRoleGrant, privilegedMfa, auditReady, restricted } = input ?? {};
   const problems=[];
-  if (!declaredAdult) problems.push("claimed_adult_required");
-  if (!accountActive || restricted) problems.push("active_good_standing_required");
+  if (declaredAdult !== true) problems.push("claimed_adult_required");
+  if (accountActive !== true || restricted !== false) problems.push("active_good_standing_required");
   if (typeof capability !== "string") problems.push("invalid_capability");
   if (BASIC.has(capability) && trustLevel !== "basic" && trustLevel !== "verified" && trustLevel !== "privileged")
     problems.push("invalid_trust_level");

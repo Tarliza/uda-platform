@@ -76,6 +76,15 @@ BEGIN
   IF n <> 0 THEN RAISE EXCEPTION 'Active user could alter another profile'; END IF;
 END $$;
 
+-- A signed-in identity with no provisioned profile has an empty workspace.
+SELECT set_config('request.jwt.claim.sub','33333333-3333-4333-8333-333333333333',true);
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.member_profiles) THEN
+    RAISE EXCEPTION 'Unprovisioned identity received a member profile';
+  END IF;
+END $$;
+
 -- Anonymous claims without any authenticated role must not see profiles.
 RESET ROLE;
 SET LOCAL ROLE anon;

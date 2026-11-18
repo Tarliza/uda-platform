@@ -25,28 +25,9 @@ jobs:
         with:
           node-version: '22'
       - name: Install project dependencies
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci --no-audit --no-fund
-          else
-            npm install --no-audit --no-fund
-          fi
-      - name: Activation policy negative tests (offline)
-        run: node --experimental-strip-types --test scripts/activation/approval-policy.test.mjs
-      - name: Automated age-screening tests (synthetic only)
-        run: node --test scripts/activation/age-screening.test.mjs
-      - name: Activation readiness gate tests (offline)
-        run: node --test scripts/activation/readiness-checklist.test.mjs
-      - name: Minor safeguarding preflight tests (synthetic only)
-        run: node --test scripts/activation/minor-safeguards.test.mjs
-      - name: Risk-based triage tests (synthetic only)
-        run: node --test scripts/activation/risk-triage.test.mjs
-      - name: Adult trust level isolation tests (synthetic only)
-        run: node --test scripts/activation/adult-trust-boundaries.test.mjs
-      - name: Privileged MFA and audit preflight tests (synthetic only)
-        run: node --test scripts/activation/privileged-preflight.test.mjs
-      - name: Disposable SQL fixture static safety tests (offline)
-        run: node --test scripts/db/ci-fixtures.test.mjs
+        run: npm ci --no-audit --no-fund
+      - name: Offline activation, provisioning and SQL fixture tests
+        run: node --experimental-strip-types --test scripts/activation/*.test.mjs scripts/lib/*.test.mjs scripts/db/*.test.mjs
       - name: TypeScript validation
         run: npm run typecheck
       - name: ESLint validation
