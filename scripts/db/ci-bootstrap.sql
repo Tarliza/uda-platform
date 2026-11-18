@@ -1,0 +1,17 @@
+-- UDA disposable CI bootstrap only. NEVER run against hosted Supabase.
+-- The simulated auth users and auth.uid function exist solely to exercise
+-- the identity foundation draft in PostgreSQL 16 using fictional UUIDs.
+\set ON_ERROR_STOP on
+CREATE ROLE anon NOLOGIN;
+CREATE ROLE authenticated NOLOGIN;
+CREATE ROLE service_role NOLOGIN;
+CREATE SCHEMA auth;
+GRANT USAGE ON SCHEMA auth TO authenticated;
+CREATE TABLE auth.users (id uuid PRIMARY KEY);
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $fn$
+  SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid
+$fn$;
+GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;
+INSERT INTO auth.users(id) VALUES
+ ('11111111-1111-4111-8111-111111111111'),
+ ('22222222-2222-4222-8222-222222222222');
