@@ -1,0 +1,93 @@
+# UDA trusted member activation — design proposal 1
+
+**Status: review-only proposal. NOT an approved production policy or deployed implementation.**  
+**Depends on:** `docs/architecture/identity-and-authorization.md`, `docs/sql/identity_foundation_review.sql` and the synthetic-account provisioning review in PR #4.
+
+## Purpose and boundaries
+
+Provisioning creates a linked Supabase Auth + UDA `member_profiles` identity in the **pending** state; it does not prove adulthood or confer member access. Activation is a **separate, trusted authorization decision**. An Auth session alone never changes membership status.
+
+Existing UDA safeguards retained:
+- One Auth identity per person; a member can participate in several contexts without inheriting all permissions.
+- Default-deny. No ordinary member may modify `account_status`, `is_minor`, privileged identity or assignments. The existing self-read and username-only update policies stay in place.
+- `private.member_identity` stays outside the exposed Data API; legal name, date of birth and guardian information never enter `public.member_profiles`.
+- Minor identity remains pseudonymous in permitted contexts. No unsupervised adult/minor direct messaging or guest member directory.
+- School and Allied Community representatives have **scoped** capabilities; no authority to activate unrelated members merely by holding a community or facilitator role.
+- Public sign-up disabled, Vercel protected; no real users or minor records in development.
+- PR #4's synthetic-only CLI **does not activate accounts**. Reverting an existing profile to pending is a separate administrative action, not provisioning.
+
+## Proposed workflow (subject to decisions below)
+
+1. **Create and link identity.** An authorized operator provisions a pre-existing Auth identity and a `pending` UDA profile. The process checks the Auth UID against the intended email/account and rejects duplicate mappings.
+2. **Collect minimal verification evidence.** The required method and evidence fields are **not decided**. Until approved, absence of authoritative evidence blocks activation. No invented birth date, guardian relationship or `adult_verified_at` value.
+3. **Submit approval request.** A dedicated private record (proposed, not created) names target Auth UID, requested transition, requestor, evidence reference, reason, and status. Do not put confidential evidence in user-editable metadata.
+4. **Independent authorization.** Server validates the acting Auth user, current database role/scope assignment, revocation state, MFA assurance when applicable, eligibility checks, and an approved approval policy. Requested target UID is never itself proof of authorization.
+5. **Atomic decision and audit.** Server/database transaction rechecks current profile status and proof; records approved/denied outcome and prior/new status with actor, time, policy version and reason; performs **only** the permitted status change. Refuse a stale/duplicate decision. Tamper-resistance, access retention and roles require further review.
+6. **Authorization on every protected request.** The member page continues to require `auth.getUser()` and a current `active` profile. An `active` profile grants only baseline member access, **not** mentor/admin/Works/institution privileges.
+7. **Revocation and appeals.** Restrictions, suspensions, status reversals and review paths require explicit policy. An account change must not depend on stale JWT custom metadata. Previously issued tokens/session invalidation require a separate threat-model check.
+
+### Proposed logical states
+
+```text
+Unlinked Auth identity
+   │ trusted synthetic/manual provisioning only
+   ▼
+PENDING ── verified approval request + authorized decision ──▶ ACTIVE
+   │                        ▲                                 │
+   │ missing/denied proof: remain pending                      │ review/disciplinary decision
+   │                                                           ▼
+   └──────────── no automatic approval ─────────────────  RESTRICTED / SUSPENDED
+```
+
+These statuses **already exist** in `member_profiles`; the diagram does **not** authorize particular transitions. For example, who may restore a suspended account has not been decided.
+
+## Technical architecture for later implementation — not yet authorized
+
+- A privileged, server-only activation boundary, separate from public login and from test provisioning. No privileged key in `NEXT_PUBLIC_*`, browser bundles or user-controlled API requests; no publicly callable `SECURITY DEFINER` bypass.
+- Use an explicit private request/decision ledger with immutable decision events and minimal metadata. No schema is committed here; event schema, storage provider and retention must be reviewed before design turns into SQL.
+- Require live server verification of actor account status and role assignment from a trustworthy store. Existing `private.role_assignments` is not a fully implemented delegation/approval system; **no founder or other approver role is implied**.
+- MFA must be enforced for privileged decisions at the trusted backend and verified against current assurance level, with tested enrollment/recovery. Exact enforcement mechanisms and privileged positions remain open.
+- Transactionally recheck target's present status, supporting evidence and approval state; write audit and state together; fail safely on absent or conflicting evidence.
+- Separate review of privileges to **activate**, **restrict**, **suspend**, **reinstate** and **assign roles**. An activation reviewer should not automatically gain access to identity documents or unrelated institutional/Works data.
+- Keep cross-member profile visibility unchanged. Baseline `active` membership alone must not expose other members' data.
+
+## Explicit decisions required before implementation
+
+| ID | Decision | Currently approved | Proposed guardrail (not policy approval) |
+|---|---|---|---|
+| A1 | Who may request, review and approve activation, and whether approval requires two people | **No** | Least privilege; do not assign yourself or founders any implicit role |
+| A2 | Minimum evidence to establish adult eligibility | **No** | Do not infer adulthood from a test-user label or `is_minor` default |
+| A3 | Guardian verification, legal basis and age transition for minors | **No** | No real minor onboarding until safeguarding and South African legal review |
+| A4 | Whether minor accounts can be activated at all in the initial release | **No** | Block activation while unresolved |
+| A5 | MFA method, assurance, enrollment and recovery for approvers | **No** | No privileged activation endpoint until enforced |
+| A6 | Required audit fields, audit storage, access, retention and incident response | **No** | No approval action without authoritative reviewable record |
+| A7 | Restriction/suspension/reinstatement authority and appeal process | **No** | Prevent silent reactivation |
+| A8 | Operational hosting: dedicated non-production environment and migration-history reconciliation | **No** | No new SQL applied to existing hosted project yet |
+
+Legal review must address applicable South African requirements (including POPIA and the Children's Act), but this document **does not assert specific age or consent thresholds**.
+
+## Proposed acceptance tests for the implementation phase
+
+| Actor/condition | Attempt | Expected |
+|---|---|---|
+| Unauthenticated or ordinary member | Call activation directly | Denied; target remains pending |
+| Pending account | Self-activate via profile update/REST | Denied; no status change |
+| Holder of unrelated community/cohort role | Activate an unrelated person | Denied, even if role exists |
+| Unapproved/expired/revoked privileged grant | Approve activation | Denied |
+| Privileged actor without required MFA | Approve activation | Denied |
+| Approver with verified authority but no acceptable identity/consent evidence | Approve activation | Denied |
+| Approved adult test identity, authorized actor and evidence | Activate exactly once | One atomic state transition and auditable decision |
+| Concurrent duplicate or changed-status request | Repeat approval | No duplicate state change or ambiguous audit |
+| Authenticated pending account | Visit `/member` | Account access not enabled |
+| Authenticated active account | Visit `/member` | Baseline own workspace only |
+| Active member | Read private identity/roles or cross-member profile | Denied |
+| Privileged grant revoked | Attempt later approval with existing JWT | Denied using current database authority |
+
+Include **real user-scoped JWT/API tests**, negative cases and audit integrity tests; SQL simulation alone is insufficient.
+
+## Delivery gates and current status
+
+- **Current:** design proposal only. No SQL migration, service-role action, public endpoint, activation capability, approval assignment or real identity storage.
+- **Next:** review decisions A1–A8 with UDA owner; security/legal input for age and guardian processing.
+- **Then:** reconcile hosted SQL migration history; write a separately reviewed schema and authorization implementation; run tests with synthetic accounts; review pull request before any deployment.
+- **Until authorized:** leave `uda_test_alex` pending and `is_minor=true`, public registration disabled, deployment protected, and no automatic signup/profile triggers. Do not treat successful synthetic provisioning as verified adulthood.
