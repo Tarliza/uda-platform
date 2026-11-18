@@ -1,11 +1,11 @@
 # UDA activation safeguarding and implementation decision register
 
-**Status:** review proposal, 18 November 2026. This register records the owner's approved A4 initial-release **dual-audience design direction**, but records the **approved A3-2 independent dual-approval rule** but is **not approval** of A2-E0, the remaining A3 conditions, A4 minor activation, A5–A8, any identity processing, privileges, user activation or public launch.
+**Status:** review proposal, 18 November 2026. This register records the owner's approved A4 dual-audience direction, A3-2 independent dual approvals and simplified risk-based verification direction, but is **not approval** of A2-E0, the remaining A3 conditions, A4 minor activation, A5–A8, any identity processing, privileges, user activation or public launch.
 
 ## Decisions already given by UDA owner
 
 - **A1:** Risk-based approval: one explicitly authorized administrator for routine verified eligible adult cases; a distinct second approver for sensitive cases; no self-approval or same-person double approvals; safeguarding/security reviewers have no implicit activation power; minor/unverified-age accounts stay pending.
-- **A2 direction:** Self-reported DOB screen is computed automatically, followed by an actual restricted manual adult verification; self-reported age is not proof. Zero paid verification providers. Optional paid-service review **in or after 2028** requires fresh approval and funding.
+- **A2 revised direction (18 November 2026):** Self-reported DOB is screened automatically. Verification should be **risk-based and proportionate**, rather than requiring every routine adult to undergo manual review. Manual verification may be required for higher-risk cases and privileged capabilities. A claimed DOB remains unverified and the exact low-risk activation threshold is not approved. Zero paid verification providers. Optional paid-service review **in or after 2028** requires fresh approval and funding.
 - **A3-2 (approved 18 November 2026):** Every minor activation requires two **distinct, explicitly authorized** approvers. No self-approval, same-person double approval or automatic appointment of guardians, founders or school officials. Guardian authority, lawful consent, safeguarding, MFA, audit and release approval are still independent unsatisfied requirements.
 - **A4 initial-release scope (approved 18 November 2026):** Design for **both adults and minors** from the beginning. **Real minor activation remains blocked** until guardian verification, lawful consent, safeguarding rules and tested permissions are separately approved and implemented. Design readiness does NOT mean minor onboarding or launch approval.
 - **Cross-platform:** Automation-first on predictable low-risk tasks; staff intervene only for verification, safeguarding, appeals and privileged decisions.
@@ -16,7 +16,7 @@
 |---|---|---|---|
 | 1 | **A2-E0** | Discard exact DOB immediately after server-side screening vs retain it; whether to store restricted screening outcome | Transient DOB, minimal private unverified screening result if necessary; no live collection now |
 | 2 | **A4** | **Dual-audience initial-release design chosen**; separate minor activation authorization still pending | Structure for adults and minors; keep actual minor accounts pending until A3/guardian/consent/safeguarding protections are approved, implemented and tested |
-| 3 | **A2-E1/E2** | Which evidence and accessible alternatives can a trained verifier inspect, and in person or remotely? | Design fraud/UID-match controls, no copied ID scans or personal-messaging collection |
+| 3 | **A2-E1/E2** | What is the minimum acceptable evidence for routine adult participation, and which higher-risk conditions require manual verification? | Prefer proportionate checks, no default document uploads, no reliance on DOB as verified age |
 | 4 | **A3** | Review [guardian, consent and safeguarding proposal](./guardian-child-safeguarding-a3.md), including legal authority, consent scope, safe communications, appeals and age transitions | **A3-2 dual approvals approved; remainder of A3 is design review only**; real minor enrollment stays disabled until safeguards and separate release authorization |
 | 5 | **A1 operations / A2-E3** | Who can appoint/revoke verifiers, administrators and second reviewers? May a verifier also approve routine cases? | Explicit time-bound grants, independent second reviewer on sensitive cases; no founder privileges by default |
 | 6 | **A5** | How should an appointed approver enroll in MFA, what assurance is required, and how does recovery work? | Enforce fresh server-verified MFA for each privileged decision; tightly controlled recovery, no SMS paid dependency |
@@ -52,7 +52,7 @@ A staged, privacy-minimizing [guardian verification and child safeguarding A3 pr
 
 **Decision 2 (A4):** **Answered:** design the initial release for both adults and minors. **Still unresolved:** the independent permission to activate real minors after A3 guardian, consent and safeguarding requirements have been approved, implemented and tested.
 
-**Decision 3 (A2-E1):** Which reliable, accessible adult-age evidence categories will UDA approve for verification, including people without South African IDs?
+**Decision 3 (A2-E1):** Which low-risk adult membership features may rely on self-declaration, what stronger evidence is required for full activation, and what triggers higher-risk verification? These are distinct decisions; age claims do not create `adult_verified` status.
 
 Other decisions remain open for subsequent reviews; this document does not define their final policies.
 
