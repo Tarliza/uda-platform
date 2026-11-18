@@ -37,6 +37,29 @@ The proposed [restricted manual verification checklist and review gates](../deve
 
 **Decision boundary:** Initial screening establishes only a *claim*, not identity, date-of-birth authenticity, consent or verified eligibility. It does not set `member_identity.adult_verified_at`, change `is_minor` or change `account_status`.
 
+## A2-E0 — date-of-birth handling proposal (owner decision pending)
+
+**Recommendation, NOT YET APPROVED:** Use DOB only to calculate the **self-reported adult-age screening result**, and **do not retain the exact self-reported date** after the request has been screened, unless a separately justified, reviewed legal or operational requirement is identified. This does not change the existing private identity table or its previously designed fields.
+
+### Proposed data flow (not deployed)
+
+1. In a future privately handled application flow, explain the age-screening purpose and data-handling notice before entering DOB. The applicant submits DOB using a secure, short-lived request; the value is not put in URLs, analytics, browser persistence, request logs, telemetry or member-readable fields.
+2. Server validates calendar date and computes whether the **claimed** person is 18+ on the screening date, including leap-day and exact-birthday boundaries. Discard the raw self-reported DOB after computing the outcome; avoid logging validation input or returned exact DOB.
+3. Store, **only if a private schema, notice, legal basis and retention plan are separately approved**, a minimal result bound to the correct Auth UID: `self_reported_adult_unverified` or `adult_screen_not_passed`, screening timestamp and screening-policy version. These are claims, **not verification evidence** and never directly authorize activation.
+4. If the applicant needs to correct an entry or disputes the screen, require a new screening submission rather than retrieving an old raw DOB. Record a minimal correction/audit reference under separately approved access/retention controls.
+5. An independently authorized manual verifier must assess approved proof of adulthood and account correspondence under the separate A2 procedure before any trusted adult-verification outcome can exist. No DOB screening result may set `adult_verified_at`, `is_minor` or `account_status`.
+6. Do not repurpose screened DOB or results for profiles, advertising, age-targeting, analytics, member directories, or cross-module access decisions. No real-user collection until A2-E0 and the other security/privacy decisions are approved.
+
+### Alternatives for explicit UDA review
+
+| Option | Trade-off | Status |
+|---|---|---|
+| **E0-1: Transient DOB only**; retain no exact self-report, only a minimally necessary private screening result if approved | Lowest data exposure; a correction requires resubmission and audit design | **Recommended, not approved** |
+| **E0-2: Retain exact DOB in `private.member_identity` under strict access and retention limits** | May help later age-transition/safeguarding needs but retains substantially more sensitive data; purpose and access must be justified separately | **Not approved** |
+| **E0-3: Do not retain DOB or even an initial screening result** | Minimizes retention, but requires repeat screening and complicates asynchronous manual verification | **Not approved** |
+
+**Unresolved:** Whether E0-1 is accepted; whether a private screening result is necessary; lawful basis and notice; approved retention and deletion schedule; access and audit roles; screening correction/appeal process; A3/A4 treatment of under-18 claims. This proposal does **not** set a retention period, assign a verifier, authorize real-data collection or create a database field. Minors and unknown-age applicants remain pending.
+
 ## A2 outcome to establish
 
 For purposes of **adult-only membership activation**, an approved verification process must establish that the applicant was **18 or older at the time eligibility was checked**, and that the result belongs to the correct Auth account. A claimed birth date, email confirmation, existing `is_minor` flag, synthetic-account label or user-editable metadata alone is not proof.
