@@ -19,6 +19,10 @@
 
 **Code safety:** `src/lib/activation/approval-policy.ts` is a non-authoritative, fail-closed policy scaffold with negative tests. It *always* returns not eligible for live activation, even when the A1 checks pass. It never authenticates someone, verifies evidence, activates a user or writes SQL.
 
+## A2 adult eligibility verification — proposed, not approved
+
+See [A2 verification options and privacy safeguards](./adult-eligibility-verification-a2.md). Legal majority at 18 is the baseline, but the method, evidence storage, verifier authority, recheck schedule and inclusion alternatives remain subject to review. No identity documents or activation have been collected or authorized.
+
 ## Purpose and boundaries
 
 Provisioning creates a linked Supabase Auth + UDA `member_profiles` identity in the **pending** state; it does not prove adulthood or confer member access. Activation is a **separate, trusted authorization decision**. An Auth session alone never changes membership status.
