@@ -81,7 +81,7 @@ UDA owner approved [automation-first development across UDA](./automation-first-
 
 ## Offline risk-routing implementation aid (synthetic only)
 
-The PR contains a pure helper `scripts/activation/risk-triage.mjs` and synthetic tests in `scripts/activation/risk-triage.test.mjs`. It suggests either a low-friction self-declaration queue or additional human review for account mismatch, conflicting evidence, prior restriction, privileged access or safeguarding flags. It **never** proves age, clears a guardian claim or authorizes membership activation. Flags are fake inputs in tests; risk signal collection and escalation thresholds still need privacy/policy approval. GitHub validation runs the tests on PR updates.
+The PR contains a pure helper `scripts/activation/risk-triage.mjs` and synthetic tests in `scripts/activation/risk-triage.test.mjs`. It suggests either a low-friction self-declaration queue or additional human review for account mismatch, conflicting evidence, prior restriction, privileged access or safeguarding flags. It **never** proves age, clears a guardian claim or authorizes membership activation. Flags are fake inputs in tests; risk signal collection and escalation thresholds still need privacy/policy approval. The offline helper conservatively routes any missing, non-boolean or ambiguous risk flag into review rather than treating absence of a flag as evidence of safety. This is not an approved classification or activation policy. GitHub validation runs the tests on PR updates.
 
 ## A2 outcome to establish
 

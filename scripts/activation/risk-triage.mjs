@@ -10,11 +10,19 @@ export function triageSyntheticApplication(input = {}) {
   if (input.claimedAgeCategory !== "self_reported_adult_unverified") {
     return Object.freeze({ queue: "pending_age_or_minor_policy", signals: Object.freeze(["age_not_established"]), activationAuthorized: false });
   }
-  if (input.accountLinkageConflict === true) signals.push("account_linkage_conflict");
-  if (input.conflictingEvidence === true) signals.push("conflicting_evidence");
-  if (input.priorRestriction === true) signals.push("prior_restriction");
-  if (input.requestedPrivilegedAccess === true) signals.push("privileged_access_requested");
-  if (input.safeguardingFlag === true) signals.push("safeguarding_flag");
+  // A missing or ambiguous signal is NOT the same as a verified no-risk result.
+  // Inputs are synthetic; a future trusted server must supply explicit booleans.
+  const flags = [
+    ["accountLinkageConflict", "account_linkage_conflict"],
+    ["conflictingEvidence", "conflicting_evidence"],
+    ["priorRestriction", "prior_restriction"],
+    ["requestedPrivilegedAccess", "privileged_access_requested"],
+    ["safeguardingFlag", "safeguarding_flag"],
+  ];
+  for (const [key, code] of flags) {
+    if (input[key] === true) signals.push(code);
+    else if (input[key] !== false) signals.push("unresolved_" + code);
+  }
   if (input.reviewPolicyReady !== true) signals.push("escalation_policy_not_approved");
   return Object.freeze({
     queue: signals.length ? "restricted_manual_review_proposal" : "routine_self_declaration_proposal",
