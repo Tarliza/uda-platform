@@ -35,3 +35,37 @@ test("fails closed without authority MFA eligibility audit or pending status",()
   ];
   for(const [change,expected] of checks) assert.ok(reasons(change).includes(expected));
 });
+
+test("malformed policy inputs fail closed without crashing", () => {
+  for (const input of [null, undefined, false, 8, "approval", []]) {
+    const result = evaluateActivationPolicy(input);
+    assert.equal(result.eligibleForFutureImplementation, false);
+    assert.ok(result.reasons.includes("invalid_policy_input"));
+    assert.ok(result.reasons.includes("activation_backend_not_approved"));
+  }
+});
+
+test("risk category and identity references must be explicit, never blank", () => {
+  for (const risk of [undefined, null, "unknown", ""] ) {
+    assert.ok(reasons({risk}).includes("invalid_risk"));
+  }
+  for (const field of ["targetUserId", "requesterUserId", "firstApproverUserId"]) {
+    for (const value of [undefined, null, "", " ", "bad ", " bad"]) {
+      assert.ok(reasons({[field]:value}).includes("missing_identity"), field);
+    }
+  }
+  assert.ok(reasons({risk:"sensitive",secondApproverUserId:"  "}).includes("second_approval_required"));
+});
+
+test("privileged authority evidence requires strict boolean true", () => {
+  for (const field of ["eligibilityVerified", "actorAuthorityVerified", "privilegedMfaVerified", "auditReady"]) {
+    for (const value of [undefined, null, 1, "true", [], {}]) {
+      assert.notDeepEqual(reasons({[field]:value}), ["activation_backend_not_approved"], field);
+      assert.equal(evaluateActivationPolicy({...base,[field]:value}).eligibleForFutureImplementation,false);
+    }
+  }
+  for (const value of [undefined, null, 1, "true"]) {
+    assert.ok(reasons({risk:"sensitive",secondApproverUserId:"reviewer",
+      independentAuthorityVerified:value}).includes("second_approver_not_authorized"));
+  }
+});

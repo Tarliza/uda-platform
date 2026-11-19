@@ -29,30 +29,42 @@ export function evaluateActivationPolicy(input: ApprovalPolicyInput): {
   reasons: string[];
 } {
   const reasons: string[] = [];
+  // Runtime callers can still provide malformed input despite the TS contract.
+  // Fail closed instead of throwing or accepting ambiguous policy inputs.
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return { eligibleForFutureImplementation: false,
+      reasons: ["invalid_policy_input", "activation_backend_not_approved"] };
+  }
+  const validId = (value: unknown): value is string =>
+    typeof value === "string" && value.length > 0 && value.trim() === value;
   if (input.targetStatus !== "pending") reasons.push("target_not_pending");
-  if (!input.targetUserId || !input.requesterUserId || !input.firstApproverUserId)
-    reasons.push("missing_identity");
-  if (input.targetUserId === input.firstApproverUserId)
+  if (!validId(input.targetUserId) || !validId(input.requesterUserId) ||
+      !validId(input.firstApproverUserId)) reasons.push("missing_identity");
+  if (!["routine_adult", "sensitive", "minor_or_unverified"].includes(input.risk))
+    reasons.push("invalid_risk");
+  if (validId(input.targetUserId) && input.targetUserId === input.firstApproverUserId)
     reasons.push("self_approval_denied");
   if (input.risk === "minor_or_unverified")
     reasons.push("age_and_guardian_policy_unapproved");
-  if (!input.eligibilityVerified)
+  if (input.eligibilityVerified !== true)
     reasons.push("eligibility_not_verified");
-  if (!input.actorAuthorityVerified)
+  if (input.actorAuthorityVerified !== true)
     reasons.push("first_approver_not_authorized");
-  if (!input.privilegedMfaVerified)
+  if (input.privilegedMfaVerified !== true)
     reasons.push("mfa_not_verified");
-  if (!input.auditReady)
+  if (input.auditReady !== true)
     reasons.push("audit_not_ready");
 
   if (input.risk === "sensitive") {
-    if (!input.secondApproverUserId)
+    if (!validId(input.secondApproverUserId))
       reasons.push("second_approval_required");
-    if (input.secondApproverUserId === input.firstApproverUserId)
+    if (validId(input.secondApproverUserId) &&
+        input.secondApproverUserId === input.firstApproverUserId)
       reasons.push("approvers_must_differ");
-    if (input.secondApproverUserId === input.targetUserId)
+    if (validId(input.secondApproverUserId) &&
+        input.secondApproverUserId === input.targetUserId)
       reasons.push("second_approver_is_applicant");
-    if (!input.independentAuthorityVerified)
+    if (input.independentAuthorityVerified !== true)
       reasons.push("second_approver_not_authorized");
   }
   // Nothing in A1 authorizes real activation until A2–A8 have been settled

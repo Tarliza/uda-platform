@@ -39,6 +39,7 @@ async function profiles(token) {
 }
 
 test("issued and refreshed sessions observe pending-profile isolation, logout revokes refresh", async () => {
+  assert.equal(process.env.UDA_DISPOSABLE_AUTH_TEST, "1", "explicit disposable local-only test gate required");
   assert.ok(apiKey, "local CLI anonymous key required");
   const first = await syntheticSession("uda-first");
   const second = await syntheticSession("uda-second");
@@ -52,6 +53,17 @@ test("issued and refreshed sessions observe pending-profile isolation, logout re
   const expected = (session, index) => [{ user_id: session.user.id, username: "fixture_" + index, account_status: "pending" }];
   assert.deepEqual(await profiles(first.access_token), expected(first, 0));
   assert.deepEqual(await profiles(second.access_token), expected(second, 1));
+  // An Auth session without provisioning must not gain a member profile.
+  const unprovisioned = await syntheticSession("uda-unprovisioned");
+  assert.deepEqual(await profiles(unprovisioned.access_token), []);
+
+  // Filtering by another member's UID cannot bypass the current JWT identity.
+  const crossRead = await request(
+    "/rest/v1/member_profiles?select=user_id,username,account_status&user_id=eq." + second.user.id,
+    undefined, first.access_token,
+  );
+  assert.equal(crossRead.status, 200);
+  assert.deepEqual(await crossRead.json(), []);
 
   // The Auth server, not a decoded client token, establishes the session identity.
   const identity = await request("/auth/v1/user", undefined, first.access_token);
@@ -88,16 +100,59 @@ test("issued and refreshed sessions observe pending-profile isolation, logout re
         "Content-Type": "application/json", Prefer: "return=representation" },
       body: JSON.stringify({ username: "unauthorized_change" }),
     });
-    assert.ok(response.status < 500, "pending update must not trigger a server error");
+    assert.equal(response.status, 200, "unauthorized pending/cross-member update returns no modified rows");
+    assert.deepEqual(await response.json(), [], "unauthorized profile update must not modify rows");
   }
   assert.deepEqual(await profiles(first.access_token), expected(first, 0));
   assert.deepEqual(await profiles(second.access_token), expected(second, 1));
+
+  // A trusted fixture owner can activate a fictional account in this throwaway
+  // database ONLY. This does not implement, test or authorize real activation.
+  execFileSync("psql", ["-X", "-v", "ON_ERROR_STOP=1", database, "-c",
+    "UPDATE public.member_profiles SET account_status='active' WHERE user_id='" + first.user.id + "'"]);
+  const activeBeforeRename = [{ user_id: first.user.id, username: "fixture_0", account_status: "active" }];
+  assert.deepEqual(await profiles(first.access_token), activeBeforeRename);
+  const ownRename = await fetch(origin + "/rest/v1/member_profiles?user_id=eq." + first.user.id, {
+    method: "PATCH", redirect: "error", signal: AbortSignal.timeout(8000),
+    headers: { apikey: apiKey, Authorization: "Bearer " + first.access_token,
+      "Content-Type": "application/json", Prefer: "return=representation" },
+    body: JSON.stringify({ username: "active_fixture" }),
+  });
+  assert.equal(ownRename.status, 200, "active member may update only their username");
+  const ownRows = await ownRename.json();
+  assert.equal(ownRows.length, 1);
+  assert.equal(ownRows[0].username, "active_fixture");
+  assert.equal(ownRows[0].account_status, "active");
+
+  // Even an active member cannot update another profile through PostgREST.
+  const crossWrite = await fetch(origin + "/rest/v1/member_profiles?user_id=eq." + second.user.id, {
+    method: "PATCH", redirect: "error", signal: AbortSignal.timeout(8000),
+    headers: { apikey: apiKey, Authorization: "Bearer " + first.access_token,
+      "Content-Type": "application/json", Prefer: "return=representation" },
+    body: JSON.stringify({ username: "cross_write_denied" }),
+  });
+  assert.equal(crossWrite.status, 200);
+  assert.deepEqual(await crossWrite.json(), []);
+  // Column grants block protected flags, even when the user is active.
+  for (const forbiddenField of ["account_status", "is_minor"]) {
+    const denied = await fetch(origin + "/rest/v1/member_profiles?user_id=eq." + first.user.id, {
+      method: "PATCH", redirect: "error", signal: AbortSignal.timeout(8000),
+      headers: { apikey: apiKey, Authorization: "Bearer " + first.access_token,
+        "Content-Type": "application/json", Prefer: "return=representation" },
+      body: JSON.stringify({ [forbiddenField]: forbiddenField === "is_minor" ? false : "suspended" }),
+    });
+    assert.ok([401, 403].includes(denied.status), forbiddenField + " must be protected");
+  }
+  const activeExpected = [{ user_id: first.user.id, username: "active_fixture", account_status: "active" }];
+  assert.deepEqual(await profiles(first.access_token), activeExpected);
+  assert.deepEqual(await profiles(second.access_token), expected(second, 1));
+  assert.deepEqual(await profiles(unprovisioned.access_token), []);
 
   const refresh = token => request("/auth/v1/token?grant_type=refresh_token", { refresh_token: token });
   const response = await refresh(first.refresh_token);
   assert.equal(response.status, 200);
   const renewed = await response.json();
-  assert.deepEqual(await profiles(renewed.access_token), expected(first, 0));
+  assert.deepEqual(await profiles(renewed.access_token), activeExpected);
   const refreshedIdentity = await request("/auth/v1/user", undefined, renewed.access_token);
   assert.equal(refreshedIdentity.status, 200, "refreshed session verifies with Auth");
   assert.equal((await refreshedIdentity.json()).id, first.user.id);

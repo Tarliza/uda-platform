@@ -87,4 +87,4 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 postgres://postgres:postgres@127.0.0.1:54322/postgres -f "$GITHUB_WORKSPACE/docs/sql/identity_foundation_review.sql"
           export UDA_LOCAL_ANON_KEY
           UDA_LOCAL_ANON_KEY=$("${cli[@]}" status -o json | jq -er '.ANON_KEY')
-          node --test "$GITHUB_WORKSPACE/scripts/db/api/local-auth.test.mjs"
+          UDA_DISPOSABLE_AUTH_TEST=1 node --test "$GITHUB_WORKSPACE/scripts/db/api/local-auth.test.mjs"
