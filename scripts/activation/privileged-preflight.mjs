@@ -26,7 +26,7 @@ export function inspectSyntheticPrivilegedAction(input = {}) {
   if (input.actorUid && input.targetUid && input.actorUid === input.targetUid)
     missing.push("self_approval_denied");
   if (input.action === "minor_activation" || input.action === "sensitive_adult_activation") {
-    check(input.secondApproverUid && input.firstApproverUid &&
+    check(validUid(input.firstApproverUid) && validUid(input.secondApproverUid) &&
       input.firstApproverUid !== input.secondApproverUid &&
       input.secondApproverUid !== input.targetUid && input.firstApproverUid !== input.targetUid,
       "second_independent_approver_required");

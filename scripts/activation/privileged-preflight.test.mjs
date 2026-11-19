@@ -61,3 +61,19 @@ test("malformed inputs and missing actor or target identifiers fail closed", () 
     }
   }
 });
+
+test("independent approver identifiers must be explicit, nonblank strings",()=>{
+  for (const action of ["sensitive_adult_activation", "minor_activation"]) {
+    const complete={...base,action,firstApproverUid:"synthetic-admin",
+      secondApproverUid:"synthetic-second",secondApprovalCurrent:true,
+      guardianAndSafeguardingVerified:true,minorReleaseAuthorized:true};
+    for (const key of ["firstApproverUid", "secondApproverUid"]) {
+      for (const value of [undefined,null,""," ","  bogus","bogus  ",0,true]) {
+        const result=check({...complete,[key]:value});
+        assert.ok(result.missing.includes("second_independent_approver_required"),key+" invalid");
+        assert.equal(result.readyForDesignReview,false);
+        assert.equal(result.realActionAuthorized,false);
+      }
+    }
+  }
+});
