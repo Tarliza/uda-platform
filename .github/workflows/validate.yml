@@ -1,42 +1,40 @@
-name: Validate UDA application
+name: Validate UDA application, identity fixtures and Learn
 
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: [feat/application-foundation]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  application-checks:
-    name: Typecheck, lint, build
+  public-learn:
+    name: Public Learn, branding and accessibility
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Setup Node
+      - name: Set up Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
-      - name: Install project dependencies
+      - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
       - name: Offline activation, provisioning and SQL fixture tests
         run: node --experimental-strip-types --test scripts/activation/*.test.mjs scripts/lib/*.test.mjs scripts/db/*.test.mjs
-      - name: Verify approved UDA branding assets
+      - name: Verify approved original logo integrity
         run: node --test scripts/brand/*.test.mjs
-      - name: TypeScript validation
+      - name: Typecheck
         run: npm run typecheck
-      - name: ESLint validation
+      - name: Lint
         run: npm run lint
       - name: Production build
         run: npm run build
-      - name: Install Chromium for the Learn browser checks
+      - name: Install Chromium
         run: npx playwright install --with-deps chromium --only-shell
-      - name: Test built Learn page on desktop and small screens
+      - name: Test public pages and offline worksheets
         run: npx playwright test
