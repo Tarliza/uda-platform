@@ -42,3 +42,22 @@ test("invalid input or action never grants privileges",()=>{
   assert.ok(check({...base,action:"unknown"}).missing.includes("unknown_action"));
   assert.equal(check({...base,targetPending:false}).readyForDesignReview,false);
 });
+
+test("malformed inputs and missing actor or target identifiers fail closed", () => {
+  for (const input of [null, false, "fake", [], 17, undefined]) {
+    const result = check(input);
+    assert.equal(result.readyForDesignReview, false);
+    assert.equal(result.realActionAuthorized, false);
+  }
+  for (const [key, reason] of [
+    ["actorUid", "actor_uid_required"],
+    ["targetUid", "target_uid_required"],
+  ]) {
+    for (const value of ["", " ", "  fake", "fake  ", null, 8]) {
+      const result = check({ ...base, [key]: value });
+      assert.equal(result.readyForDesignReview, false);
+      assert.ok(result.missing.includes(reason), key);
+      assert.equal(result.realActionAuthorized, false);
+    }
+  }
+});

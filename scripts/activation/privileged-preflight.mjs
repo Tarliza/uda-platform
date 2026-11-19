@@ -6,8 +6,12 @@
  * No network, DB, secrets, personal data or state changes.
  */
 export function inspectSyntheticPrivilegedAction(input = {}) {
+  if (input === null || typeof input !== "object" || Array.isArray(input)) input = {};
   const missing = [];
   const check = (ok, reason) => { if (!ok) missing.push(reason); };
+  const validUid = value => typeof value === "string" && value.trim() !== "" && value === value.trim();
+  check(validUid(input.actorUid), "actor_uid_required");
+  check(validUid(input.targetUid), "target_uid_required");
   check(input.actorAuthenticated === true, "authenticated_actor_required");
   check(input.actorActive === true, "active_actor_required");
   check(input.currentScopedGrant === true, "current_scoped_grant_required");

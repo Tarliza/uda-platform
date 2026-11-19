@@ -30,3 +30,11 @@ test("returned record contains no identity data", () => {
   assert.deepEqual(Object.keys(result).sort(),["activationAuthorized","queue","signals"]);
   assert.equal(JSON.stringify(result).includes("2000-01-01"),false);
 });
+
+test("invalid application shapes fail closed without exceptions", () => {
+  for (const input of [null, false, "adult", 17, [], ["claimedAgeCategory"], undefined]) {
+    const result = triageSyntheticApplication(input);
+    assert.equal(result.queue, "pending_age_or_minor_policy");
+    assert.equal(result.activationAuthorized, false);
+  }
+});

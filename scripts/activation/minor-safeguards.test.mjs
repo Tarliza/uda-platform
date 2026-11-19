@@ -56,3 +56,17 @@ test("default is deny and no private evidence appears in result", () => {
   assert.deepEqual(Object.keys(result).sort(), ["activationAuthorized","blocked","readyForPolicyReview"]);
   assert.ok(!JSON.stringify(check()).includes(base.childUid));
 });
+
+test("malformed scenarios and blank identifiers cannot appear policy-ready", () => {
+  for (const input of [null, false, "fake", [], 17, undefined]) {
+    const result = inspectSyntheticMinorCase(input);
+    assert.equal(result.activationAuthorized, false);
+    assert.equal(result.readyForPolicyReview, false);
+  }
+  for (const key of ["childUid", "requestUid", "firstApproverUid", "secondApproverUid"]) {
+    for (const value of ["", " ", "  fake-id", "fake-id  ", null, 10]) {
+      const result = check({ [key]: value });
+      assert.equal(result.readyForPolicyReview, false, key + " invalid");
+    }
+  }
+});

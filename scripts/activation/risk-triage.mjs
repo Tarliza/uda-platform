@@ -4,6 +4,8 @@
  * Not an identity verifier, an eligibility determination, or activation logic.
  */
 export function triageSyntheticApplication(input = {}) {
+  // Invalid caller input is an unknown application, not a reason to crash.
+  if (input === null || typeof input !== "object" || Array.isArray(input)) input = {};
   const signals = [];
   if (input.claimedAgeCategory !== "self_reported_adult_unverified") {
     return Object.freeze({ queue: "pending_age_or_minor_policy", signals: Object.freeze(["age_not_established"]), activationAuthorized: false });

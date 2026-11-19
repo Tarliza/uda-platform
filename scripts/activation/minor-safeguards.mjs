@@ -8,9 +8,11 @@
  * No personal information, guardian identifiers or documents are processed.
  */
 export function inspectSyntheticMinorCase(input = {}) {
+  if (input === null || typeof input !== "object" || Array.isArray(input)) input = {};
   const blocked = [];
   const flag = (condition, code) => { if (!condition) blocked.push(code); };
-  const same = (a, b) => typeof a === "string" && a.length > 0 && a === b;
+  const validUid = value => typeof value === "string" && value.trim() !== "" && value === value.trim();
+  const same = (a, b) => validUid(a) && validUid(b) && a === b;
 
   flag(input.accountStatus === "pending", "account_must_be_pending");
   flag(input.guardianAuthorityVerified === true, "guardian_authority_unverified");
@@ -23,10 +25,10 @@ export function inspectSyntheticMinorCase(input = {}) {
   flag(input.auditReady === true, "audit_not_ready");
   flag(input.independentReleaseApproved === true, "real_minor_release_not_authorized");
 
-  flag(typeof input.childUid === "string" && input.childUid.length > 0, "missing_child_uid");
-  flag(typeof input.requestUid === "string" && input.requestUid.length > 0, "missing_request_uid");
-  flag(typeof input.firstApproverUid === "string" && input.firstApproverUid.length > 0, "first_approval_missing");
-  flag(typeof input.secondApproverUid === "string" && input.secondApproverUid.length > 0, "second_approval_missing");
+  flag(validUid(input.childUid), "missing_child_uid");
+  flag(validUid(input.requestUid), "missing_request_uid");
+  flag(validUid(input.firstApproverUid), "first_approval_missing");
+  flag(validUid(input.secondApproverUid), "second_approval_missing");
   flag(input.firstApprovalAffirmative === true && input.secondApprovalAffirmative === true, "two_affirmative_decisions_required");
   flag(input.approvalsMatchRequest === true, "approvals_request_mismatch");
   flag(input.approvalsNotRevoked === true, "approval_revoked_or_stale");
