@@ -32,3 +32,7 @@ body :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 3px; }
   .content { padding-block: 2.5rem; }
 }
 .learn pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Touch-sized practice controls without JavaScript or a new dependency. */
+.learn summary { min-height: 44px; padding-block: .75rem; }
+.learn .practice-next { min-height: 44px; display: inline-flex; align-items: center; }
