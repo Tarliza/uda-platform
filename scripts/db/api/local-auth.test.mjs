@@ -11,6 +11,7 @@ function request(path, body, accessToken) {
   return fetch(origin + path, {
     method: body === undefined ? "GET" : "POST",
     redirect: "error",
+    signal: AbortSignal.timeout(8000),
     headers: {
       apikey: apiKey, "Content-Type": "application/json",
       ...(accessToken ? { Authorization: "Bearer " + accessToken } : {}),
@@ -32,7 +33,7 @@ async function syntheticSession(label) {
 }
 
 async function profiles(token) {
-  const response = await request("/rest/v1/member_profiles?select=user_id,account_status", undefined, token);
+  const response = await request("/rest/v1/member_profiles?select=user_id,username,account_status", undefined, token);
   assert.equal(response.status, 200, "read profiles through local gateway");
   return response.json();
 }
@@ -48,18 +49,61 @@ test("issued and refreshed sessions observe pending-profile isolation, logout re
     execFileSync("psql", ["-X", "-v", "ON_ERROR_STOP=1", database, "-c",
       "INSERT INTO public.member_profiles(user_id, username) VALUES ('" + id + "', 'fixture_" + index + "')"]);
   }
-  const expected = session => [{ user_id: session.user.id, account_status: "pending" }];
-  assert.deepEqual(await profiles(first.access_token), expected(first));
-  assert.deepEqual(await profiles(second.access_token), expected(second));
+  const expected = (session, index) => [{ user_id: session.user.id, username: "fixture_" + index, account_status: "pending" }];
+  assert.deepEqual(await profiles(first.access_token), expected(first, 0));
+  assert.deepEqual(await profiles(second.access_token), expected(second, 1));
+
+  // The Auth server, not a decoded client token, establishes the session identity.
+  const identity = await request("/auth/v1/user", undefined, first.access_token);
+  assert.equal(identity.status, 200, "issued session verifies with Auth");
+  assert.equal((await identity.json()).id, first.user.id);
+
+  // Reject tokens that never came from the disposable Auth server.
+  for (const [label, url, token] of [
+    ["anonymous profile read", "/rest/v1/member_profiles?select=user_id", undefined],
+    ["malformed profile token", "/rest/v1/member_profiles?select=user_id", "not.a.jwt"],
+    ["malformed Auth token", "/auth/v1/user", "not.a.jwt"],
+  ]) {
+    const rejected = await request(url, undefined, token);
+    assert.ok([401, 403].includes(rejected.status), label + " must fail closed");
+  }
+
+  // Only a trusted server may activate an account. The member has no permission
+  // to write account_status, even when they supply their own verified JWT.
+  const escalate = await fetch(origin + "/rest/v1/member_profiles?user_id=eq." + first.user.id, {
+    method: "PATCH", redirect: "error", signal: AbortSignal.timeout(8000),
+    headers: { apikey: apiKey, Authorization: "Bearer " + first.access_token,
+      "Content-Type": "application/json", Prefer: "return=representation" },
+    body: JSON.stringify({ account_status: "active" }),
+  });
+  assert.ok([401, 403].includes(escalate.status), "member cannot activate their own profile");
+  assert.deepEqual(await profiles(first.access_token), expected(first, 0));
+
+  // The pending-status RLS guard must prevent even an otherwise granted
+  // username update, including updates aimed at another member.
+  for (const id of [first.user.id, second.user.id]) {
+    const response = await fetch(origin + "/rest/v1/member_profiles?user_id=eq." + id, {
+      method: "PATCH", redirect: "error", signal: AbortSignal.timeout(8000),
+      headers: { apikey: apiKey, Authorization: "Bearer " + first.access_token,
+        "Content-Type": "application/json", Prefer: "return=representation" },
+      body: JSON.stringify({ username: "unauthorized_change" }),
+    });
+    assert.ok(response.status < 500, "pending update must not trigger a server error");
+  }
+  assert.deepEqual(await profiles(first.access_token), expected(first, 0));
+  assert.deepEqual(await profiles(second.access_token), expected(second, 1));
 
   const refresh = token => request("/auth/v1/token?grant_type=refresh_token", { refresh_token: token });
   const response = await refresh(first.refresh_token);
   assert.equal(response.status, 200);
   const renewed = await response.json();
-  assert.deepEqual(await profiles(renewed.access_token), expected(first));
+  assert.deepEqual(await profiles(renewed.access_token), expected(first, 0));
+  const refreshedIdentity = await request("/auth/v1/user", undefined, renewed.access_token);
+  assert.equal(refreshedIdentity.status, 200, "refreshed session verifies with Auth");
+  assert.equal((await refreshedIdentity.json()).id, first.user.id);
   const logout = await request("/auth/v1/logout", {}, renewed.access_token);
   assert.equal(logout.status, 204);
   const revoked = await refresh(renewed.refresh_token);
   assert.ok([400, 401, 403].includes(revoked.status), "signed-out refresh token must be rejected");
-  assert.deepEqual(await profiles(second.access_token), expected(second));
+  assert.deepEqual(await profiles(second.access_token), expected(second, 1));
 });
