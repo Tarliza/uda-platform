@@ -17,9 +17,11 @@ service-worker cache of member information or permission to change Supabase.
 - Non-HTML responses, redirects, protected/login pages and `no-store`/`private`
   responses are not cached. Vercel SSO may intentionally prevent caching in a
   protected preview; never bypass deployment protection to force it.
-- The worker does **not** cache application JS/CSS bundles. Previously opened
-  lessons remain readable as server-rendered HTML, but full offline styling,
-  installability and enhanced client interactivity are **not guaranteed**.
+- The worker caches public HTML, explicitly referenced Next.js CSS stylesheets
+  and the two small approved logo WebP variants. It **does not** cache any
+  application JavaScript bundles, so client-side interactivity and full PWA
+  installability are **not guaranteed**. Lesson content, built-in answer
+  disclosures and previously cached CSS remain readable offline.
 - The already available tiny text worksheet downloads remain the reliable
   offline option, including for browsers without service worker support.
 - Browser storage is local to the device; users can clear offline copies by
