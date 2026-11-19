@@ -13,7 +13,7 @@ Project ID: `hgemgzzywqzbydqhpjct` (do not include keys in documentation). SQL i
 - No `pg_policies` rows were reported for the two inspected private tables. Additional **read-only** `pg_class`/ACL checks confirmed RLS enabled on all three foundation tables. The roles `anon` and `authenticated` have no SELECT on either private table; `authenticated` has SELECT but no INSERT/DELETE on `public.member_profiles`, and `anon` has no SELECT there. This does not prove every row/column-level boundary, as those still require runtime JWT/RLS tests.
 - **Important grant finding:** `has_table_privilege('service_role','public.member_profiles','SELECT')` returned **false** while it returned **true** for both private foundation tables. This matches the repository review draft, which does not grant service_role access to `member_profiles`. A future trusted activation backend must choose and implement a properly reviewed DB access boundary, rather than assume service-role reads/writes work or broadly grant privileged access now. No changes made.
 
-## Disposable CI test harness — added to PR #5, not yet proven green
+## Disposable CI test harness — verified on PR #5
 
 - `scripts/db/ci-bootstrap.sql` creates a **fictional** minimal `auth.users` table, `auth.uid()` and test-only `anon`, `authenticated`, `service_role` roles on a temporary PostgreSQL 16 service container, **named `uda_ci_only`**. Both SQL scripts refuse to run if `current_database()` is not `uda_ci_only`; the workflow explicitly configures that disposable database name.
 - The `.github/workflows/validate-foundation-db.yml` workflow applies the **existing, unchanged** `docs/sql/identity_foundation_review.sql` draft *only to that disposable CI database*. This review draft is **not a migration and must never be replayed on hosted UDA**.
@@ -21,7 +21,7 @@ Project ID: `hgemgzzywqzbydqhpjct` (do not include keys in documentation). SQL i
 - Tests use static fictional UUIDs and `SET ROLE` with a simulated `request.jwt.claim.sub`; they are PostgreSQL policy checks **not a substitute for full Supabase Auth JWT/API integration tests**.
 - The GitHub job is scoped to PR changes in the SQL draft, test scripts or workflow (plus manual dispatch), uses no UDA credentials, service tokens or hosted DB connection, and does not add a vendor subscription. GitHub Actions usage is subject to the existing plan limits.
 - Two accidental malformed PostgreSQL dollar-quoting delimiters in the initial DB guards were corrected on the draft branch. A new `scripts/db/ci-fixtures.test.mjs` static safety suite, called by `validate.yml`, now checks the guard syntax, ordering, disposable DB target, and expected negative test coverage before runtime SQL tests are attempted.
-- **Verification:** File commits checked; workflow run results are unconfirmed until GitHub executes the new CI job. Do not claim the SQL assertions have passed until a successful run is observed.
+- **Verification update (19 November 2026):** [Disposable database CI run 44426399360](https://github.com/Tarliza/uda-platform/actions/runs/44426399360) and [application CI run 44426399588](https://github.com/Tarliza/uda-platform/actions/runs/44426399588) completed successfully for commit `324d6cc`. The disposable database workflow includes isolated PostgreSQL role/RLS checks, PostgREST API checks and local Supabase Auth session lifecycle tests. These do not validate hosted deployment parity.
 
 **Caution:** A database-name guard is only an accidental-use defense, not a guarantee against deliberate misconfiguration. Test scripts must still only be invoked by trusted workflows on isolated containers; never reuse project production credentials.
 
@@ -30,7 +30,7 @@ Project ID: `hgemgzzywqzbydqhpjct` (do not include keys in documentation). SQL i
 - Supabase Security Advisor reported `rls_enabled_no_policy` (INFO) for `private.member_identity` and `private.role_assignments`. These are deliberately closed private tables with RLS on and **no member policies**; do not fix by granting broad `authenticated` or `anon` access. Review role grants and future least-privilege trusted backend design. [Advisor explanation](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy).
 - Supabase Security Advisor reported `auth_leaked_password_protection` (WARN): leaked-password protection disabled. Review whether enabling this feature is available on the existing free plan, its effect on current auth, and user-facing password policy before modifying settings. [Password protection guide](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
 - Vercel project metadata reports the latest deployment is READY but **Vercel Authentication protection applies to all deployments**. `live:false` means this must not be described as a public launch. No deployment/protection settings were changed.
-- GitHub application workflow has an older successful run from an earlier commit; **no confirmed successful run of the newly corrected DB workflow or latest PR head** as of this review.
+- **Updated 19 November:** Both GitHub CI workflows passed at commit `324d6cc` (see verification links above). Historical CI status here does not assert the success of future draft commits.
 
 ## Safe remediation sequence — future review, not migration script
 
@@ -55,3 +55,18 @@ The current hosted `member_profiles` status model is `pending|active|restricted|
 - At what point can protected deployment previews be made available to invited reviewers, without enabling real registration or exposing sensitive data?
 
 **Current action:** documentation, read-only hosted metadata checks and disposable-CI test harness only. No hosted SQL migrations, table changes, new users, activation or Vercel setting changes.
+
+## 19 November 2026 — hosted grant parity spot-check (read-only)
+
+A second, **metadata-only** SQL inspection confirmed RLS enabled on all three foundation tables. The \`member_profiles\` policies remain own-row SELECT and active-own-row username UPDATE. No private-table member policies were present. Direct \`has_table_privilege\` and \`has_column_privilege\` checks reported:
+
+| Operation | \`anon\` | \`authenticated\` | \`service_role\` |
+| --- | --- | --- | --- |
+| Select \`public.member_profiles\` | No | Yes (own-row RLS still applies) | **No** |
+| Insert \`public.member_profiles\` | Not assessed | No | **No** |
+| Update \`public.member_profiles.username\` | Not assessed | Yes (only within approved RLS policy) | Not assessed |
+| Update \`public.member_profiles.account_status\` | Not assessed | No | Not assessed |
+| Select \`private.member_identity\` | Not assessed | No | Yes |
+| Select \`private.role_assignments\` | Not assessed | No | Yes |
+
+These are PostgreSQL privilege results, not proof that a future trusted activation service is correctly authorized. In particular, \`service_role\` has neither SELECT nor INSERT on the public profile table, so future provisioning/activation flows **must not assume an administrative Supabase client can read or create profiles**. The current lack of grants is deliberately left unchanged; propose a minimal reviewed access path after the owner approves authority and hosted migration reconciliation. No SQL schema, permissions, auth settings, user records or migration ledger entries were changed during this inspection.
