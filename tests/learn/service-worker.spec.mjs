@@ -15,7 +15,7 @@ test("previously visited public Learn lesson remains readable offline", async ({
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Web Development", level: 1 })).toBeVisible();
-  await expect(page.getByText("Give a page a readable structure")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Give a page a readable structure", level: 2 })).toBeVisible();
   await context.setOffline(false);
 });
 

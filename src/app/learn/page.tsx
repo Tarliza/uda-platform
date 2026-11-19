@@ -12,6 +12,7 @@ export default function Learn() {
       <p>UDA Learn is designed around free, accessible technology education, practical projects and skills you can demonstrate.</p>
       <h2>Introductory pathways under consideration</h2>
       <p>Try a short exercise from any pathway. You can work through each one on paper or on your phone.</p>
+      <p>In supported browsers, lessons you open online can be kept for offline reading. Download a text worksheet for more reliable offline practice.</p>
       <nav aria-label="Practice exercises" className="cards">
         <div className="card"><h3>Web Development</h3><p>Learn the foundations of building for the web.</p><a href="#web">Organise a web page</a><br /><Link href="/learn/web-development">Web Development lesson and project</Link></div>
         <div className="card"><h3>Python Programming</h3><p>Develop programming fundamentals and problem-solving habits.</p><a href="#python">Trace a Python loop</a><br /><Link href="/learn/python-programming">Python Programming lesson and project</Link></div>
