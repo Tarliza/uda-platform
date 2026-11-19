@@ -1,2 +1,38 @@
 @import "tailwindcss";
 :root{--navy:#10253D;--blue:#2563EB;--sky:#60A5FA;--soft:#F1F5F9;--slate:#334155}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:white;color:var(--navy);font-family:Arial,Helvetica,sans-serif}a{text-decoration:none}a:focus-visible,button:focus-visible{outline:3px solid var(--sky);outline-offset:4px}.container{max-width:1120px;margin:0 auto;padding:0 24px}.site-header{border-bottom:1px solid #e2e8f0;background:white}.nav{display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding-top:22px;padding-bottom:22px}.brand{font-weight:800;letter-spacing:.02em;margin-right:auto;color:var(--navy)}.links{display:flex;flex-wrap:wrap;gap:18px}.links a{font-size:14px;color:var(--slate)}.links a:hover{color:var(--blue)}.hero{background:linear-gradient(125deg,#10253d,#163b67);color:white;padding:100px 0}.hero h1{font-size:clamp(40px,6vw,68px);max-width:760px;line-height:1.08;letter-spacing:-.04em}.hero p{font-size:18px;line-height:1.7;max-width:660px;color:#dbeafe}.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.15em;font-weight:700;color:var(--sky)}.button{display:inline-block;background:var(--blue);color:white;padding:14px 22px;border-radius:10px;font-weight:700;margin-top:16px}.button:hover{background:#1d4ed8}.section{padding:72px 0}.section h2{font-size:clamp(28px,4vw,42px);letter-spacing:-.03em}.section p,.content p{color:var(--slate);line-height:1.8}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.card{border:1px solid #dbe4ee;border-radius:16px;padding:26px;background:white}.card h3{font-size:21px}.card p{font-size:15px}.muted{background:var(--soft)}.content{padding:70px 0;max-width:820px}.content h1{font-size:clamp(36px,5vw,54px);letter-spacing:-.04em}.content h2{margin-top:42px}.site-footer{background:var(--navy);color:white;padding:30px 0}.site-footer p{color:#cbd5e1;font-size:14px}.note{border-left:4px solid var(--blue);background:var(--soft);padding:16px 20px;border-radius:6px}@media(max-width:720px){.nav{align-items:flex-start;gap:12px}.brand{width:100%}.links{gap:12px}.hero{padding:72px 0}.cards{grid-template-columns:1fr}.section{padding:50px 0}}
+
+.skip-link{position:absolute;left:1rem;top:0;transform:translateY(-150%);z-index:1;background:white;color:var(--navy);padding:.75rem 1rem}
+.skip-link:focus{transform:translateY(.25rem)}
+.content .eyebrow{color:#1d4ed8}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.learn .card a { color: #1d4ed8; text-decoration: underline; text-underline-offset: .2em; }
+.learn pre { padding: 1rem; background: var(--soft); overflow-x: auto; }
+.learn summary { width: fit-content; padding-block: .5rem; cursor: pointer; }
+.learn :is(a, summary):focus-visible { outline: 3px solid #1d4ed8; outline-offset: 3px; }
+
+.brand { display: inline-block; width: min(13.5rem, 100%); flex-shrink: 0; }
+.brand img { display: block; width: 100%; height: auto; }
+.site-footer .brand { background: white; border-radius: .5rem; padding: .5rem; }
+.links a { display: inline-flex; align-items: center; min-height: 44px; }
+.content { padding-inline: clamp(1rem, 4vw, 2rem); }
+.content :is(h1,h2,h3), .section :is(h2,h3), .hero h1 { font-weight: 700; line-height: 1.16; }
+.content h2 { font-size: clamp(1.35rem, 3vw, 1.9rem); margin-bottom: .65rem; }
+.content ol, .content ul { padding-inline-start: 1.5rem; margin-block: 1rem; }
+.content ol { list-style: decimal; }
+.content ul { list-style: disc; }
+.content li + li { margin-top: .4rem; }
+.content a, .section .card a { color: #1d4ed8; text-decoration: underline; text-underline-offset: .2em; }
+.content nav a, .practice-next { display: inline-block; padding-block: .5rem; }
+body :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 3px; }
+.site-footer :focus-visible, .hero :focus-visible { outline-color: white; }
+@media (max-width: 720px) {
+  .links { column-gap: 1rem; row-gap: 0; }
+  .nav { padding-block: .8rem; }
+  .content { padding-block: 2.5rem; }
+}
+.learn pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Touch-sized practice controls without JavaScript or a new dependency. */
+.learn summary { min-height: 44px; padding-block: .75rem; }
+.learn .practice-next { min-height: 44px; display: inline-flex; align-items: center; }
