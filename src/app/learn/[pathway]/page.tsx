@@ -27,7 +27,7 @@ export default async function PathwayPage({ params }: Props) {
       <h1>{item.title}</h1>
       <p><a className="practice-next" href={"/learn/" + item.slug + "/worksheet"} download>Download the {item.title} worksheet (.txt)</a><br />
       <a className="practice-next" href={"/learn/" + item.slug + "/offline"} download>Download the complete {item.title} offline lesson (.html)</a><br />
-      Save either file and open it from your phone's files when offline. No account needed.</p>
+      Save either file and open it from your phone&apos;s files when offline. No account needed.</p>
       <nav aria-label="Pathway steps">
         <ol>
           <li><a href="#lesson">{item.lesson}</a></li>
