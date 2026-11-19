@@ -24,3 +24,20 @@ for (const slug of ["web-development", "python-programming", "data-analysis"]) {
     expect(Buffer.byteLength(saved)).toBeLessThan(4096);
   });
 }
+
+
+test("all pathway downloads and answer reveals provide touch-sized controls on narrow screens", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  for (const slug of ["web-development", "python-programming", "data-analysis"]) {
+    const response = await page.goto("/learn/" + slug);
+    expect(response?.status()).toBe(200);
+
+    const download = page.getByRole("link", { name: /Download .* worksheet/ });
+    const reveal = page.locator("summary", { hasText: "Check your answer" });
+    for (const target of [download, reveal]) {
+      await expect(target).toBeVisible();
+      expect(await target.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});
