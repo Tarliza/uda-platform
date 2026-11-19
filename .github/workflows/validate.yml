@@ -28,6 +28,8 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Offline activation, provisioning and SQL fixture tests
         run: node --experimental-strip-types --test scripts/activation/*.test.mjs scripts/lib/*.test.mjs scripts/db/*.test.mjs
+      - name: Verify approved UDA branding assets
+        run: node --test scripts/brand/*.test.mjs
       - name: TypeScript validation
         run: npm run typecheck
       - name: ESLint validation
