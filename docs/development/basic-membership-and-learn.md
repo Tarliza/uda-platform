@@ -39,3 +39,16 @@ The shared header and footer use the supplied horizontal artwork on a light back
 Each pathway links a short lesson and worked example to its original exercise, then to a project brief with a deliverable and a self-check. Learners can keep their work on paper or on their own device. The prompts are practice examples. Competency assessment, formal rubrics, submissions and stored progress require separate review before implementation.
 
 The member workspace continues to require a server-verified user and current active profile. A failed profile lookup shows a retry-later message. An unexpected rendering failure offers a retry and a link back to Learn. The disposable API suite checks the workspace projection for a fictional pending member. Hosted grants, registration and activation are outside this change.
+
+
+## Offline worksheets, source artwork and disposable Auth lifecycle · 19 November 2026
+
+The approved horizontal logo and square badge originals are retained at \`public/brand/originals/\`, alongside the optimized web versions. \`public/brand/README.md\` records their dimensions, intended usages and SHA-256 digests. Future sessions should reuse the repository originals instead of regenerating branding.
+
+Every Learn pathway now serves a small downloadable UTF-8 text worksheet from \`/learn/[pathway]/worksheet\`. The worksheet contains its example, independent practice prompt, self-check and project brief. Once saved locally, the text file can be opened without network access. Browser tests confirm the download can be read after disconnecting. **This is offline worksheet access, not a claim that all website pages can be browsed offline or that PWA installation has been validated.** No service worker caches member pages, authentication responses or learner submissions.
+
+The disposable database CI now has a second job that starts an unlinked local Supabase CLI stack, creates fictional Auth users, checks signed-in RLS-visible pending profiles, refreshes a session, and verifies that logout invalidates its refresh token. Additional regression assertions cover Auth user identity verification, anonymous and malformed token rejection, denial of member-written \`account_status\`, and the inability of pending members to change their own or another member's username. These tests use loopback endpoints and short-lived fictional data only. **A passing disposable test is not proof of hosted Supabase gateway/schema parity or deployed SSR-cookie refresh behavior.**
+
+After any future database/API CI failure, check the specific failing job and investigate before changing authorization rules. Do not weaken grants/RLS, create production members, or change hosted Auth settings merely to satisfy these tests.
+
+The remaining technical and owner gates are unchanged: hosted schema reconciliation, independently verified adult activation authority and handling of DOB evidence, guardian/minor safeguarding, privileged MFA/audit, learner-progress retention and erasure, screen-reader review, and deployment approval. No real learner submissions or progress are stored by these features.
