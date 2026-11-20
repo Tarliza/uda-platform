@@ -1,0 +1,51 @@
+import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+
+for (const [slug, title, sample] of [
+  ["web-development", "Web Development: Your First Web Page", "&lt;p&gt;Hello, I am learning HTML.&lt;/p&gt;"],
+  ["python-programming", "Python Programming: From Zero to Your First Loop", "total += count"],
+  ["data-analysis", "Data Analysis: Understand Your First Small Dataset", "Highest = 5"],
+]) {
+  test(slug + " full beginner lesson saves as standalone HTML", async ({ page, context }) => {
+    await page.goto("/learn/" + slug + "/guide");
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Download the complete offline lesson (.html)" }).click();
+    const file = await downloading;
+    expect(file.suggestedFilename()).toBe("uda-" + slug + "-offline.html");
+    const saved = await readFile(await file.path(), "utf8");
+
+    expect(saved).toMatch(/^<!doctype html>/i);
+    expect(saved).toContain('<meta name="viewport"');
+    expect(saved).toContain(title);
+    expect(saved).toContain("What you will learn");
+    expect(saved).toContain("Before you start");
+    expect(saved).toContain("Check your understanding");
+    expect(saved).toContain("How to check your project");
+    expect(saved).toContain(sample);
+    expect(saved).toContain("no answers, progress or personal information");
+    expect(saved).not.toMatch(/<script\b|<iframe\b|<form\b|<link\b|<img\b/i);
+    expect(Buffer.byteLength(saved)).toBeGreaterThan(3000);
+
+    await context.setOffline(true);
+    await page.setContent(saved);
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Question 3" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Project:/ })).toBeVisible();
+    const answer = page.getByText("Show a possible answer", { exact: true }).first();
+    await answer.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("details").first()).toHaveAttribute("open", "");
+    await page.keyboard.press("Space");
+    await expect(page.locator("details").first()).not.toHaveAttribute("open", "");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}
+
+test("offline HTML route uses safe download and no executable scripts", async ({ request }) => {
+  const response = await request.get("/learn/python-programming/offline");
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toContain("text/html");
+  expect(response.headers()["content-disposition"]).toContain("attachment;");
+  expect(response.headers()["content-security-policy"]).toContain("default-src 'none'");
+  expect(response.headers()["x-content-type-options"]).toBe("nosniff");
+});
