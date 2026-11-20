@@ -60,6 +60,7 @@ export default async function CourseUnit({ params }: Props) {
         <h3>Check your work</h3>
         <p>{unit.project.review}</p>
       </section>
+      <p><a className="practice-next" href={`/learn/${pathway}/course/${slug}/offline`} download>Download this complete unit (.html) for offline reading</a></p>
       <p className="note">This public course has no account tracking or automatic skill awards. Keep a copy of your project to show later as evidence.</p>
       {next ? <Link className="practice-next" href={`/learn/${pathway}/course/${next.slug}`}>Next unit: {next.title}</Link> :
         <Link className="practice-next" href={`/learn/${pathway}/course`}>Review the course units</Link>}
