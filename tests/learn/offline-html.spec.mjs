@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
 
 for (const [slug, title, sample] of [
   ["web-development", "Web Development: Your First Web Page", "&lt;p&gt;Hello, I am learning HTML.&lt;/p&gt;"],
@@ -26,8 +27,12 @@ for (const [slug, title, sample] of [
     expect(saved).not.toMatch(/<script\b|<iframe\b|<form\b|<link\b|<img\b/i);
     expect(Buffer.byteLength(saved)).toBeGreaterThan(3000);
 
+    // Open the actual saved file URL with networking disabled. This is
+    // stronger than injecting HTML via setContent, although not an Android test.
     await context.setOffline(true);
-    await page.setContent(saved);
+    await page.goto(pathToFileURL(await file.path()).href);
+    await expect(page).toHaveURL(/^file:\/\//);
+    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(8);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Question 3" })).toBeVisible();
     await expect(page.getByRole("heading", { name: /Project:/ })).toBeVisible();
