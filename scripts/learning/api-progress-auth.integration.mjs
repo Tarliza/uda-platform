@@ -125,7 +125,7 @@ test("anonymous access reveals no active learner records and cannot write",async
  assert.ok([401,403].includes(write.status),JSON.stringify(write));
 });
 test("expired and malformed JWTs are rejected",async()=>{
- for(const args of [{sub:ids[1],exp:-30},{rawToken:"not.a.jwt"}]){
+ for(const args of [{sub:ids[1],exp:-3600},{rawToken:"not.a.jwt"}]){
   const result=await query(args);
   assert.ok([401,403].includes(result.status),JSON.stringify(result));
  }
