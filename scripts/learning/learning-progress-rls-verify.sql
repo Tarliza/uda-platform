@@ -88,7 +88,7 @@ UPDATE public.member_profiles SET account_status='suspended'
 WHERE user_id='00000000-0000-4000-8000-000000000002';
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
-DO $ DECLARE n integer;
+DO $$ DECLARE n integer;
 BEGIN
  SELECT count(*) INTO n FROM public.learner_unit_progress;
  IF n <> 0 THEN RAISE EXCEPTION 'Revoked member still reads progress'; END IF;
@@ -101,7 +101,7 @@ BEGIN
    VALUES('00000000-0000-4000-8000-000000000002','web-development','html-content','in_progress');
    RAISE EXCEPTION 'Revoked member inserted progress';
  EXCEPTION WHEN insufficient_privilege THEN NULL; WHEN check_violation THEN NULL; END;
-END $;
+END $$;
 
 SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',true);
 DO $$ DECLARE n integer;
