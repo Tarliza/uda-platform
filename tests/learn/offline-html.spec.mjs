@@ -32,7 +32,7 @@ for (const [slug, title, sample] of [
     await context.setOffline(true);
     await page.goto(pathToFileURL(await file.path()).href);
     await expect(page).toHaveURL(/^file:\/\//);
-    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(8);
+    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(9);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Question 3" })).toBeVisible();
     await expect(page.getByRole("heading", { name: /Project:/ })).toBeVisible();
