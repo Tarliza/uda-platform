@@ -1,27 +1,37 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { beginnerGuides } from "./beginner-guides";
+import { getCourse } from "./course-units";
 
-export const metadata: Metadata = { title: "UDA Learn" };
+export const metadata: Metadata = {
+  title: "UDA Learn",
+  description: "Start learning web development, Python programming or data analysis with free practical four-unit courses from Unified Digital Alliance.",
+};
 
 export default function Learn() {
   return (
     <div className="container content learn">
-      <div className="eyebrow">UDA Learn · Beginner lessons</div>
+      <div className="eyebrow">UDA Learn · Free foundational courses</div>
       <h1>Learn by building.</h1>
-      <p>Start from zero, even if you have never written code or studied data before. Choose one pathway and follow the lesson in order: simple explanations, worked examples, practice questions and a final project.</p>
-      <h2>Choose your first learning pathway</h2>
-      <p>These free introductory lessons do not require an account. You can work through them at your own pace using a phone or computer.</p>
+      <p>Start from zero, even if you have never written code or studied data before. Every pathway includes four complete learning units with explanations, worked examples, questions and practical projects.</p>
+      <h2>Choose your learning pathway</h2>
+      <p>All three courses are free to read without an account. Learn on your phone or computer, follow the units in order, and download the available course materials for offline reading.</p>
       <nav aria-label="Learning pathways" className="cards">
-        {beginnerGuides.map((guide) => (
-          <article className="card" key={guide.slug}>
-            <h3>{guide.title}</h3>
-            <p>{guide.introduction}</p>
-            <Link href={`/learn/${guide.slug}/guide`}>Start the full beginner lesson</Link>
-          </article>
-        ))}
+        {beginnerGuides.map((guide) => {
+          const course = getCourse(guide.slug);
+          return (
+            <article className="card" key={guide.slug}>
+              <h3>{guide.title}</h3>
+              <p><strong>Full course:</strong> {course?.name ?? guide.title}</p>
+              <p>{guide.introduction}</p>
+              <p><strong>Four units:</strong> first steps, then three practical follow-up units with a project in each.</p>
+              <p><Link href={`/learn/${guide.slug}/course`}>Explore the full four-unit course</Link></p>
+              <p><Link href={`/learn/${guide.slug}/guide`}>Start the full beginner lesson</Link></p>
+            </article>
+          );
+        })}
       </nav>
-      <p className="note">UDA Learn is in development. Registration, tracked progress, mentorship and certificates are not available yet.</p>
+      <p className="note">These are real, free educational courses. Verified accounts, cloud-saved progress, mentor assessment and certificates are not yet available; reading a lesson does not award competency.</p>
     </div>
   );
 }
