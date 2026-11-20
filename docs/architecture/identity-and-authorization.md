@@ -3,6 +3,10 @@
 **Status:** implementation proposal for review, **not** a deployed schema or an approved new policy.  
 **Source of requirements:** UDA Master Requirements and Decision Register and prior project decisions. The security constraints below reflect established decisions; table names and data layout are engineering proposals.
 
+## Approved adult trust model (18 November 2026)
+
+See [three-level adult participation and trust model](./adult-membership-trust-levels.md). UDA has approved a design with **basic**, **verified per capability**, and **explicitly appointed privileged** adult trust levels. These are assurance categories, **not** three automatically granted global roles or current SQL statuses. Basic self-reported adult membership is intended for suitable ordinary learning/community participation; verified mentors/instructors require activity-specific checks; privileged school/Works/approver operations require current scoped appointment, MFA and audit. The exact basic activation workflow, lawful evidence threshold, role-grant mechanism and retention remain separately unapproved. The current pending/active access gate and child safeguarding must stay unchanged. No real signup or data collection is enabled by this design update.
+
 ## Principles
 
 1. **One Supabase Auth identity per person** (auth.users.id). A person's competencies, portfolio and history are portable across clubs and institution-sponsored cohorts.

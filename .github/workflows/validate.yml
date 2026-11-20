@@ -1,4 +1,4 @@
-name: Validate UDA public Learn candidate
+name: Validate UDA application, identity fixtures and Learn
 
 on:
   pull_request:
@@ -24,8 +24,8 @@ jobs:
           node-version: '22'
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
-      - name: Preserve existing synthetic provisioning tests
-        run: node --test scripts/lib/provisioning-validation.test.mjs
+      - name: Offline activation, provisioning and SQL fixture tests
+        run: node --experimental-strip-types --test scripts/activation/*.test.mjs scripts/lib/*.test.mjs scripts/db/*.test.mjs
       - name: Verify approved original logo integrity
         run: node --test scripts/brand/*.test.mjs
       - name: Typecheck
