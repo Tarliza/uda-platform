@@ -14,7 +14,7 @@ test("local project brief cannot be downloaded without meaningful details", asyn
   test.skip(test.info().project.name === "small-screen-no-js", "Download builder requires browser JavaScript");
   await page.goto("/works");
   await page.getByRole("button", { name: "Download my project brief (.txt)" }).click();
-  await expect(page.getByRole("alert")).toContainText("at least 20 characters");
+  await expect(page.locator('section[aria-labelledby="works-brief-heading"] [role="alert"]')).toContainText("at least 20 characters");
   await expect(page.getByLabel("What problem would this project solve? (20–1500 characters)")).toHaveAttribute("aria-invalid", "true");
 });
 
@@ -39,7 +39,7 @@ test("brief is downloaded locally without any API submission or identifying fiel
   expect(content).toContain("Prepared locally in my browser.");
   expect(content).toContain("NOT a submitted enquiry");
   expect(requests).toEqual([]);
-  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.locator('section[aria-labelledby="works-brief-heading"] [role="alert"]')).toHaveCount(0);
 });
 
 test("brief builder inputs and buttons fit narrow mobile screens", async ({ page }) => {
