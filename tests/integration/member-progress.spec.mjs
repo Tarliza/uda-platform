@@ -56,15 +56,15 @@ test("actual Next.js sign-in, server-action saves, reload, access separation and
   const course=page.getByRole("region",{name:"Web Development Foundations"}); // course section is labelled by its heading
   await expect(page.getByText("0 of 4 units")).toHaveCount(0);
   const first=page.locator('li').filter({has:page.getByText("Unit 1 — Start from zero",{exact:true})}).first();
-  await expect(first.getByText("Not started",{exact:false})).toBeVisible();
+  await expect(first.getByText("Saved: Not started",{exact:true})).toBeVisible();
   await first.getByRole("button",{name:"Mark in progress"}).click();
-  await expect(first.getByText("In progress",{exact:false})).toBeVisible();
+  await expect(first.getByText("Saved: In progress",{exact:true})).toBeVisible();
   await page.reload();
-  await expect(first.getByText("In progress",{exact:false})).toBeVisible();
+  await expect(first.getByText("Saved: In progress",{exact:true})).toBeVisible();
   await first.getByRole("button",{name:"Mark completed"}).click();
-  await expect(first.getByText("Completed (self-recorded)")).toBeVisible();
+  await expect(first.getByText("Saved: Completed (self-recorded)",{exact:true})).toBeVisible();
   await page.reload();
-  await expect(first.getByText("Completed (self-recorded)")).toBeVisible();
+  await expect(first.getByText("Saved: Completed (self-recorded)",{exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await logout(page);
 
@@ -72,7 +72,7 @@ test("actual Next.js sign-in, server-action saves, reload, access separation and
   await login(page,b);
   await expect(page.getByText("Signed in as browser_bella")).toBeVisible();
   const bFirst=page.locator('li').filter({has:page.getByText("Unit 1 — Start from zero",{exact:true})}).first();
-  await expect(bFirst.getByText("Not started",{exact:false})).toBeVisible();
+  await expect(bFirst.getByText("Saved: Not started",{exact:true})).toBeVisible();
   await logout(page);
 
   // Pending account never gains progress workspace.
