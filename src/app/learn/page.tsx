@@ -21,7 +21,8 @@ export default function Learn() {
           const course = getCourse(guide.slug);
           return (
             <article className="card" key={guide.slug}>
-              <h3>{course?.name ?? guide.title}</h3>
+              <h3>{guide.title}</h3>
+              <p><strong>Full course:</strong> {course?.name ?? guide.title}</p>
               <p>{guide.introduction}</p>
               <p><strong>Four units:</strong> first steps, then three practical follow-up units with a project in each.</p>
               <p><Link href={`/learn/${guide.slug}/course`}>Explore the full four-unit course</Link></p>
