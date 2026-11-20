@@ -45,6 +45,10 @@ export default async function CourseOverview({ params }: Props) {
       <p><a className="practice-next" href={`/learn/${pathway}/course/offline`} download>Download the entire four-unit course (.html) for offline reading</a></p>
       <p>One self-contained file with all lessons, worked examples, practice answers and projects. Open it on your phone or computer without a connection.</p>
       <DeviceCourseCheckpoints pathway={pathway} unitSlugs={course.units.map(unit => unit.slug)} />
+      <section aria-labelledby="uda-cloud-progress-heading">
+        <h2 id="uda-cloud-progress-heading">Account-based learning progress</h2>
+        <p>Existing authorized adult UDA testing members can <Link href="/member">open their member workspace</Link> to save their own course progress with their account. This is separate from the optional device-only checklist above. Public registration and general learner accounts are not open yet.</p>
+      </section>
       <p className="note">This is public introductory course content. Enrollment, saving progress, mentor assessment and certificates are not available yet. Completing a unit does not automatically prove competency.</p>
     </article>
   );
