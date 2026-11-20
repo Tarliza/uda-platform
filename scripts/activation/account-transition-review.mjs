@@ -32,6 +32,12 @@ export function inspectSyntheticAccountTransition(input = {}) {
   requireTrue("grantRevocationChecked", "revocation_not_checked");
   requireTrue("auditWriteAvailable", "audit_not_available");
   requireTrue("decisionReviewRecorded", "decision_review_missing");
+  // A real implementation must re-read current DB state and serialize decisions
+  // against the current case revision. Client-provided booleans prove nothing;
+  // this only makes the required checks explicit for future trusted-server code.
+  requireTrue("currentStateRevalidated", "current_state_not_revalidated");
+  requireTrue("caseRevisionMatched", "stale_case_revision");
+  requireTrue("decisionIdempotencyChecked", "decision_idempotency_unverified");
 
   // Explicit action capabilities are separate: possessing one does not imply others.
   if (ACTION.has(input.action)) {
