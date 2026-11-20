@@ -17,7 +17,8 @@ export async function updateOwnUsername(
   _previous: UsernameActionState,
   formData: FormData,
 ): Promise<UsernameActionState> {
-  const fields = Array.from(formData.keys());
+  // Next.js/React may add $ACTION_ metadata fields to a server form action.
+  const fields = Array.from(formData.keys()).filter(key => !key.startsWith("$ACTION_"));
   if (fields.length !== 1 || fields[0] !== "username") {
     return { status: "error", message: "Invalid profile update request." };
   }
