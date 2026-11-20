@@ -81,6 +81,28 @@ BEGIN
  IF n <> 0 THEN RAISE EXCEPTION 'Stale revision update succeeded'; END IF;
 END $$;
 
+-- A trusted administrator revokes the active learner during the session.
+-- The existing token must NOT continue to authorize reads or writes.
+RESET ROLE;
+UPDATE public.member_profiles SET account_status='suspended'
+WHERE user_id='00000000-0000-4000-8000-000000000002';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
+DO $ DECLARE n integer;
+BEGIN
+ SELECT count(*) INTO n FROM public.learner_unit_progress;
+ IF n <> 0 THEN RAISE EXCEPTION 'Revoked member still reads progress'; END IF;
+ UPDATE public.learner_unit_progress SET status='in_progress', revision=2
+ WHERE user_id='00000000-0000-4000-8000-000000000002';
+ GET DIAGNOSTICS n=ROW_COUNT;
+ IF n <> 0 THEN RAISE EXCEPTION 'Revoked member still writes progress'; END IF;
+ BEGIN
+   INSERT INTO public.learner_unit_progress(user_id,pathway_key,unit_key,status)
+   VALUES('00000000-0000-4000-8000-000000000002','web-development','html-content','in_progress');
+   RAISE EXCEPTION 'Revoked member inserted progress';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; WHEN check_violation THEN NULL; END;
+END $;
+
 SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',true);
 DO $$ DECLARE n integer;
 BEGIN
