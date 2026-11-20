@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { signOut } from "./actions";
+import UsernameSettings from "./username-settings";
 
 // Account authorization must always check the latest database state.
 // Never reuse a rendered member page or a cached Supabase REST response.
@@ -46,7 +47,11 @@ export default async function MemberPage() {
     <section className="container" style={{ paddingBlock: "4rem", maxWidth: 720 }}>
       <h1>UDA member workspace</h1>
       {allowed ? (
-        <p>Signed in as {profile.username}. The member workspace is in development.</p>
+        <>
+          <p>Signed in as {profile.username}. Account access is active.</p>
+          <UsernameSettings username={profile.username} />
+          <p>Further member features, such as learning progress and mentoring, are not yet available.</p>
+        </>
       ) : (
         <div role="status">
           <h2>Account access is not enabled</h2>
