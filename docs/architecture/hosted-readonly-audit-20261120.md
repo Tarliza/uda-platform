@@ -25,6 +25,15 @@ The application tables above exist on the hosted database, but their creation do
 - `WARN` **Leaked password protection disabled** for Supabase Auth. Requires an explicit Auth configuration review, documented impact and owner approval before changing hosted settings. Official remediation reference: https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection
 - Security advisor reference for no-policy condition: https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy
 
+
+### Read-only role grants and RLS policies (additional metadata check)
+- `public.member_profiles`: `authenticated` currently has table-level `SELECT`, with a specific own-profile SELECT RLS policy (`user_id = auth.uid()`). Its `active_member_update_own_username` RLS policy exists, but **no table-level authenticated UPDATE grant** was visible in the ACL metadata. RLS alone is not a grant: this potential mismatch must be evaluated before claiming profile editing works.
+- `public.member_profiles`: the `service_role` ACL did **not** include SELECT, INSERT or UPDATE. Do not silently 'fix' this by issuing unrestricted grants; inspect the intended provisioning design and exact trusted server requirements first.
+- `private.member_identity` and `private.role_assignments`: `service_role` has SELECT/INSERT/UPDATE/DELETE ACL entries, while RLS is on and the policy list is empty. Confirm intended role isolation, schema exposure and authorization boundaries before building privileged workflows.
+- The current `public.member_profiles` policies observed: `member_read_own_profile` (SELECT) and `active_member_update_own_username` (UPDATE). Neither metadata check read or modified any member row.
+
+**Access diagnosis:** database ACLs and RLS predicates are independent gates. Successful synthetic tests do not prove current hosted profile reads, writes or service-role onboarding. A8 remains blocked; design a least-privilege migration and re-run disposable negative tests before owner authorization.
+
 ## Required release work
 1. Compare hosted DDL/columns/constraints/owner, sequence and role grants with reviewed repository SQL; record exact differences without exposing data.
 2. Identify missing migration history and agree on a safe baseline/reconciliation strategy before any hosted DDL.
