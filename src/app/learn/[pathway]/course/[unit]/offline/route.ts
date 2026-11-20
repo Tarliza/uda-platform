@@ -50,7 +50,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pat
     "<h2>" + txt(unit.project.title) + "</h2>",
     paragraph("Apply what you learned. Work on paper, in an editor or in a spreadsheet, depending on the unit."),
     list(unit.project.steps),
-    "<h3>Check your work</h3>", paragraph(unit.project.review),
+    "<h3>How to check your project</h3>", paragraph(unit.project.review),
     paragraph("This saved lesson does not track progress, contact a server, store answers or award competency."),
     "</main></body></html>",
   ].join("\n");
