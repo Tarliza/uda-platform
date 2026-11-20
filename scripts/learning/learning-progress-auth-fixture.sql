@@ -6,7 +6,7 @@ DO $$ BEGIN
   END IF;
 END $$;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $fn$
- SELECT NULLIF(current_setting('request.jwt.claim.sub',true),'')::uuid;
+ SELECT COALESCE(\n  NULLIF(current_setting('request.jwt.claim.sub',true),''),\n  NULLIF(current_setting('request.jwt.claims',true),'')::jsonb ->> 'sub'\n )::uuid;
 $fn$;
 GRANT USAGE ON SCHEMA auth TO authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;
