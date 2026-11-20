@@ -1,6 +1,7 @@
 "use server";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { revalidatePath } from "next/cache";
 import { isValidMemberUsername } from "@/lib/member/username.mjs";
 
 export type UsernameActionState = {
@@ -64,6 +65,7 @@ export async function updateOwnUsername(
         message: "Username could not be updated. It may already be in use, or your account access may have changed.",
       };
     }
+    revalidatePath("/member");
     return { status: "success", message: "Your username has been updated." };
   } catch {
     return { status: "error", message: "Profile updates are temporarily unavailable." };
