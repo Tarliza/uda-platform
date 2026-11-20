@@ -76,3 +76,41 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f docs/sql/learning_foundation_review.sql
       - name: Verify private table permissions and cross-learner integrity
         run: psql -v ON_ERROR_STOP=1 -f scripts/learning/learning-foundation-verify.sql
+
+  adult-course-progress-rls:
+    name: Disposable PostgreSQL authenticated course progress
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: synthetic_ci_only_password
+          POSTGRES_DB: uda_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d uda_ci_only"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 6
+    env:
+      PGPASSWORD: synthetic_ci_only_password
+      PGHOST: localhost
+      PGUSER: postgres
+      PGDATABASE: uda_ci_only
+    steps:
+      - name: Checkout candidate branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Create isolated user fixtures and learning progress policy
+        run: |
+          psql -v ON_ERROR_STOP=1 -f scripts/learning/db-test-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/learning/learning-progress-auth-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f docs/sql/identity_foundation_review.sql
+          psql -v ON_ERROR_STOP=1 -f docs/sql/learner_unit_progress_review.sql
+      - name: Verify adult owner, minor, pending, revoked and cross-account authorization
+        run: psql -v ON_ERROR_STOP=1 -f scripts/learning/learning-progress-rls-verify.sql
