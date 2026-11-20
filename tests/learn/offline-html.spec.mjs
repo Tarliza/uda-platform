@@ -35,7 +35,7 @@ for (const [slug, title, sample] of [
     // stronger than injecting HTML via setContent, although not an Android test.
     await context.setOffline(true);
     const filePage = await context.newPage();
-    await filePage.goto(pathToFileURL(await file.path()).href);
+    await filePage.goto(pathToFileURL(localFile).href);
     await expect(filePage).toHaveURL(/^file:\/\//);
     await expect(filePage.getByRole("heading", { level: 2 })).toHaveCount(9);
     await expect(filePage.getByRole("heading", { level: 1, name: title })).toBeVisible();
