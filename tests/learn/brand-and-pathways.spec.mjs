@@ -18,23 +18,21 @@ test("the six public pages share the official responsive brand and readable navi
   }
 });
 
-for (const [title, exercise, slug] of [
-  ["Web Development", "web", "web-development"],
-  ["Python Programming", "python", "python-programming"],
-  ["Data Analysis", "data", "data-analysis"],
+for (const [title, slug] of [
+  ["Web Development: Your First Web Page", "web-development"],
+  ["Python Programming: From Zero to Your First Loop", "python-programming"],
+  ["Data Analysis: Understand Your First Small Dataset", "data-analysis"],
 ]) {
-  test(title + " lesson, exercise and project round trip", async ({ page }) => {
+  test(title + " full beginner lesson round trip", async ({ page }) => {
     await page.goto("/learn");
-    await page.getByRole("link", { name: title + " lesson and project" }).click();
+    const card = page.locator("article.card").filter({ hasText: title });
+    await card.getByRole("link", { name: "Start the full beginner lesson" }).click();
+    await expect(page).toHaveURL(new RegExp("/learn/" + slug + "/guide/?$"));
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-    await page.getByRole("link", { name: "Try the practice exercise" }).click();
-    await expect(page).toHaveURL(new RegExp("/learn#" + exercise + "$"));
-    await page.getByRole("link", { name: "Continue to the " + title + " project" }).click();
-    await expect(page).toHaveURL(new RegExp("/learn/" + slug + "#project$"));
-    await expect(page.locator("#project")).toBeInViewport();
-    await expect(page.getByRole("heading", { name: "Check your work" })).toBeVisible();
-    await page.getByRole("link", { name: "Explore another pathway" }).click();
-    await expect(page).toHaveURL(/\/learn$/);
+    await expect(page.getByRole("heading", { name: "Check your understanding" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Project:/ })).toBeVisible();
+    await page.getByRole("link", { name: "All learning pathways" }).click();
+    await expect(page).toHaveURL(/\/learn\/?$/);
   });
 }
 
