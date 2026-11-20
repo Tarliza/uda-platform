@@ -49,7 +49,7 @@ export default async function MemberPage() {
       {allowed ? (
         <>
           <p>Signed in as {profile.username}. Account access is active.</p>
-          <UsernameSettings username={profile.username} />
+          <UsernameSettings key={profile.username} username={profile.username} />
           <p>Further member features, such as learning progress and mentoring, are not yet available.</p>
         </>
       ) : (
