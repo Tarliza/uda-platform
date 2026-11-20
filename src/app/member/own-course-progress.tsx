@@ -33,6 +33,10 @@ export default async function OwnCourseProgress({ userId }:{userId:string}) {
           const status=row?.status==="completed"?"completed":row?.status==="in_progress"?"in_progress":"not_started";
           return <li key={unit.slug}>
             <strong>{unit.title}</strong>
+            {" · "}
+            <Link href={unit.slug === "intro"
+              ? `/learn/${course.pathway}/guide`
+              : `/learn/${course.pathway}/course/${unit.slug}`}>Open this lesson</Link>
             <UnitProgressForm key={row?.revision??"new"} pathway={course.pathway} unit={unit.slug}
               current={status} revision={row?.revision??null}/>
           </li>;
