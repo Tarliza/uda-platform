@@ -53,6 +53,14 @@ test("actual Next.js sign-in, server-action saves, reload, access separation and
 
   await login(page,a);
   await expect(page.getByRole("heading",{name:"Your saved learning progress"})).toBeVisible();
+  const lessonLinks=page.getByRole("link",{name:"Open this lesson"});
+  await expect(lessonLinks).toHaveCount(12);
+  await lessonLinks.first().click();
+  await expect(page).toHaveURL(/\/learn\/web-development\/guide\/?$/);
+  await page.goto("/learn/web-development/course");
+  await expect(page.getByRole("link",{name:"open their member workspace"})).toBeVisible();
+  await page.getByRole("link",{name:"open their member workspace"}).click();
+  await expect(page).toHaveURL(/\/member\/?$/);
   const course=page.getByRole("region",{name:"Web Development Foundations"}); // course section is labelled by its heading
   await expect(page.getByText("0 of 4 units")).toHaveCount(0);
   const first=page.locator('li').filter({has:page.getByText("Unit 1 — Start from zero",{exact:true})}).first();
