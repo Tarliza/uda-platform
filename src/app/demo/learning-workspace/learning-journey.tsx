@@ -15,10 +15,15 @@ const projects = {
 } as const;
 type ProjectKey = keyof typeof projects;
 type Audience = "learner" | "mentor";
+const blank = (): Decision => ({
+  status:"not_started", evidence:"", feedback:"", revision:0, audit:[],
+});
 const initial = (): DemoState => ({
-  projects: Object.fromEntries(projectKeys.map(key => [key, {
-    status:"not_started", evidence:"", feedback:"", revision:0, audit:[],
-  }])) as Record<ProjectKey, Decision>,
+  projects: {
+    "web-development":blank(),
+    "python-programming":blank(),
+    "data-analysis":blank(),
+  },
 });
 const allowedStatus: Status[] = ["not_started","in_progress","submitted","changes_requested","under_review","accepted"];
 
