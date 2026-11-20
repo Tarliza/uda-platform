@@ -13,7 +13,11 @@ for (const [slug, title, sample] of [
     await page.getByRole("link", { name: "Download the complete offline lesson (.html)" }).click();
     const file = await downloading;
     expect(file.suggestedFilename()).toBe("uda-" + slug + "-offline.html");
-    const saved = await readFile(await file.path(), "utf8");
+    // Playwright download.path() uses a temporary UUID without .html; saveAs
+    // preserves the real extension so Chromium renders the local document.
+    const localFile = test.info().outputPath(file.suggestedFilename());
+    await file.saveAs(localFile);
+    const saved = await readFile(localFile, "utf8");
 
     expect(saved).toMatch(/^<!doctype html>/i);
     expect(saved).toContain('<meta name="viewport"');
