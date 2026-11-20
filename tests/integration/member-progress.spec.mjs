@@ -64,7 +64,7 @@ test("actual Next.js sign-in, server-action saves, reload, access separation and
   await first.getByRole("button",{name:"Mark completed"}).click();
   await expect(first.getByText("Completed (self-recorded)")).toBeVisible();
   await page.reload();
-  await expect(first.getByText("Completed (self-recorded)"})).toBeVisible();
+  await expect(first.getByText("Completed (self-recorded)")).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await logout(page);
 
