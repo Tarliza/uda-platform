@@ -67,7 +67,7 @@ export default async function BeginnerGuidePage({ params }: Props) {
         <p>{guide.project.check}</p>
       </section>
       <p className="note">These lessons are free practice material. They do not create an account, store answers, track progress or award a certificate.</p>
-      <Link className="practice-next" href={`/learn/${guide.slug}`}>Go to the short practice and worksheet</Link>
+      <a className="practice-next" href={`/learn/${guide.slug}/worksheet`} download>Download this complete lesson (.txt) for offline reading</a>
     </article>
   );
 }
