@@ -8,6 +8,7 @@ const base = {
   actorAuthenticated:true,actorActive:true,currentScopedGrant:true,
   grantRevocationChecked:true,auditWriteAvailable:true,decisionReviewRecorded:true,
   actionCapability:"suspend",caseEvidenceReviewed:true,
+  currentStateRevalidated:true,caseRevisionMatched:true,decisionIdempotencyChecked:true,
 };
 test("complete synthetic suspension remains non-authoritative", () => {
   const r=inspect(base);
@@ -64,5 +65,21 @@ test("all invalid inputs remain non-authoritative and immutable", () => {
     assert.equal(r.suggestedNextStatus,null);
     assert.ok(Object.isFrozen(r));
     assert.ok(Object.isFrozen(r.missing));
+  }
+});
+
+test("stale account state, changed case revision and duplicate decision checks all fail closed", () => {
+  for (const [key, reason] of [
+    ["currentStateRevalidated", "current_state_not_revalidated"],
+    ["caseRevisionMatched", "stale_case_revision"],
+    ["decisionIdempotencyChecked", "decision_idempotency_unverified"],
+  ]) {
+    for (const value of [false, undefined, "true", 1]) {
+      const r = inspect({ ...base, [key]: value });
+      assert.equal(r.readyForDesignReview, false);
+      assert.equal(r.realTransitionAuthorized, false);
+      assert.equal(r.suggestedNextStatus, null);
+      assert.ok(r.missing.includes(reason), key);
+    }
   }
 });
