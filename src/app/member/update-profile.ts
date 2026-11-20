@@ -1,6 +1,7 @@
 "use server";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { isValidMemberUsername } from "@/lib/member/username.mjs";
 
 export type UsernameActionState = {
   status: "idle" | "success" | "error";
@@ -21,7 +22,7 @@ export async function updateOwnUsername(
     return { status: "error", message: "Invalid profile update request." };
   }
   const candidate = formData.get("username");
-  if (typeof candidate !== "string" || !/^[a-z][a-z0-9_]{2,29}$/.test(candidate)) {
+  if (!isValidMemberUsername(candidate)) {
     return {
       status: "error",
       message: "Use 3–30 lowercase letters, numbers or underscores, beginning with a letter.",
