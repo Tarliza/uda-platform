@@ -1,4 +1,5 @@
 import Link from "next/link";
+import DeviceCourseCheckpoints from "../../device-course-checkpoints";
 import { notFound } from "next/navigation";
 import { getCourse, courses } from "../../course-units";
 
@@ -41,6 +42,7 @@ export default async function CourseOverview({ params }: Props) {
           </li>
         ))}
       </ol>
+      <DeviceCourseCheckpoints pathway={pathway} unitSlugs={course.units.map(unit => unit.slug)} />
       <p className="note">This is public introductory course content. Enrollment, saving progress, mentor assessment and certificates are not available yet. Completing a unit does not automatically prove competency.</p>
     </article>
   );
