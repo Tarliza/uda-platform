@@ -110,10 +110,22 @@ test("signed JWT PostgREST: own insert/read, other user isolation, optimistic wr
  assert.deepEqual(afterWrite.payload,[]);
  const afterInsert=await query({sub:alex,method:"POST",body:own(alex,"html-content")});
  assert.ok([401,403].includes(afterInsert.status),"revoked writer denied");
+ // Leave a real row belonging to a different ACTIVE member to prove
+ // anonymous reads don't simply succeed because the database is empty.
+ const bNew=await query({sub:bella,method:"POST",body:own(bella,"intro")});
+ assert.equal(bNew.status,201,JSON.stringify(bNew));
 });
 
-test("anonymous, expired and invalid JWT cannot read learning records",async()=>{
- for(const args of [{},{sub:ids[1],exp:-30},{rawToken:"not.a.jwt"}]){
+test("anonymous access reveals no active learner records and cannot write",async()=>{
+ // RLS can present an empty collection rather than an HTTP error.
+ const result=await query({});
+ assert.ok([200,401,403].includes(result.status),JSON.stringify(result));
+ if(result.status===200) assert.deepEqual(result.payload,[]);
+ const write=await query({method:"POST",body:own(ids[1],"html-content")});
+ assert.ok([401,403].includes(write.status),JSON.stringify(write));
+});
+test("expired and malformed JWTs are rejected",async()=>{
+ for(const args of [{sub:ids[1],exp:-30},{rawToken:"not.a.jwt"}]){
   const result=await query(args);
   assert.ok([401,403].includes(result.status),JSON.stringify(result));
  }
