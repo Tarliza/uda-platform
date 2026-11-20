@@ -30,19 +30,20 @@ for (const [slug, title, sample] of [
     // Open the actual saved file URL with networking disabled. This is
     // stronger than injecting HTML via setContent, although not an Android test.
     await context.setOffline(true);
-    await page.goto(pathToFileURL(await file.path()).href);
-    await expect(page).toHaveURL(/^file:\/\//);
-    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(9);
-    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Question 3" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Project:/ })).toBeVisible();
-    const answer = page.getByText("Show a possible answer", { exact: true }).first();
+    const filePage = await context.newPage();
+    await filePage.goto(pathToFileURL(await file.path()).href);
+    await expect(filePage).toHaveURL(/^file:\/\//);
+    await expect(filePage.getByRole("heading", { level: 2 })).toHaveCount(9);
+    await expect(filePage.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await expect(filePage.getByRole("heading", { name: "Question 3" })).toBeVisible();
+    await expect(filePage.getByRole("heading", { name: /Project:/ })).toBeVisible();
+    const answer = filePage.getByText("Show a possible answer", { exact: true }).first();
     await answer.focus();
-    await page.keyboard.press("Enter");
-    await expect(page.locator("details").first()).toHaveAttribute("open", "");
-    await page.keyboard.press("Space");
-    await expect(page.locator("details").first()).not.toHaveAttribute("open", "");
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await filePage.keyboard.press("Enter");
+    await expect(filePage.locator("details").first()).toHaveAttribute("open", "");
+    await filePage.keyboard.press("Space");
+    await expect(filePage.locator("details").first()).not.toHaveAttribute("open", "");
+    expect(await filePage.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
 
