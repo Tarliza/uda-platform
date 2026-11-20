@@ -28,6 +28,8 @@ jobs:
         run: node --test scripts/lib/provisioning-validation.test.mjs
       - name: Test isolated learning workflow and competency review contracts
         run: node --test scripts/learning/*.test.mjs
+      - name: Verify member profile validation against existing schema contract
+        run: node --test scripts/member/*.test.mjs
       - name: Verify approved original logo integrity
         run: node --test scripts/brand/*.test.mjs
       - name: Typecheck
