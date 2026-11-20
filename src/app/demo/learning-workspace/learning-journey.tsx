@@ -1,9 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 
 const DEMO_KEY = "uda.synthetic.learning.v1";
+const CHANGE_EVENT = "uda-demo-progress-updated";
+const subscribe = (notify: () => void) => {
+  window.addEventListener(CHANGE_EVENT, notify);
+  window.addEventListener("storage", notify);
+  return () => {
+    window.removeEventListener(CHANGE_EVENT, notify);
+    window.removeEventListener("storage", notify);
+  };
+};
+const getSnapshot = () => {
+  try { return window.sessionStorage.getItem(DEMO_KEY); }
+  catch { return null; }
+};
+const getServerSnapshot = () => null;
 type Status = "not_started" | "in_progress" | "submitted" | "changes_requested" | "under_review" | "accepted";
 type Decision = { status: Status; evidence: string; feedback: string; revision: number; audit: string[] };
 type DemoState = { projects: Record<string, Decision> };
@@ -57,24 +71,25 @@ const readableStatus: Record<Status, string> = {
 };
 
 export default function SyntheticLearningJourney() {
-  const [state,setState] = useState<DemoState>(initial);
-  const [ready,setReady] = useState(false);
+  const raw = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const state = parseState(raw);
+  const ready = true;
   const [audience,setAudience] = useState<Audience>("learner");
   const [selected,setSelected] = useState<ProjectKey>("web-development");
   const [draft,setDraft] = useState("");
   const [comment,setComment] = useState("");
   const [notice,setNotice] = useState("");
 
-  useEffect(() => {
-    setState(parseState(window.sessionStorage.getItem(DEMO_KEY)));
-    setReady(true);
-  },[]);
   const update = (action: (previous: Decision) => Decision, label: string) => {
     if (!ready) return;
     const next: DemoState = { projects:{...state.projects, [selected]:action(state.projects[selected])} };
-    setState(next);
-    try { window.sessionStorage.setItem(DEMO_KEY,JSON.stringify(next)); }
-    catch { setNotice("This browser could not save the practice state. It will remain available until the page reloads."); return; }
+    try {
+      window.sessionStorage.setItem(DEMO_KEY,JSON.stringify(next));
+      window.dispatchEvent(new Event(CHANGE_EVENT));
+    } catch {
+      setNotice("This browser could not save the practice state. No update was stored.");
+      return;
+    }
     setNotice(label);
   };
   const change = (status: Status, evidence?:string, feedback?:string) => {
@@ -161,8 +176,11 @@ export default function SyntheticLearningJourney() {
       {notice && <p role="status">{notice}</p>}
       <div style={{marginTop:"2rem"}}>
         <button type="button" disabled={!ready} onClick={()=>{
-          setState(initial());setDraft("");setComment("");setNotice("All fictional demonstration data reset.");
-          try {window.sessionStorage.removeItem(DEMO_KEY);}catch{}
+          setDraft("");setComment("");setNotice("All fictional demonstration data reset.");
+          try {
+            window.sessionStorage.removeItem(DEMO_KEY);
+            window.dispatchEvent(new Event(CHANGE_EVENT));
+          } catch {}
         }}>Reset all practice projects</button>
       </div>
       <p className="note">Not for real learners or submissions. This prototype does not establish identity, assign mentors, verify safety decisions or save to Supabase.</p>
