@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { beginnerGuides } from "./beginner-guides";
 import { getCourse } from "./course-units";
+import PathwayCard from "@/components/PathwayCard";
 
 export const metadata: Metadata = {
   title: "UDA Learn",
@@ -20,14 +21,13 @@ export default function Learn() {
         {beginnerGuides.map((guide) => {
           const course = getCourse(guide.slug);
           return (
-            <article className="card" key={guide.slug}>
-              <h3>{guide.title}</h3>
-              <p><strong>Full course:</strong> {course?.name ?? guide.title}</p>
-              <p>{guide.introduction}</p>
-              <p><strong>Four units:</strong> first steps, then three practical follow-up units with a project in each.</p>
-              <p><Link href={`/learn/${guide.slug}/course`}>Explore the full four-unit course</Link></p>
-              <p><Link href={`/learn/${guide.slug}/guide`}>Start the full beginner lesson</Link></p>
-            </article>
+            <PathwayCard
+              key={guide.slug}
+              title={guide.title}
+              introduction={guide.introduction}
+              courseName={course?.name ?? guide.title}
+              slug={guide.slug}
+            />
           );
         })}
       </nav>
@@ -35,3 +35,4 @@ export default function Learn() {
     </div>
   );
 }
+
