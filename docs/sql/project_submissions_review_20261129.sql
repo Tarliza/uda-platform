@@ -31,6 +31,29 @@ ALTER TABLE public.learner_project_submissions FORCE ROW LEVEL SECURITY;
 REVOKE ALL ON public.learner_project_submissions FROM PUBLIC,anon,authenticated,service_role;
 GRANT SELECT,INSERT ON public.learner_project_submissions TO authenticated;
 
+-- A narrowly scoped role probe is permitted inside RLS policies.
+-- No private table SELECT grants or service credentials are exposed to users.
+-- This SECURITY DEFINER helper only answers whether the CURRENT authenticated
+-- account has an unrevoked verified_mentor grant from trusted staff.
+GRANT USAGE ON SCHEMA private TO authenticated;
+CREATE FUNCTION private.current_uda_verified_mentor()
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $mentor_role$
+  SELECT EXISTS (
+    SELECT 1 FROM private.role_assignments r
+    WHERE r.user_id = (SELECT auth.uid())
+      AND r.role_key = 'verified_mentor'
+      AND r.scope_type = 'global'
+      AND r.scope_id IS NULL
+      AND r.revoked_at IS NULL
+  );
+$mentor_role$;
+REVOKE ALL ON FUNCTION private.current_uda_verified_mentor()
+  FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION private.current_uda_verified_mentor()
+  TO authenticated;
+
 -- Trusted staff only can create/revoke mentor assignments. Never accept an
 -- assignment grant from the learner, reviewer, or a browser form.
 CREATE TABLE public.project_review_assignments (
@@ -41,6 +64,59 @@ CREATE TABLE public.project_review_assignments (
   PRIMARY KEY(submission_id,mentor_id),
   CHECK(revoked_at IS NULL OR revoked_at >= assigned_at)
 );
+-- Even trusted writers must not assign an unvetted mentor, learner to
+-- themself, inactive account or an unapproved minor.
+-- Neither browser nor authenticated role receives INSERT/UPDATE privilege.
+CREATE FUNCTION private.validate_uda_review_assignment()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = '' AS $assignment$
+DECLARE owner_id uuid;
+BEGIN
+  IF TG_OP = 'UPDATE' THEN
+    IF OLD.revoked_at IS NOT NULL
+       OR NEW.revoked_at IS NULL
+       OR NEW.submission_id IS DISTINCT FROM OLD.submission_id
+       OR NEW.mentor_id IS DISTINCT FROM OLD.mentor_id
+       OR NEW.assigned_at IS DISTINCT FROM OLD.assigned_at THEN
+      RAISE EXCEPTION 'Review assignments may only be revoked, never reassigned or restored'
+        USING ERRCODE='23514';
+    END IF;
+    RETURN NEW;
+  END IF;
+  IF NEW.revoked_at IS NOT NULL THEN
+    RAISE EXCEPTION 'New review assignment must be unrevoked'
+      USING ERRCODE='23514';
+  END IF;
+  SELECT s.learner_id INTO owner_id
+  FROM public.learner_project_submissions s
+  WHERE s.id=NEW.submission_id;
+  IF owner_id IS NULL OR owner_id=NEW.mentor_id OR NOT EXISTS (
+    SELECT 1 FROM public.member_profiles p
+    WHERE p.user_id=owner_id AND p.account_status='active' AND p.is_minor=false
+  ) THEN
+    RAISE EXCEPTION 'Invalid learner review assignment'
+      USING ERRCODE='23514';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.member_profiles p
+    JOIN private.role_assignments r ON r.user_id=p.user_id
+    WHERE p.user_id=NEW.mentor_id
+      AND p.account_status='active' AND p.is_minor=false
+      AND r.role_key='verified_mentor' AND r.scope_type='global'
+      AND r.scope_id IS NULL AND r.revoked_at IS NULL
+  ) THEN
+    RAISE EXCEPTION 'Reviewer requires active verified mentor grant'
+      USING ERRCODE='23514';
+  END IF;
+  RETURN NEW;
+END;
+$assignment$;
+REVOKE ALL ON FUNCTION private.validate_uda_review_assignment()
+  FROM PUBLIC,anon,authenticated,service_role;
+CREATE TRIGGER enforce_uda_review_assignment
+BEFORE INSERT OR UPDATE ON public.project_review_assignments
+FOR EACH ROW EXECUTE FUNCTION private.validate_uda_review_assignment();
+
 ALTER TABLE public.project_review_assignments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.project_review_assignments FORCE ROW LEVEL SECURITY;
 REVOKE ALL ON public.project_review_assignments FROM PUBLIC,anon,authenticated,service_role;
@@ -48,6 +124,7 @@ GRANT SELECT ON public.project_review_assignments TO authenticated;
 CREATE POLICY "mentor_read_own_assignment" ON public.project_review_assignments
   FOR SELECT TO authenticated USING (
     mentor_id=(SELECT auth.uid()) AND revoked_at IS NULL
+    AND (SELECT private.current_uda_verified_mentor())
     AND EXISTS(
       SELECT 1 FROM public.member_profiles p
       WHERE p.user_id=(SELECT auth.uid())
@@ -65,6 +142,7 @@ CREATE POLICY "adult_learner_reads_own_submission" ON public.learner_project_sub
 CREATE POLICY "assigned_active_adult_mentor_reads_submission" ON public.learner_project_submissions
   FOR SELECT TO authenticated USING (
     learner_id<>(SELECT auth.uid())
+    AND (SELECT private.current_uda_verified_mentor())
     AND EXISTS(
       SELECT 1 FROM public.member_profiles p
       WHERE p.user_id=(SELECT auth.uid()) AND p.account_status='active' AND p.is_minor=false
@@ -116,6 +194,7 @@ CREATE POLICY "adult_owner_or_reviewer_reads_feedback" ON public.project_review_
         OR (
           reviewer_id=(SELECT auth.uid())
           AND s.learner_id<>(SELECT auth.uid())
+          AND (SELECT private.current_uda_verified_mentor())
           AND EXISTS (
             SELECT 1 FROM public.project_review_assignments a
             WHERE a.submission_id=s.id
@@ -129,6 +208,7 @@ CREATE POLICY "adult_owner_or_reviewer_reads_feedback" ON public.project_review_
 CREATE POLICY "assigned_active_mentor_writes_independent_feedback" ON public.project_review_feedback
   FOR INSERT TO authenticated WITH CHECK (
     reviewer_id=(SELECT auth.uid())
+    AND (SELECT private.current_uda_verified_mentor())
     AND EXISTS(
       SELECT 1 FROM public.member_profiles p
       WHERE p.user_id=(SELECT auth.uid()) AND p.account_status='active' AND p.is_minor=false
