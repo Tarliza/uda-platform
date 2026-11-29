@@ -55,8 +55,10 @@ export default async function MemberPage() {
             <>
               <OwnCourseProgress userId={user.id} />
               {process.env.UDA_PROJECT_SUBMISSIONS_READONLY === "1" ? (
-                <OwnProjectSubmissions userId={user.id} />
-                <AssignedProjectReviews userId={user.id} />
+                <>
+                  <OwnProjectSubmissions userId={user.id} />
+                  <AssignedProjectReviews userId={user.id} />
+                </>
               ) : null}
             </>
           ) : (
