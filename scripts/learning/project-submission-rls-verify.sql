@@ -120,7 +120,7 @@ BEGIN
    'Revoked reviewer should not be able to publish this message.');
   RAISE EXCEPTION 'Revoked mentor inserted feedback';
  EXCEPTION WHEN insufficient_privilege OR check_violation THEN NULL; END;
-END $;
+END $$;
 SET LOCAL ROLE anon;
 DO $$ BEGIN
  BEGIN
