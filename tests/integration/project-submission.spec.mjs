@@ -79,6 +79,15 @@ test("active adult submits first text project, persists, isolated and denied for
   const ownedDownload=await context.request.get(privateHref);
   expect(ownedDownload.status()).toBe(200);
   expect(await ownedDownload.text()).toBe(fileContents);
+  await expect(page.getByRole("button",{name:"Request human review"})).toBeVisible();
+  await page.getByLabel("Reason for requesting removal").fill(
+    "Please review removing my test evidence after confirming retention and appeals obligations."
+  );
+  await page.getByRole("button",{name:"Request human review"}).click();
+  await expect(page.getByText("Removal request pending human review.",{exact:false}))
+    .toBeVisible({timeout:15000});
+  // A removal request must not silently delete or hide the owner's file.
+  expect((await context.request.get(privateHref)).status()).toBe(200);
   await logout(page);
 
   // Trusted disposable fixture assigns the reviewer; browsers cannot assign roles.
