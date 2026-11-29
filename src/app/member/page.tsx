@@ -6,6 +6,7 @@ import OwnCourseProgress from "./own-course-progress";
 import OwnProjectSubmissions from "./own-project-submissions";
 import AssignedProjectReviews from "./assigned-project-reviews";
 import ProjectEvidenceForm from "./project-evidence-form";
+import MentorOperatorPanel from "./mentor-operator-panel";
 
 // Account authorization must always check the latest database state.
 // Never reuse a rendered member page or a cached Supabase REST response.
@@ -60,6 +61,7 @@ export default async function MemberPage() {
                   <OwnProjectSubmissions userId={user.id} />
                   <ProjectEvidenceForm />
                   <AssignedProjectReviews userId={user.id} />
+                  <MentorOperatorPanel />
                 </>
               ) : null}
             </>
