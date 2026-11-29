@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: uda-project-review-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   project-review-database:
     name: Disposable submission ownership and mentor scope
