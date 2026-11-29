@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { beginnerGuides } from "./beginner-guides";
 import { getCourse } from "./course-units";
 import PathwayCard from "@/components/PathwayCard";

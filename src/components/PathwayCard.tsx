@@ -1,4 +1,4 @@
-import { Italic } from "lucide-react";
+
 import Link from "next/link";
 
 interface PathwayCardProps {
