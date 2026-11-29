@@ -104,9 +104,14 @@ assert.equal(outsiderRead.data.length,0,"Other members cannot see removal reques
 denied(await learner.client.from("uda_project_evidence_deletion_requests")
  .update({status:"approved"}).eq("submission_id",submission),
  "Owners cannot approve their own removal requests");
-denied(await learner.client.storage.from(bucket).remove([object]),
- "Owner cannot directly delete retained evidence");
-assert.ifError((await download(learner,object)).error);
+// Some Storage versions return an empty successful delete response when RLS
+// simply makes the target object invisible to DELETE. Verify the actual
+// retained object, not just the HTTP result code.
+await learner.client.storage.from(bucket).remove([object]);
+const retainedAfterDelete=await download(learner,object);
+assert.ifError(retainedAfterDelete.error);
+assert.equal(await retainedAfterDelete.data.text(),content,
+ "Removal request or unprivileged delete must not erase the retained object");
 
 const auditRows=sql("SELECT event_kind FROM private.uda_project_file_events WHERE submission_id='"+
  submission+"' ORDER BY id").trim();
