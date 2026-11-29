@@ -56,7 +56,24 @@ BEGIN
   VALUES('00000000-0000-4000-8000-000000000004','web-development','first-web-page','This is a disposable learner code snippet prepared for testing the safe text-only project submission workflow.',1);
   RAISE EXCEPTION 'Owner spoofing allowed';
  EXCEPTION WHEN insufficient_privilege OR check_violation THEN NULL; END;
-END $$;
+ BEGIN
+  INSERT INTO public.learner_project_submissions(learner_id,pathway_key,project_key,evidence_text,attempt_number)
+  VALUES('00000000-0000-4000-8000-000000000002','python-programming','first-web-page',
+   'This is deliberately a mismatched pathway and project combination for validation.',1);
+  RAISE EXCEPTION 'Mismatched project allowed';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+ BEGIN
+  INSERT INTO public.learner_project_submissions(learner_id,pathway_key,project_key,evidence_text,attempt_number)
+  VALUES('00000000-0000-4000-8000-000000000002','python-programming','first-python-program','short',1);
+  RAISE EXCEPTION 'Short project evidence allowed';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+ BEGIN
+  INSERT INTO public.learner_project_submissions(learner_id,pathway_key,project_key,evidence_text,attempt_number)
+  VALUES('00000000-0000-4000-8000-000000000002','web-development','first-web-page',
+   'This is an unwanted duplicate submission that must fail without creating another record.',1);
+  RAISE EXCEPTION 'Duplicate first attempt allowed';
+ EXCEPTION WHEN unique_violation THEN NULL; END;
+END $;
 
 -- Trusted fixture inserts an assignment; no member may grant it themselves.
 RESET ROLE;
