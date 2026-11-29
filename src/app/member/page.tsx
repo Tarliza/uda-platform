@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { signOut } from "./actions";
+import OwnCourseProgress from "./own-course-progress";
 
 // Account authorization must always check the latest database state.
 // Never reuse a rendered member page or a cached Supabase REST response.
@@ -22,7 +23,7 @@ export default async function MemberPage() {
   // The existing RLS policy permits only this user's row.
   const { data: profile, error: profileError } = await supabase
     .from("member_profiles")
-    .select("username,account_status")
+    .select("username,account_status,is_minor")
     .eq("user_id", user.id)
     .maybeSingle();
 
@@ -46,7 +47,14 @@ export default async function MemberPage() {
     <section className="container" style={{ paddingBlock: "4rem", maxWidth: 720 }}>
       <h1>UDA member workspace</h1>
       {allowed ? (
-        <p>Signed in as {profile.username}. The member workspace is in development.</p>
+        <>
+          <p>Signed in as {profile.username}.</p>
+          {profile.is_minor === false ? (
+            <OwnCourseProgress userId={user.id} />
+          ) : (
+            <p role="status">Account-saved progress is unavailable for younger members until approved safeguards are active. All free courses remain available without an account.</p>
+          )}
+        </>
       ) : (
         <div role="status">
           <h2>Account access is not enabled</h2>
