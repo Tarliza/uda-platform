@@ -47,6 +47,10 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f docs/sql/project_submissions_review_20261129.sql
       - name: Verify owner access, mentor assignment, revocation, and exclusion
         run: psql -X -v ON_ERROR_STOP=1 -f scripts/learning/project-submission-rls-verify.sql
+      - name: Apply staff-only operation contract to disposable PostgreSQL
+        run: psql -X -v ON_ERROR_STOP=1 -f docs/sql/mentor_operator_review_20261129.sql
+      - name: Verify trusted staff authorization and operator audit
+        run: psql -X -v ON_ERROR_STOP=1 -f scripts/learning/mentor-operator-rls-verify.sql
 
   project-review-ui:
     name: Validate gated project-history interface
@@ -104,6 +108,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 "$database" -f "$GITHUB_WORKSPACE/docs/sql/identity_foundation_review.sql"
           psql -X -v ON_ERROR_STOP=1 "$database" -f "$GITHUB_WORKSPACE/docs/sql/learner_unit_progress_review.sql"
           psql -X -v ON_ERROR_STOP=1 "$database" -f "$GITHUB_WORKSPACE/docs/sql/project_submissions_review_20261129.sql"
+          psql -X -v ON_ERROR_STOP=1 "$database" -f "$GITHUB_WORKSPACE/docs/sql/mentor_operator_review_20261129.sql"
           psql -X -v ON_ERROR_STOP=1 "$database" -f "$GITHUB_WORKSPACE/docs/sql/project_evidence_private_storage_review_20261129.sql"
           export UDA_LOCAL_ANON_KEY
           UDA_LOCAL_ANON_KEY=$("${cli[@]}" status -o json | jq -er '.ANON_KEY')
