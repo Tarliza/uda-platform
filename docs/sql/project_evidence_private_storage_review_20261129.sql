@@ -30,6 +30,45 @@ CREATE POLICY "uda_project_slot_owner_read" ON public.uda_project_file_slots
    )
  );
 
+-- Append-only operational events. Stored outside the exposed public schema:
+-- authenticated clients have no direct access or write privileges.
+CREATE TABLE private.uda_project_file_events (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  submission_id uuid NOT NULL,
+  owner_id uuid NOT NULL,
+  object_key text NOT NULL,
+  event_kind text NOT NULL CHECK (event_kind IN ('reserved','confirmed')),
+  occurred_at timestamptz NOT NULL DEFAULT now()
+);
+REVOKE ALL ON private.uda_project_file_events FROM PUBLIC,anon,authenticated,service_role;
+CREATE INDEX uda_project_file_events_submission_idx
+  ON private.uda_project_file_events(submission_id,occurred_at);
+
+-- Trusted trigger audit is transactional with the underlying slot change.
+CREATE FUNCTION private.log_uda_project_file_event()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $file_audit$
+BEGIN
+  INSERT INTO private.uda_project_file_events(
+    submission_id,owner_id,object_key,event_kind
+  ) VALUES (
+    NEW.submission_id,NEW.owner_id,NEW.object_key,
+    CASE WHEN TG_OP='INSERT' THEN 'reserved' ELSE 'confirmed' END
+  );
+  RETURN NEW;
+END;
+$file_audit$;
+REVOKE ALL ON FUNCTION private.log_uda_project_file_event()
+ FROM PUBLIC,anon,authenticated,service_role;
+CREATE TRIGGER audit_uda_file_reservation
+ AFTER INSERT ON public.uda_project_file_slots
+ FOR EACH ROW EXECUTE FUNCTION private.log_uda_project_file_event();
+CREATE TRIGGER audit_uda_file_confirmation
+ AFTER UPDATE OF confirmed_at ON public.uda_project_file_slots
+ FOR EACH ROW
+ WHEN (OLD.confirmed_at IS NULL AND NEW.confirmed_at IS NOT NULL)
+ EXECUTE FUNCTION private.log_uda_project_file_event();
+
 -- SECURITY DEFINER RPC has explicit grants, trusted actor checks and a fixed
 -- search path. No user-selected filenames, reviewer authority or credentials.
 CREATE FUNCTION public.reserve_uda_project_file(p_submission_id uuid)
