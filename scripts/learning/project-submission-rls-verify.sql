@@ -73,7 +73,7 @@ BEGIN
    'This is an unwanted duplicate submission that must fail without creating another record.',1);
   RAISE EXCEPTION 'Duplicate first attempt allowed';
  EXCEPTION WHEN unique_violation THEN NULL; END;
-END $;
+END $$;
 
 -- Trusted fixture inserts an assignment; no member may grant it themselves.
 RESET ROLE;
