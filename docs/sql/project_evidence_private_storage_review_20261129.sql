@@ -91,7 +91,7 @@ CREATE FUNCTION public.reserve_uda_project_file(p_submission_id uuid)
 RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $reserve_file$
 DECLARE actor uuid := auth.uid();
-DECLARE slot_key text;
+slot_key text;
 BEGIN
   IF actor IS NULL OR NOT EXISTS(
     SELECT 1 FROM public.member_profiles p WHERE p.user_id=actor
@@ -121,7 +121,7 @@ CREATE FUNCTION public.confirm_uda_project_file(p_submission_id uuid)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $confirm_file$
 DECLARE actor uuid := auth.uid();
-DECLARE updated_count integer;
+updated_count integer;
 BEGIN
   IF actor IS NULL OR NOT EXISTS(
     SELECT 1 FROM public.member_profiles p WHERE p.user_id=actor
