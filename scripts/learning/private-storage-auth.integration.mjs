@@ -78,6 +78,32 @@ assert.ifError(slotReadError);
 assert.equal(slotRows?.length,1);
 assert.equal(slotRows[0].object_key,object);
 assert.ok(slotRows[0].confirmed_at,"confirmed audit timestamp saved");
+// Request-only privacy workflow. No account can directly delete the object.
+const requestPayload={
+ submission_id:submission,owner_id:learner.id,
+ reason:"Please review removal of this private test attachment after a retention and appeal check."
+};
+const forged=await stranger.client.from("uda_project_evidence_deletion_requests")
+ .insert({...requestPayload,owner_id:stranger.id});
+denied(forged,"stranger requests deletion of another learner's confirmed file");
+const ownRequest=await learner.client.from("uda_project_evidence_deletion_requests")
+ .insert(requestPayload).select("status").single();
+assert.ifError(ownRequest.error);
+assert.equal(ownRequest.data.status,"pending_review");
+const duplicates=await learner.client.from("uda_project_evidence_deletion_requests")
+ .insert(requestPayload);
+denied(duplicates,"duplicate evidence-removal request");
+const outsiderRead=await stranger.client.from("uda_project_evidence_deletion_requests")
+ .select("id").eq("submission_id",submission);
+assert.ifError(outsiderRead.error);
+assert.equal(outsiderRead.data.length,0,"Other members cannot see removal requests");
+denied(await learner.client.from("uda_project_evidence_deletion_requests")
+ .update({status:"approved"}).eq("submission_id",submission),
+ "Owners cannot approve their own removal requests");
+denied(await learner.client.storage.from(bucket).remove([object]),
+ "Owner cannot directly delete retained evidence");
+assert.ifError((await download(learner,object)).error);
+
 const auditRows=sql("SELECT event_kind FROM private.uda_project_file_events WHERE submission_id='"+
  submission+"' ORDER BY id").trim();
 assert.ok(auditRows.includes("reserved") && auditRows.includes("confirmed") &&
