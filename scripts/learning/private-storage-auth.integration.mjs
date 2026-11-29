@@ -86,6 +86,10 @@ const requestPayload={
 const forged=await stranger.client.from("uda_project_evidence_deletion_requests")
  .insert({...requestPayload,owner_id:stranger.id});
 denied(forged,"stranger requests deletion of another learner's confirmed file");
+const wrongSubmission=await learner.client.from("uda_project_evidence_deletion_requests")
+ .insert({...requestPayload,submission_id:randomUUID()});
+denied(wrongSubmission,"Owner cannot use one confirmed attachment to target another submission");
+
 const ownRequest=await learner.client.from("uda_project_evidence_deletion_requests")
  .insert(requestPayload).select("status").single();
 assert.ifError(ownRequest.error);
