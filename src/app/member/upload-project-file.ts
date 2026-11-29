@@ -28,8 +28,14 @@ export async function uploadOwnProjectEvidenceFile(
   }
   try {
     const text=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
-    if(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(text)) {
-      return {status:"error",message:"The file contains unsupported control characters."};
+    if(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(text)) {
+      return {status:"error",message:"The file contains unsupported control or direction characters."};
+    }
+    // High-confidence accidental credential patterns only. Not a malware or
+    // comprehensive DLP scanner; production requires independent moderation.
+    if(/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i.test(text) ||
+       /\bAKIA[0-9A-Z]{16}\b/.test(text)) {
+      return {status:"error",message:"Remove private keys and credentials from project evidence."};
     }
     const supabase=await createSupabaseServerClient();
     const {data:{user},error:authError}=await supabase.auth.getUser();
