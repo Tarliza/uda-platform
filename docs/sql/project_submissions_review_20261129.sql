@@ -117,6 +117,39 @@ CREATE TRIGGER enforce_uda_review_assignment
 BEFORE INSERT OR UPDATE ON public.project_review_assignments
 FOR EACH ROW EXECUTE FUNCTION private.validate_uda_review_assignment();
 
+-- Assignment and revocation are sensitive operator events. The private audit
+-- record is append-only and unavailable to ordinary Auth/REST clients.
+CREATE TABLE private.uda_project_review_assignment_events (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ submission_id uuid NOT NULL,
+ mentor_id uuid NOT NULL,
+ action text NOT NULL CHECK (action IN ('assigned','revoked')),
+ recorded_at timestamptz NOT NULL DEFAULT now()
+);
+REVOKE ALL ON private.uda_project_review_assignment_events
+ FROM PUBLIC,anon,authenticated,service_role;
+CREATE INDEX uda_review_assignment_audit_idx
+ ON private.uda_project_review_assignment_events(submission_id,recorded_at);
+CREATE FUNCTION private.audit_uda_review_assignment()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $assignment_audit$
+BEGIN
+ INSERT INTO private.uda_project_review_assignment_events(submission_id,mentor_id,action)
+ VALUES(NEW.submission_id,NEW.mentor_id,
+   CASE WHEN TG_OP='INSERT' THEN 'assigned' ELSE 'revoked' END);
+ RETURN NEW;
+END;
+$assignment_audit$;
+REVOKE ALL ON FUNCTION private.audit_uda_review_assignment()
+ FROM PUBLIC,anon,authenticated,service_role;
+CREATE TRIGGER audit_uda_review_assignment_create
+ AFTER INSERT ON public.project_review_assignments FOR EACH ROW
+ EXECUTE FUNCTION private.audit_uda_review_assignment();
+CREATE TRIGGER audit_uda_review_assignment_revoke
+ AFTER UPDATE OF revoked_at ON public.project_review_assignments FOR EACH ROW
+ WHEN(OLD.revoked_at IS NULL AND NEW.revoked_at IS NOT NULL)
+ EXECUTE FUNCTION private.audit_uda_review_assignment();
+
 ALTER TABLE public.project_review_assignments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.project_review_assignments FORCE ROW LEVEL SECURITY;
 REVOKE ALL ON public.project_review_assignments FROM PUBLIC,anon,authenticated,service_role;
