@@ -43,6 +43,7 @@ test("active adult submits first text project, persists, isolated and denied for
   test.setTimeout(90000);
   const alice=await makeUser("project_alex","active");
   const bob=await makeUser("project_bella","active");
+  const mentor=await makeUser("project_mentor","active");
   const pending=await makeUser("project_pending","pending");
   const minor=await makeUser("project_minor","active",true);
   const context=await browser.newContext({viewport:{width:320,height:700}});
@@ -59,6 +60,27 @@ test("active adult submits first text project, persists, isolated and denied for
   await page.reload();
   await expect(page.getByRole("heading",{name:"first web page"})).toBeVisible();
   await expect(page.getByText("attempt 1")).toBeVisible();
+  await logout(page);
+
+  // Trusted disposable fixture assigns the reviewer; browsers cannot assign roles.
+  const submissionId=execFileSync("psql",["-X","-At","-v","ON_ERROR_STOP=1",
+    "postgres://postgres:postgres@127.0.0.1:54322/postgres","-c",
+    "SELECT id FROM public.learner_project_submissions WHERE learner_id='"+alice.id+"' AND project_key='first-web-page'"],
+    {encoding:"utf8"}).trim();
+  expect(submissionId).toMatch(/^[a-f0-9-]{36}$/i);
+  sql("INSERT INTO public.project_review_assignments(submission_id,mentor_id) VALUES ('"+
+    submissionId+"','"+mentor.id+"')");
+  await login(page,mentor);
+  await expect(page.getByRole("heading",{name:"Projects assigned to you"})).toBeVisible();
+  await expect(page.getByText("I built a simple HTML page",{exact:false})).toBeVisible();
+  await page.getByLabel("Constructive revision guidance").fill(
+    "Please explain the button interaction in more detail and describe a second test you performed."
+  );
+  await page.getByRole("button",{name:"Request revisions"}).click();
+  await expect(page.getByRole("status").filter({hasText:"Revision guidance saved"})).toBeVisible();
+  await logout(page);
+  await login(page,alice);
+  await expect(page.getByText("Please explain the button interaction",{exact:false})).toBeVisible();
   await logout(page);
 
   await login(page,bob);
