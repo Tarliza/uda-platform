@@ -1,6 +1,5 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -41,14 +40,22 @@ export async function uploadOwnProjectEvidenceFile(
     const {data:submission,error:subError}=await supabase.from("learner_project_submissions")
       .select("id").eq("id",submissionId).eq("learner_id",user.id).maybeSingle();
     if(subError || !submission) return unavailable;
-    const {data:existing,error:listError}=await supabase.storage.from(bucket)
-      .list(submissionId,{limit:10});
-    if(listError) return {status:"error",message:"Unable to verify your project files."};
-    if(existing?.length) return {status:"error",message:"A file is already attached to this attempt. Replacements are disabled."};
-    const path=submissionId+"/"+randomUUID()+".txt";
+    // Reserve one immutable object path through a database UNIQUE constraint.
+    // Retrying the same submission reuses the same reservation rather than
+    // allocating another file. The browser never chooses an object key.
+    const {data:path,error:reserveError}=await supabase
+      .rpc("reserve_uda_project_file",{p_submission_id:submissionId});
+    if(reserveError || typeof path!=="string") {
+      return {status:"error",message:"Could not reserve your private attachment."};
+    }
     const {error}=await supabase.storage.from(bucket)
       .upload(path,new Blob([text],{type:"text/plain"}),{contentType:"text/plain",upsert:false,cacheControl:"0"});
-    if(error) return {status:"error",message:"File upload failed. Please retry without private information."};
+    if(error) return {status:"error",message:"File upload failed or an attachment already exists. Original files cannot be overwritten."};
+    const {data:confirmed,error:confirmError}=await supabase
+      .rpc("confirm_uda_project_file",{p_submission_id:submissionId});
+    if(confirmError || confirmed!==true) {
+      return {status:"error",message:"The file was stored but its audit record needs verification. Do not upload again."};
+    }
     revalidatePath("/member");
     return {status:"success",message:"Private text evidence uploaded. It does not grant competency or mentor approval."};
   } catch {
