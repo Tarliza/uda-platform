@@ -42,7 +42,7 @@ CREATE POLICY "owner_requests_human_review_of_own_confirmed_file"
   )
   AND EXISTS(
    SELECT 1 FROM public.uda_project_file_slots slot
-   WHERE slot.submission_id=submission_id
+   WHERE slot.submission_id=public.uda_project_evidence_deletion_requests.submission_id
      AND slot.owner_id=(SELECT auth.uid()) AND slot.confirmed_at IS NOT NULL
   )
  );
