@@ -51,6 +51,12 @@ denied(await upload(pending,path(submission)),"pending account upload");
 denied(await upload(minor,path(submission)),"minor account upload");
 denied(await upload(learner,"../"+randomUUID()+".txt"),"path traversal");
 denied(await upload(learner,submission+"/"+randomUUID()+".html"),"HTML extension");
+denied(await learner.client.storage.from(bucket).upload(path(submission),
+  new Blob(["A".repeat(70000)],{type:"text/plain"}),
+  {contentType:"text/plain",upsert:false}),"oversized object");
+denied(await learner.client.storage.from(bucket).upload(path(submission),
+  new Blob(["<html>unsafe payload</html>"],{type:"text/html"}),
+  {contentType:"text/html",upsert:false}),"disallowed MIME");
 const ok=await upload(learner,object);
 assert.ifError(ok.error);
 denied(await upload(learner,object),"immutable object replacement");
@@ -61,6 +67,8 @@ denied(await download(stranger,object),"stranger read");
 denied(await download(pending,object),"pending read");
 denied(await download(minor,object),"minor read");
 denied(await download(mentor,object),"unassigned mentor read");
+denied(await stranger.client.storage.from(bucket).createSignedUrl(object,3600),
+  "unassigned member must never mint signed download links");
 
 sql("INSERT INTO private.role_assignments(user_id,role_key,scope_type) VALUES ('"+
  mentor.id+"','verified_mentor','global')");
