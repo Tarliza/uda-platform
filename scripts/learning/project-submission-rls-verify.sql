@@ -1,5 +1,4 @@
 -- Disposable CI-only submission and mentor review RLS acceptance.
-\\set ON_ERROR_STOP on
 DO $$ BEGIN
  IF current_database() <> 'uda_ci_only' THEN
    RAISE EXCEPTION 'Refuse project-review test outside uda_ci_only';
