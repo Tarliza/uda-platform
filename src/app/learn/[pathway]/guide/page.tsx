@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { beginnerGuides } from "../../beginner-guides";
+import next from "next/dist/server/next";
 
 type Props = { params: Promise<{ pathway: string }> };
 export const dynamicParams = false;
@@ -23,7 +24,7 @@ export default async function BeginnerGuidePage({ params }: Props) {
 
   return (
     <article className="container content learn">
-      <Link href="/learn">All learning pathways</Link>
+      <Link href="/learn">All UDA Learn pathways</Link>
       <p className="eyebrow">UDA Learn · Start from zero</p>
       <h1>{guide.title}</h1>
       <p>{guide.introduction}</p>
@@ -69,6 +70,7 @@ export default async function BeginnerGuidePage({ params }: Props) {
       <p className="note">These lessons are free practice material. They do not create an account, store answers, track progress or award a certificate.</p>
       <a className="practice-next" href={`/learn/${guide.slug}/worksheet`} download>Download this complete lesson (.txt) for offline reading</a>
       <p><Link className="practice-next" href={`/learn/${guide.slug}/course`}>View the full four-unit beginner course</Link></p>
+    
     </article>
   );
 }

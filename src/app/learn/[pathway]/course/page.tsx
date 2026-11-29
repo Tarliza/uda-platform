@@ -38,7 +38,7 @@ export default async function CourseOverview({ params }: Props) {
           <li key={unit.slug}>
             <h2>{unit.title}</h2>
             <p>{unit.outcome}</p>
-            <Link className="practice-next" href={`/learn/${pathway}/course/${unit.slug}`}>Open this unit</Link>
+            <Link className="practice-next" href={`/learn/${pathway}/course/${unit.slug}`}>Open this Unit</Link>
           </li>
         ))}
       </ol>
