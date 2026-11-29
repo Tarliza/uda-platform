@@ -1,0 +1,73 @@
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+/**
+ * Read-only launch candidate. Enable only when a reviewed project-submission
+ * schema has been applied to a disposable / explicitly approved environment.
+ * No object keys or file URLs are displayed: object access needs a separate
+ * audited private-storage workflow.
+ */
+export default async function OwnProjectSubmissions({
+  userId,
+}: {
+  userId: string;
+}) {
+  const supabase = await createSupabaseServerClient();
+  const { data: submissions, error } = await supabase
+    .from("learner_project_submissions")
+    .select("id,pathway_key,project_key,attempt_number,status,created_at")
+    .eq("learner_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(30);
+
+  if (error) {
+    return (
+      <section aria-labelledby="uda-submissions-heading">
+        <h2 id="uda-submissions-heading">Your practical projects</h2>
+        <p role="status">Project records are temporarily unavailable.</p>
+      </section>
+    );
+  }
+
+  const ids = (submissions ?? []).map((item) => item.id);
+  const reviews = ids.length
+    ? await supabase
+        .from("project_review_feedback")
+        .select("submission_id,outcome,feedback_text,created_at")
+        .in("submission_id", ids)
+        .order("created_at", { ascending: false })
+        .limit(60)
+    : null;
+
+  return (
+    <section aria-labelledby="uda-submissions-heading" style={{ marginTop: "2rem" }}>
+      <h2 id="uda-submissions-heading">Your practical projects</h2>
+      <p>Only submissions belonging to your account appear here. Feedback is for learning, not a verified certificate.</p>
+      {submissions?.length ? (
+        <ul>
+          {submissions.map((item) => (
+            <li key={item.id}>
+              <h3>{item.project_key.replaceAll("-", " ")}</h3>
+              <p>{item.pathway_key.replaceAll("-", " ")} — attempt {item.attempt_number} — {item.status}</p>
+              {reviews?.error ? (
+                <p>Feedback is temporarily unavailable.</p>
+              ) : (
+                <ul aria-label="Mentor feedback">
+                  {(reviews?.data ?? [])
+                    .filter((review) => review.submission_id === item.id)
+                    .map((review, i) => (
+                      <li key={item.id + "-" + i}>
+                        <strong>{review.outcome === "accepted" ? "Mentor accepted evidence" : "Changes requested"}</strong>
+                        <p>{review.feedback_text}</p>
+                      </li>
+                    ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p role="status">You have no project submissions yet.</p>
+      )}
+    </section>
+  );
+}
