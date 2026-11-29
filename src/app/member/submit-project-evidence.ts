@@ -18,7 +18,7 @@ export async function submitOwnProjectEvidence(
   _previous: SubmissionState,
   formData: FormData,
 ): Promise<SubmissionState> {
-  if (process.env.UDA_PROJECT_SUBMISSIONS_READONLY !== "1") {
+  if (process.env.UDA_PROJECT_SUBMISSIONS_PILOT !== "1") {
     return { status: "error", message: "Project submissions are not enabled." };
   }
   const fields = [...formData.keys()].filter((key) => !key.startsWith("$ACTION_"));
