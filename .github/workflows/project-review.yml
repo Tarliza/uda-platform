@@ -93,7 +93,7 @@ jobs:
           set -euo pipefail
           mkdir "$RUNNER_TEMP/uda-project-browser-ci"
           cd "$RUNNER_TEMP/uda-project-browser-ci"
-          cli=(npx --yes supabase@2.39.2)
+          cli=(npx --yes supabase@3.4.0)
           # GitHub shared egress IPs may be throttled by public.ecr.aws.
           # Use Supabase's GHCR mirror for the pinned disposable stack.
           export SUPABASE_INTERNAL_IMAGE_REGISTRY=ghcr.io
@@ -137,7 +137,7 @@ jobs:
           set -euo pipefail
           mkdir "$RUNNER_TEMP/uda-project-storage-ci"
           cd "$RUNNER_TEMP/uda-project-storage-ci"
-          cli=(npx --yes supabase@2.39.2)
+          cli=(npx --yes supabase@3.4.0)
           export SUPABASE_INTERNAL_IMAGE_REGISTRY=ghcr.io
           "${cli[@]}" init
           trap '"${cli[@]}" stop --no-backup >/dev/null' EXIT
