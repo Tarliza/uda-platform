@@ -27,7 +27,7 @@ export default async function AssignedProjectReviews({
 
   const { data: submissions, error: submissionError } = await supabase
     .from("learner_project_submissions")
-    .select("id,pathway_key,project_key,attempt_number,status")
+    .select("id,pathway_key,project_key,attempt_number,status,evidence_text")
     .in("id", assignments.map((item) => item.submission_id))
     .limit(30);
 
@@ -50,6 +50,7 @@ export default async function AssignedProjectReviews({
               {submission.pathway_key.replaceAll("-", " ")} — attempt{" "}
               {submission.attempt_number} — {submission.status}
             </p>
+            <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{submission.evidence_text}</pre>
             <ProjectRevisionForm submissionId={submission.id} />
           </li>
         ))}
