@@ -66,3 +66,44 @@ jobs:
         run: npm run lint
       - name: Build default-off feature safely
         run: npm run build
+
+  project-browser:
+    name: Real disposable project submission browser E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout proposed changes
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium --only-shell
+      - name: Run real local Auth and browser submission acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/uda-project-browser-ci"
+          cd "$RUNNER_TEMP/uda-project-browser-ci"
+          cli=(npx --yes supabase@2.39.2)
+          "${cli[@]}" init
+          trap '"${cli[@]}" stop --no-backup >/dev/null' EXIT
+          "${cli[@]}" start -x studio,storage-api,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit >/dev/null
+          database=postgres://postgres:postgres@127.0.0.1:54322/postgres
+          psql -X -v ON_ERROR_STOP=1 "$database" -f "$GITHUB_WORKSPACE/docs/sql/identity_foundation_review.sql"
+          psql -X -v ON_ERROR_STOP=1 "$database" -f "$GITHUB_WORKSPACE/docs/sql/learner_unit_progress_review.sql"
+          psql -X -v ON_ERROR_STOP=1 "$database" -f "$GITHUB_WORKSPACE/docs/sql/project_submissions_review_20261129.sql"
+          export UDA_LOCAL_ANON_KEY
+          UDA_LOCAL_ANON_KEY=$("${cli[@]}" status -o json | jq -er '.ANON_KEY')
+          export UDA_DISPOSABLE_PROJECT_BROWSER=1
+          export UDA_PROJECT_SUBMISSIONS_READONLY=1
+          export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$UDA_LOCAL_ANON_KEY"
+          cd "$GITHUB_WORKSPACE"
+          npm run build
+          npx playwright test --config tests/integration/project-submission.config.mjs
