@@ -23,7 +23,7 @@ async function makeUser(label,status,isMinor=false) {
   });
   expect(response.status).toBe(200);
   const { user } = await response.json();
-  expect(user.id).toMatch(/^[a-f0-9-]{36}$/i);
+  expect(privateHref?.startsWith("/member/evidence/")).toBe(true);
   sql("INSERT INTO public.member_profiles(user_id,username,account_status,is_minor) VALUES (" +
     "'"+user.id+"','"+label+"','"+status+"',"+isMinor+")");
   return { id: user.id,email,password };
