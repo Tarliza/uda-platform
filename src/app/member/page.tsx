@@ -4,6 +4,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { signOut } from "./actions";
 import OwnCourseProgress from "./own-course-progress";
 import OwnProjectSubmissions from "./own-project-submissions";
+import AssignedProjectReviews from "./assigned-project-reviews";
 
 // Account authorization must always check the latest database state.
 // Never reuse a rendered member page or a cached Supabase REST response.
@@ -55,6 +56,7 @@ export default async function MemberPage() {
               <OwnCourseProgress userId={user.id} />
               {process.env.UDA_PROJECT_SUBMISSIONS_READONLY === "1" ? (
                 <OwnProjectSubmissions userId={user.id} />
+                <AssignedProjectReviews userId={user.id} />
               ) : null}
             </>
           ) : (
