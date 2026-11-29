@@ -1,5 +1,6 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import ProjectRevisionForm from "./project-revision-form";
+import PrivateProjectFiles from "./private-project-files";
 
 /**
  * Only explicitly assigned submissions are visible to this account.
@@ -51,6 +52,7 @@ export default async function AssignedProjectReviews({
               {submission.attempt_number} — {submission.status}
             </p>
             <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{submission.evidence_text}</pre>
+            <PrivateProjectFiles submissionId={submission.id} />
             <ProjectRevisionForm submissionId={submission.id} />
           </li>
         ))}
