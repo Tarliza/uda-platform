@@ -46,7 +46,14 @@ ALTER TABLE public.project_review_assignments FORCE ROW LEVEL SECURITY;
 REVOKE ALL ON public.project_review_assignments FROM PUBLIC,anon,authenticated,service_role;
 GRANT SELECT ON public.project_review_assignments TO authenticated;
 CREATE POLICY "mentor_read_own_assignment" ON public.project_review_assignments
-  FOR SELECT TO authenticated USING (mentor_id = (SELECT auth.uid()));
+  FOR SELECT TO authenticated USING (
+    mentor_id=(SELECT auth.uid()) AND revoked_at IS NULL
+    AND EXISTS(
+      SELECT 1 FROM public.member_profiles p
+      WHERE p.user_id=(SELECT auth.uid())
+        AND p.account_status='active' AND p.is_minor=false
+    )
+  );
 
 CREATE POLICY "adult_learner_reads_own_submission" ON public.learner_project_submissions
   FOR SELECT TO authenticated USING (
