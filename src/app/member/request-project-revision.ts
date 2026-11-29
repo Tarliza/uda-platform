@@ -14,7 +14,7 @@ export async function requestAssignedProjectRevision(
   _previous: RevisionFeedbackState,
   formData: FormData,
 ): Promise<RevisionFeedbackState> {
-  if (process.env.UDA_PROJECT_SUBMISSIONS_READONLY!=="1") {
+  if (process.env.UDA_PROJECT_SUBMISSIONS_PILOT!=="1") {
     return {status:"error",message:"Mentor feedback is not enabled."};
   }
   const keys=[...formData.keys()].filter(k=>!k.startsWith("$ACTION_"));
