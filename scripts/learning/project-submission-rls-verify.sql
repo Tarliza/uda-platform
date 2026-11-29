@@ -111,7 +111,16 @@ DO $$ DECLARE n integer;
 BEGIN
  SELECT count(*) INTO n FROM public.learner_project_submissions;
  IF n<>0 THEN RAISE EXCEPTION 'Revoked mentor can still read project'; END IF;
-END $$;
+ SELECT count(*) INTO n FROM public.project_review_feedback;
+ IF n<>0 THEN RAISE EXCEPTION 'Revoked mentor can still read historical feedback'; END IF;
+ BEGIN
+  INSERT INTO public.project_review_feedback(submission_id,reviewer_id,outcome,feedback_text)
+  VALUES('10000000-0000-4000-8000-000000000001',
+   '00000000-0000-4000-8000-000000000004','accepted',
+   'Revoked reviewer should not be able to publish this message.');
+  RAISE EXCEPTION 'Revoked mentor inserted feedback';
+ EXCEPTION WHEN insufficient_privilege OR check_violation THEN NULL; END;
+END $;
 SET LOCAL ROLE anon;
 DO $$ BEGIN
  BEGIN
