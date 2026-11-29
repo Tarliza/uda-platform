@@ -19,7 +19,7 @@ CREATE TABLE public.learner_project_submissions (
     OR (pathway_key='python-programming' AND project_key='first-python-program')
     OR (pathway_key='data-analysis' AND project_key='first-data-report')
   ),
-  attempt_number integer NOT NULL CHECK (attempt_number BETWEEN 1 AND 100),
+  attempt_number integer NOT NULL DEFAULT 1 CHECK (attempt_number = 1),
   status text NOT NULL DEFAULT 'submitted' CHECK (status = 'submitted'),
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE(learner_id,project_key,attempt_number),
