@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import {randomBytes,randomUUID} from "node:crypto";
+import {execFileSync} from "node:child_process";
+import {createClient} from "@supabase/supabase-js";
+
+assert.equal(process.env.UDA_DISPOSABLE_PROJECT_STORAGE,"1","Disposable-only guard required");
+const url="http://127.0.0.1:54321";
+const key=process.env.UDA_LOCAL_ANON_KEY;
+assert.ok(key?.length>20,"Missing disposable local anon key");
+const bucket="uda-project-evidence-private";
+const db="postgres://postgres:postgres@127.0.0.1:54322/postgres";
+const sql=(statement)=>execFileSync("psql",["-X","-v","ON_ERROR_STOP=1",db,"-c",statement],{encoding:"utf8"});
+async function account(label,status="active",minor=false){
+ const client=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+ const email=label+"@example.test", password=randomBytes(20).toString("hex");
+ const {data:signup,error:signupError}=await client.auth.signUp({email,password});
+ assert.ifError(signupError);
+ assert.ok(signup.user?.id);
+ const {data:login,error:loginError}=await client.auth.signInWithPassword({email,password});
+ assert.ifError(loginError);
+ assert.ok(login.session?.access_token);
+ sql("INSERT INTO public.member_profiles(user_id,username,account_status,is_minor) VALUES ('"+
+   login.user.id+"','"+label+"','"+status+"',"+minor+")");
+ return {client,id:login.user.id,token:login.session.access_token};
+}
+const content="UDA test project notes: This is a plain-text file with examples and no secrets.\n";
+function path(id){return id+"/"+randomUUID()+".txt";}
+async function upload(actor,key,options={}){
+ return actor.client.storage.from(bucket).upload(key,new Blob([content],{type:"text/plain"}),
+  {contentType:"text/plain",upsert:false,...options});
+}
+async function download(actor,key){
+ return actor.client.storage.from(bucket).download(key);
+}
+function denied(result,detail){
+ assert.ok(result.error,detail+": unexpected success");
+}
+const learner=await account("storage_learner");
+const stranger=await account("storage_stranger");
+const mentor=await account("storage_mentor");
+const otherMentor=await account("storage_othermentor");
+const pending=await account("storage_pending","pending");
+const minor=await account("storage_minor","active",true);
+const submission=randomUUID();
+sql("INSERT INTO public.learner_project_submissions(id,learner_id,pathway_key,project_key,evidence_text,attempt_number) "+
+ "VALUES ('"+submission+"','"+learner.id+"','web-development','first-web-page',"+
+ "'My first project includes a heading and button with accessibility tests across small screens.',1)");
+const object=path(submission);
+denied(await upload(stranger,object),"nonowner forged object path");
+denied(await upload(pending,path(submission)),"pending account upload");
+denied(await upload(minor,path(submission)),"minor account upload");
+denied(await upload(learner,"../"+randomUUID()+".txt"),"path traversal");
+denied(await upload(learner,submission+"/"+randomUUID()+".html"),"HTML extension");
+const ok=await upload(learner,object);
+assert.ifError(ok.error);
+denied(await upload(learner,object),"immutable object replacement");
+const ownerRead=await download(learner,object);
+assert.ifError(ownerRead.error);
+assert.equal(await ownerRead.data.text(),content);
+denied(await download(stranger,object),"stranger read");
+denied(await download(pending,object),"pending read");
+denied(await download(minor,object),"minor read");
+denied(await download(mentor,object),"unassigned mentor read");
+
+sql("INSERT INTO private.role_assignments(user_id,role_key,scope_type) VALUES ('"+
+ mentor.id+"','verified_mentor','global')");
+sql("INSERT INTO private.role_assignments(user_id,role_key,scope_type) VALUES ('"+
+ otherMentor.id+"','verified_mentor','global')");
+denied(await download(mentor,object),"verified but unassigned reviewer read");
+sql("INSERT INTO public.project_review_assignments(submission_id,mentor_id) VALUES ('"+
+ submission+"','"+mentor.id+"')");
+const reviewerRead=await download(mentor,object);
+assert.ifError(reviewerRead.error);
+assert.equal(await reviewerRead.data.text(),content);
+denied(await download(otherMentor,object),"other verified mentor read");
+sql("UPDATE private.role_assignments SET revoked_at=now() WHERE user_id='"+mentor.id+
+ "' AND role_key='verified_mentor'");
+denied(await download(mentor,object),"mentor role revoked but JWT still active");
+
+// Different verified mentor: assignment revocation independently denies access.
+sql("INSERT INTO public.project_review_assignments(submission_id,mentor_id) VALUES ('"+
+ submission+"','"+otherMentor.id+"')");
+assert.ifError((await download(otherMentor,object)).error);
+sql("UPDATE public.project_review_assignments SET revoked_at=now() WHERE submission_id='"+
+ submission+"' AND mentor_id='"+otherMentor.id+"'");
+denied(await download(otherMentor,object),"mentor assignment revoked");
+const {data:list,error:listError}=await learner.client.storage.from(bucket).list(submission);
+if(!listError) assert.equal(list?.length??0,0,"Storage list must not reveal objects");
+console.log("PASS disposable private evidence: owner upload, verified assignment download, two revocation paths, cross-account isolation, immutable filenames");
