@@ -26,8 +26,8 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
 DO $$ BEGIN
  BEGIN
-  INSERT INTO public.learner_project_submissions(learner_id,pathway_key,project_key,evidence_object_key,attempt_number)
-  VALUES('00000000-0000-4000-8000-000000000001','web-development','first-web-page','evidence/pending/attempt-1',1);
+  INSERT INTO public.learner_project_submissions(learner_id,pathway_key,project_key,evidence_text,attempt_number)
+  VALUES('00000000-0000-4000-8000-000000000001','web-development','first-web-page','This is a disposable learner code snippet prepared for testing the safe text-only project submission workflow.',1);
   RAISE EXCEPTION 'Pending account inserted submission';
  EXCEPTION WHEN insufficient_privilege OR check_violation THEN NULL; END;
 END $$;
@@ -35,25 +35,25 @@ END $$;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',true);
 DO $$ BEGIN
  BEGIN
-  INSERT INTO public.learner_project_submissions(learner_id,pathway_key,project_key,evidence_object_key,attempt_number)
-  VALUES('00000000-0000-4000-8000-000000000003','web-development','first-web-page','evidence/minor/attempt-1',1);
+  INSERT INTO public.learner_project_submissions(learner_id,pathway_key,project_key,evidence_text,attempt_number)
+  VALUES('00000000-0000-4000-8000-000000000003','web-development','first-web-page','This is a disposable learner code snippet prepared for testing the safe text-only project submission workflow.',1);
   RAISE EXCEPTION 'Minor inserted submission';
  EXCEPTION WHEN insufficient_privilege OR check_violation THEN NULL; END;
 END $$;
 
 SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
 INSERT INTO public.learner_project_submissions
- (id,learner_id,pathway_key,project_key,evidence_object_key,attempt_number)
+ (id,learner_id,pathway_key,project_key,evidence_text,attempt_number)
 VALUES
  ('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002',
-  'web-development','first-web-page','evidence/learner/attempt-1',1);
+  'web-development','first-web-page','This is a disposable learner code snippet prepared for testing the safe text-only project submission workflow.',1);
 DO $$ DECLARE n integer;
 BEGIN
  SELECT count(*) INTO n FROM public.learner_project_submissions;
  IF n<>1 THEN RAISE EXCEPTION 'Owner cannot see submitted project'; END IF;
  BEGIN
-  INSERT INTO public.learner_project_submissions(learner_id,pathway_key,project_key,evidence_object_key,attempt_number)
-  VALUES('00000000-0000-4000-8000-000000000004','web-development','first-web-page','evidence/other/attempt-1',1);
+  INSERT INTO public.learner_project_submissions(learner_id,pathway_key,project_key,evidence_text,attempt_number)
+  VALUES('00000000-0000-4000-8000-000000000004','web-development','first-web-page','This is a disposable learner code snippet prepared for testing the safe text-only project submission workflow.',1);
   RAISE EXCEPTION 'Owner spoofing allowed';
  EXCEPTION WHEN insufficient_privilege OR check_violation THEN NULL; END;
 END $$;
