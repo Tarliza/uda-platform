@@ -44,6 +44,7 @@ test("active adult submits first text project, persists, isolated and denied for
   const alice=await makeUser("project_alex","active");
   const bob=await makeUser("project_bella","active");
   const mentor=await makeUser("project_mentor","active");
+  const operator=await makeUser("project_operator","active");
   const pending=await makeUser("project_pending","pending");
   const minor=await makeUser("project_minor","active",true);
   const context=await browser.newContext({viewport:{width:320,height:700}});
@@ -90,8 +91,20 @@ test("active adult submits first text project, persists, isolated and denied for
   // cannot grant or assign it, and the assignment trigger checks it again.
   sql("INSERT INTO private.role_assignments(user_id,role_key,scope_type) VALUES ('"+
     mentor.id+"','verified_mentor','global')");
-  sql("INSERT INTO public.project_review_assignments(submission_id,mentor_id) VALUES ('"+
-    submissionId+"','"+mentor.id+"')");
+  // Role provisioning is trusted and deliberately outside the browser.
+  sql("INSERT INTO private.role_assignments(user_id,role_key,scope_type) VALUES ('"+
+    operator.id+"','leadership_admin','global')");
+  await login(page,operator);
+  await expect(page.getByRole("heading",{name:"Trusted mentor review operations"})).toBeVisible();
+  await page.getByLabel("Exact project submission ID").fill(submissionId);
+  await page.getByLabel("Verified mentor account ID").fill(mentor.id);
+  await page.getByLabel("Decision").selectOption("assigned");
+  await page.getByLabel("Approval reference and reason").fill(
+    "Disposable staff fixture confirms mentor vetting and no conflict of interest."
+  );
+  await page.getByRole("button",{name:"Record audited mentor decision"}).click();
+  await expect(page.getByRole("status").filter({hasText:"Mentor assignment recorded"})).toBeVisible();
+  await logout(page);
   await login(page,mentor);
   await expect(page.getByRole("heading",{name:"Projects assigned to you"})).toBeVisible();
   await expect(page.getByText("I built a simple HTML page",{exact:false})).toBeVisible();
@@ -136,6 +149,7 @@ test("active adult submits first text project, persists, isolated and denied for
   await logout(page);
 
   await login(page,bob);
+  await expect(page.getByRole("heading",{name:"Trusted mentor review operations"})).toHaveCount(0);
   await expect(page.getByText("You have no project submissions yet.")).toBeVisible();
   await logout(page);
   await login(page,pending);
