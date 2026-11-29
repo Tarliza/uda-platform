@@ -85,7 +85,10 @@ test("active adult submits first text project, persists, isolated and denied for
     "I improved the HTML button interaction with keyboard focus and a visible confirmation message. I tested Enter and mouse clicks at 320px width."
   );
   await page.getByRole("button",{name:"Submit revised evidence"}).click();
-  await expect(page.getByRole("status").filter({hasText:"saved as attempt 2"})).toBeVisible();
+  // Server-action revalidation can remove the resubmission form after a
+  // successful save. Assert durable, owner-visible state rather than relying
+  // on a success message inside a component that may unmount immediately.
+  await expect(page.getByText("attempt 2")).toBeVisible({timeout:15000});
   await page.reload();
   await expect(page.getByText("attempt 2")).toBeVisible();
   await expect(page.getByRole("button",{name:"Submit revised evidence"})).toHaveCount(0);
