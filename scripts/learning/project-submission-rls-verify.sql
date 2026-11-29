@@ -78,14 +78,14 @@ END $$;
 -- Revision is blocked before a reviewer actually requests changes.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
-DO $ BEGIN
+DO $$ BEGIN
  BEGIN
   INSERT INTO public.learner_project_submissions(learner_id,pathway_key,project_key,evidence_text,attempt_number)
   VALUES('00000000-0000-4000-8000-000000000002','web-development','first-web-page',
     'This revised evidence must not be admitted before an assigned mentor requests changes.',2);
   RAISE EXCEPTION 'Ungated second attempt was allowed';
  EXCEPTION WHEN check_violation THEN NULL; END;
-END $;
+END $$;
 
 -- Trusted fixture inserts an assignment; no member may grant it themselves.
 RESET ROLE;
