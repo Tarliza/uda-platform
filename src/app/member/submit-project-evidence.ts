@@ -29,7 +29,7 @@ export async function submitOwnProjectEvidence(
   const rawEvidence = formData.get("evidence");
   if (typeof pathway !== "string" || !(pathway in projectForPathway) ||
       typeof rawEvidence !== "string" || rawEvidence.length > 4000 ||
-      rawEvidence.trim().length < 40 || /[\x00-\x1f\x7f]/.test(rawEvidence)) {
+      rawEvidence.trim().length < 40 || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(rawEvidence)) {
     return { status: "error", message: "Select a project and enter 40–4000 characters of plain-text evidence." };
   }
   const evidence = rawEvidence.trim();
