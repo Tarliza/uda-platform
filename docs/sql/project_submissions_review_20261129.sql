@@ -86,11 +86,31 @@ ALTER TABLE public.project_review_feedback ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.project_review_feedback FORCE ROW LEVEL SECURITY;
 REVOKE ALL ON public.project_review_feedback FROM PUBLIC,anon,authenticated,service_role;
 GRANT SELECT,INSERT ON public.project_review_feedback TO authenticated;
+-- A former reviewer cannot retain access simply because reviewer_id remains
+-- in historical feedback. Both sides need current active adult eligibility,
+-- and reviewer reads additionally require a currently valid assignment.
 CREATE POLICY "adult_owner_or_reviewer_reads_feedback" ON public.project_review_feedback
   FOR SELECT TO authenticated USING (
-    EXISTS(
+    EXISTS (
+      SELECT 1 FROM public.member_profiles p
+      WHERE p.user_id=(SELECT auth.uid())
+        AND p.account_status='active' AND p.is_minor=false
+    )
+    AND EXISTS (
       SELECT 1 FROM public.learner_project_submissions s
-      WHERE s.id=submission_id AND (s.learner_id=(SELECT auth.uid()) OR reviewer_id=(SELECT auth.uid()))
+      WHERE s.id=submission_id AND (
+        s.learner_id=(SELECT auth.uid())
+        OR (
+          reviewer_id=(SELECT auth.uid())
+          AND s.learner_id<>(SELECT auth.uid())
+          AND EXISTS (
+            SELECT 1 FROM public.project_review_assignments a
+            WHERE a.submission_id=s.id
+              AND a.mentor_id=(SELECT auth.uid())
+              AND a.revoked_at IS NULL
+          )
+        )
+      )
     )
   );
 CREATE POLICY "assigned_active_mentor_writes_independent_feedback" ON public.project_review_feedback
