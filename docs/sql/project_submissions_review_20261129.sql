@@ -1,5 +1,5 @@
 -- UDA Learn project evidence and scoped review -- DISPOSABLE REVIEW CANDIDATE.
--- NOT a hosted migration. This supports adult-only metadata tests; no file
+-- NOT a hosted migration. This supports adult-only TEXT evidence; no file
 -- upload, approval audit, guardian workflows, or certificates are activated.
 BEGIN;
 
@@ -7,11 +7,17 @@ CREATE TABLE public.learner_project_submissions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   learner_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   pathway_key text NOT NULL CHECK (pathway_key IN ('web-development','python-programming','data-analysis')),
-  project_key text NOT NULL CHECK (project_key ~ '^[a-z][a-z0-9-]{2,79}$'),
-  evidence_object_key text NOT NULL CHECK (
-    length(evidence_object_key) BETWEEN 10 AND 300
-    AND evidence_object_key ~ '^[a-z0-9][a-z0-9/_-]+$'
-    AND evidence_object_key !~ '(^|/)\\.\\.?(/|$)'
+  project_key text NOT NULL,
+  -- Initial launch candidate accepts short TEXT evidence only; no storage
+  -- paths, arbitrary external URLs or unreviewed binaries.
+  evidence_text text NOT NULL CHECK (
+    length(trim(evidence_text)) BETWEEN 40 AND 4000
+    AND evidence_text !~ '[[:cntrl:]]'
+  ),
+  CONSTRAINT valid_uda_project_choice CHECK (
+    (pathway_key='web-development' AND project_key='first-web-page')
+    OR (pathway_key='python-programming' AND project_key='first-python-program')
+    OR (pathway_key='data-analysis' AND project_key='first-data-report')
   ),
   attempt_number integer NOT NULL CHECK (attempt_number BETWEEN 1 AND 100),
   status text NOT NULL DEFAULT 'submitted' CHECK (status = 'submitted'),
