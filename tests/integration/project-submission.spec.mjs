@@ -68,6 +68,10 @@ test("active adult submits first text project, persists, isolated and denied for
     "SELECT id FROM public.learner_project_submissions WHERE learner_id='"+alice.id+"' AND project_key='first-web-page'"],
     {encoding:"utf8"}).trim();
   expect(submissionId).toMatch(/^[a-f0-9-]{36}$/i);
+  // Trusted local DB fixture grants the verified_mentor role. Browser forms
+  // cannot grant or assign it, and the assignment trigger checks it again.
+  sql("INSERT INTO private.role_assignments(user_id,role_key,scope_type) VALUES ('"+
+    mentor.id+"','verified_mentor','global')");
   sql("INSERT INTO public.project_review_assignments(submission_id,mentor_id) VALUES ('"+
     submissionId+"','"+mentor.id+"')");
   await login(page,mentor);
@@ -92,6 +96,14 @@ test("active adult submits first text project, persists, isolated and denied for
   await page.reload();
   await expect(page.getByText("attempt 2")).toBeVisible();
   await expect(page.getByRole("button",{name:"Submit revised evidence"})).toHaveCount(0);
+  await logout(page);
+
+  // A trusted role revocation also removes access despite an existing
+  // submission-specific assignment and a still-valid login session.
+  sql("UPDATE private.role_assignments SET revoked_at=now() WHERE user_id='"+
+    mentor.id+"' AND role_key='verified_mentor'");
+  await login(page,mentor);
+  await expect(page.getByRole("heading",{name:"Projects assigned to you"})).toHaveCount(0);
   await logout(page);
 
   // Revoking an assignment must instantly remove reviewer visibility.
