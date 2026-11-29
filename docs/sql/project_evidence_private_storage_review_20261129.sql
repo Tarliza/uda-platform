@@ -27,7 +27,7 @@ CREATE POLICY "uda_private_project_evidence_authenticated_read"
 ON storage.objects FOR SELECT TO authenticated
 USING (
  bucket_id='uda-project-evidence-private'
- AND storage.allow_only_operation('object.get_authenticated')
+ AND storage.allow_any_operation(ARRAY['object.get_authenticated','object.list'])
  AND name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.txt$'
  AND EXISTS (
    SELECT 1 FROM public.learner_project_submissions s
@@ -51,5 +51,5 @@ USING (
  )
 );
 -- No UPDATE/DELETE policies: members cannot overwrite/remove existing files.
--- No public read, list or signed-URL policy for this private bucket.
+-- Only owner/verified reviewer may list or authenticated-download their authorized submission files.\n-- No public read or signed-URL policy for this private bucket.
 COMMIT;
