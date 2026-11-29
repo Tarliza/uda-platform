@@ -60,6 +60,13 @@ test("active adult submits first text project, persists, isolated and denied for
   await page.reload();
   await expect(page.getByRole("heading",{name:"first web page"})).toBeVisible();
   await expect(page.getByText("attempt 1")).toBeVisible();
+  // High-confidence credential patterns must fail before reaching Storage.
+  await page.getByLabel("Text file").setInputFiles({
+    name:"accidental-secret.txt",mimeType:"text/plain",
+    buffer:Buffer.from("-----BEGIN PRIVATE KEY-----\\nNever upload this information\\n"),
+  });
+  await page.getByRole("button",{name:"Upload private text file"}).click();
+  await expect(page.getByRole("status").filter({hasText:"Remove private keys and credentials"})).toBeVisible();
   const fileContents="UDA private evidence text file. Verified owner-only upload and mentor-only download.";
   await page.getByLabel("Text file").setInputFiles({
     name:"project-evidence.txt",mimeType:"text/plain",buffer:Buffer.from(fileContents),
