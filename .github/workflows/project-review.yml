@@ -113,3 +113,39 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           npm run build
           npx playwright test --config tests/integration/project-submission.config.mjs
+
+  project-storage:
+    name: Disposable private evidence Storage Auth and RLS
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - name: Checkout proposed changes
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Verify real local Storage upload, read and revocation
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/uda-project-storage-ci"
+          cd "$RUNNER_TEMP/uda-project-storage-ci"
+          cli=(npx --yes supabase@2.39.2)
+          export SUPABASE_INTERNAL_IMAGE_REGISTRY=ghcr.io
+          "${cli[@]}" init
+          trap '"${cli[@]}" stop --no-backup >/dev/null' EXIT
+          # Storage API deliberately INCLUDED. No hosted credentials.
+          "${cli[@]}" start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit >/dev/null
+          database=postgres://postgres:postgres@127.0.0.1:54322/postgres
+          psql -X -v ON_ERROR_STOP=1 "$database" -f "$GITHUB_WORKSPACE/docs/sql/identity_foundation_review.sql"
+          psql -X -v ON_ERROR_STOP=1 "$database" -f "$GITHUB_WORKSPACE/docs/sql/project_submissions_review_20261129.sql"
+          psql -X -v ON_ERROR_STOP=1 "$database" -f "$GITHUB_WORKSPACE/docs/sql/project_evidence_private_storage_review_20261129.sql"
+          export UDA_DISPOSABLE_PROJECT_STORAGE=1 UDA_LOCAL_ANON_KEY
+          UDA_LOCAL_ANON_KEY=$("${cli[@]}" status -o json | jq -er '.ANON_KEY')
+          cd "$GITHUB_WORKSPACE"
+          node scripts/learning/private-storage-auth.integration.mjs
