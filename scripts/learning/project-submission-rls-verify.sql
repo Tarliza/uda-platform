@@ -75,6 +75,18 @@ BEGIN
  EXCEPTION WHEN unique_violation THEN NULL; END;
 END $$;
 
+-- Revision is blocked before a reviewer actually requests changes.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
+DO $ BEGIN
+ BEGIN
+  INSERT INTO public.learner_project_submissions(learner_id,pathway_key,project_key,evidence_text,attempt_number)
+  VALUES('00000000-0000-4000-8000-000000000002','web-development','first-web-page',
+    'This revised evidence must not be admitted before an assigned mentor requests changes.',2);
+  RAISE EXCEPTION 'Ungated second attempt was allowed';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+END $;
+
 -- Trusted fixture inserts an assignment; no member may grant it themselves.
 RESET ROLE;
 INSERT INTO public.project_review_assignments(submission_id,mentor_id)
@@ -109,6 +121,23 @@ DO $$ DECLARE n integer;
 BEGIN
  SELECT count(*) INTO n FROM public.project_review_feedback;
  IF n<>1 THEN RAISE EXCEPTION 'Learner could not see feedback'; END IF;
+ INSERT INTO public.learner_project_submissions(learner_id,pathway_key,project_key,evidence_text,attempt_number)
+ VALUES('00000000-0000-4000-8000-000000000002','web-development','first-web-page',
+   'My revised HTML page now has a working button and improved keyboard focus. I tested it on a phone-width screen.',2);
+ SELECT count(*) INTO n FROM public.learner_project_submissions;
+ IF n<>2 THEN RAISE EXCEPTION 'Legitimate second attempt was not saved'; END IF;
+ BEGIN
+  INSERT INTO public.learner_project_submissions(learner_id,pathway_key,project_key,evidence_text,attempt_number)
+  VALUES('00000000-0000-4000-8000-000000000002','web-development','first-web-page',
+    'A duplicate second attempt should be rejected before a third record can be created.',2);
+  RAISE EXCEPTION 'Duplicate second attempt accepted';
+ EXCEPTION WHEN unique_violation THEN NULL; END;
+ BEGIN
+  INSERT INTO public.learner_project_submissions(learner_id,pathway_key,project_key,evidence_text,attempt_number)
+  VALUES('00000000-0000-4000-8000-000000000002','web-development','first-web-page',
+    'An unauthorized third attempt must not be inserted into the current pilot database.',3);
+  RAISE EXCEPTION 'Third attempt accepted';
+ EXCEPTION WHEN check_violation THEN NULL; END;
  BEGIN
   INSERT INTO public.project_review_feedback(submission_id,reviewer_id,outcome,feedback_text)
    VALUES('10000000-0000-4000-8000-000000000001',
