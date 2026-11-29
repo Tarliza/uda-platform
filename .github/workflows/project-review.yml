@@ -91,6 +91,9 @@ jobs:
           mkdir "$RUNNER_TEMP/uda-project-browser-ci"
           cd "$RUNNER_TEMP/uda-project-browser-ci"
           cli=(npx --yes supabase@2.39.2)
+          # GitHub shared egress IPs may be throttled by public.ecr.aws.
+          # Use Supabase's GHCR mirror for the pinned disposable stack.
+          export SUPABASE_INTERNAL_IMAGE_REGISTRY=ghcr.io
           "${cli[@]}" init
           trap '"${cli[@]}" stop --no-backup >/dev/null' EXIT
           "${cli[@]}" start -x studio,storage-api,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit >/dev/null
