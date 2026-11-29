@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import ProjectResubmissionForm from "./project-resubmission-form";
 
 /**
  * Read-only launch candidate. Enable only when a reviewed project-submission
@@ -48,6 +49,12 @@ export default async function OwnProjectSubmissions({
             <li key={item.id}>
               <h3>{item.project_key.replaceAll("-", " ")}</h3>
               <p>{item.pathway_key.replaceAll("-", " ")} — attempt {item.attempt_number} — {item.status}</p>
+              {item.attempt_number === 1 &&
+                !submissions.some((other) => other.project_key === item.project_key && other.attempt_number === 2) &&
+                !reviews?.error && (reviews?.data ?? []).some((review) =>
+                  review.submission_id === item.id && review.outcome === "changes_requested") ? (
+                <ProjectResubmissionForm originalId={item.id}/>
+              ) : null}
               {reviews?.error ? (
                 <p>Feedback is temporarily unavailable.</p>
               ) : (
