@@ -93,5 +93,10 @@ sql("UPDATE public.project_review_assignments SET revoked_at=now() WHERE submiss
  submission+"' AND mentor_id='"+otherMentor.id+"'");
 denied(await download(otherMentor,object),"mentor assignment revoked");
 const {data:list,error:listError}=await learner.client.storage.from(bucket).list(submission);
-if(!listError) assert.equal(list?.length??0,0,"Storage list must not reveal objects");
+assert.ifError(listError);
+assert.equal(list?.filter(x=>x.name===object.split("/")[1]).length,1,
+  "Owner must see only their uploaded evidence");
+const {data:crossList,error:crossListError}=await stranger.client.storage.from(bucket).list(submission);
+assert.ifError(crossListError);
+assert.equal(crossList?.length??0,0,"Other learners must not list evidence");
 console.log("PASS disposable private evidence: owner upload, verified assignment download, two revocation paths, cross-account isolation, immutable filenames");
