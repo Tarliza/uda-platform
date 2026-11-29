@@ -83,7 +83,7 @@ CREATE TABLE public.project_review_feedback (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   submission_id uuid NOT NULL REFERENCES public.learner_project_submissions(id) ON DELETE CASCADE,
   reviewer_id uuid NOT NULL REFERENCES auth.users(id),
-  outcome text NOT NULL CHECK (outcome IN ('changes_requested','accepted')),
+  outcome text NOT NULL CHECK (outcome = 'changes_requested'),
   feedback_text text NOT NULL CHECK (length(trim(feedback_text)) BETWEEN 15 AND 2000),
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE(submission_id,reviewer_id)
