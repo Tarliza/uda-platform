@@ -87,8 +87,30 @@ DO $$ BEGIN
  EXCEPTION WHEN check_violation THEN NULL; END;
 END $$;
 
--- Trusted fixture inserts an assignment; no member may grant it themselves.
+-- Trusted staff must first verify a mentor's role. A privileged direct
+-- insert without that grant must fail, even for an otherwise active adult.
 RESET ROLE;
+DO $ BEGIN
+ BEGIN
+  INSERT INTO public.project_review_assignments(submission_id,mentor_id)
+  VALUES('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000004');
+  RAISE EXCEPTION 'Unverified mentor was assigned';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+END $;
+INSERT INTO private.role_assignments(user_id,role_key,scope_type)
+VALUES('00000000-0000-4000-8000-000000000004','verified_mentor','global');
+
+-- Learners cannot be assigned to review their own work even if someone later
+-- gives them a trusted mentor role.
+INSERT INTO private.role_assignments(user_id,role_key,scope_type)
+VALUES('00000000-0000-4000-8000-000000000002','verified_mentor','global');
+DO $ BEGIN
+ BEGIN
+  INSERT INTO public.project_review_assignments(submission_id,mentor_id)
+  VALUES('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002');
+  RAISE EXCEPTION 'Learner self-assignment allowed';
+ EXCEPTION WHEN check_violation THEN NULL; END;
+END $;
 INSERT INTO public.project_review_assignments(submission_id,mentor_id)
  VALUES('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000004');
 SET LOCAL ROLE authenticated;
@@ -146,6 +168,31 @@ BEGIN
   RAISE EXCEPTION 'Learner self-review accepted';
  EXCEPTION WHEN insufficient_privilege OR check_violation THEN NULL; END;
 END $$;
+
+-- Revoking verified_mentor takes effect while the submission-specific
+-- assignment itself remains active. A stale JWT cannot restore access.
+RESET ROLE;
+UPDATE private.role_assignments SET revoked_at=now()
+ WHERE user_id='00000000-0000-4000-8000-000000000004'
+   AND role_key='verified_mentor';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',true);
+DO $ DECLARE n integer;
+BEGIN
+ SELECT count(*) INTO n FROM public.project_review_assignments;
+ IF n<>0 THEN RAISE EXCEPTION 'Revoked verified mentor can see assignments'; END IF;
+ SELECT count(*) INTO n FROM public.learner_project_submissions;
+ IF n<>0 THEN RAISE EXCEPTION 'Revoked verified mentor can read evidence'; END IF;
+ SELECT count(*) INTO n FROM public.project_review_feedback;
+ IF n<>0 THEN RAISE EXCEPTION 'Revoked verified mentor can see feedback'; END IF;
+ BEGIN
+  INSERT INTO public.project_review_feedback(submission_id,reviewer_id,outcome,feedback_text)
+  VALUES('10000000-0000-4000-8000-000000000001',
+  '00000000-0000-4000-8000-000000000004','changes_requested',
+  'This unauthorized review must not be created after a mentor role is revoked.');
+  RAISE EXCEPTION 'Revoked verified mentor wrote feedback';
+ EXCEPTION WHEN insufficient_privilege OR check_violation THEN NULL; END;
+END $;
 
 -- Revoked assignment takes effect even if an issued JWT is unchanged.
 RESET ROLE;
