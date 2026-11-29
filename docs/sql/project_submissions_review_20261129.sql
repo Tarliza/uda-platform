@@ -1,0 +1,110 @@
+-- UDA Learn project evidence and scoped review -- DISPOSABLE REVIEW CANDIDATE.
+-- NOT a hosted migration. This supports adult-only metadata tests; no file
+-- upload, approval audit, guardian workflows, or certificates are activated.
+BEGIN;
+
+CREATE TABLE public.learner_project_submissions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  learner_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  pathway_key text NOT NULL CHECK (pathway_key IN ('web-development','python-programming','data-analysis')),
+  project_key text NOT NULL CHECK (project_key ~ '^[a-z][a-z0-9-]{2,79}$'),
+  evidence_object_key text NOT NULL CHECK (
+    length(evidence_object_key) BETWEEN 10 AND 300
+    AND evidence_object_key ~ '^[a-z0-9][a-z0-9/_-]+$'
+    AND evidence_object_key !~ '(^|/)\\.\\.?(/|$)'
+  ),
+  attempt_number integer NOT NULL CHECK (attempt_number BETWEEN 1 AND 100),
+  status text NOT NULL DEFAULT 'submitted' CHECK (status = 'submitted'),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(learner_id,project_key,attempt_number),
+  UNIQUE(id,learner_id)
+);
+CREATE INDEX learner_project_submissions_owner ON public.learner_project_submissions(learner_id,created_at DESC);
+ALTER TABLE public.learner_project_submissions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.learner_project_submissions FORCE ROW LEVEL SECURITY;
+REVOKE ALL ON public.learner_project_submissions FROM PUBLIC,anon,authenticated,service_role;
+GRANT SELECT,INSERT ON public.learner_project_submissions TO authenticated;
+
+-- Trusted staff only can create/revoke mentor assignments. Never accept an
+-- assignment grant from the learner, reviewer, or a browser form.
+CREATE TABLE public.project_review_assignments (
+  submission_id uuid NOT NULL REFERENCES public.learner_project_submissions(id) ON DELETE CASCADE,
+  mentor_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  assigned_at timestamptz NOT NULL DEFAULT now(),
+  revoked_at timestamptz,
+  PRIMARY KEY(submission_id,mentor_id),
+  CHECK(revoked_at IS NULL OR revoked_at >= assigned_at)
+);
+ALTER TABLE public.project_review_assignments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.project_review_assignments FORCE ROW LEVEL SECURITY;
+REVOKE ALL ON public.project_review_assignments FROM PUBLIC,anon,authenticated,service_role;
+GRANT SELECT ON public.project_review_assignments TO authenticated;
+CREATE POLICY "mentor_read_own_assignment" ON public.project_review_assignments
+  FOR SELECT TO authenticated USING (mentor_id = (SELECT auth.uid()));
+
+CREATE POLICY "adult_learner_reads_own_submission" ON public.learner_project_submissions
+  FOR SELECT TO authenticated USING (
+    learner_id=(SELECT auth.uid()) AND EXISTS(
+      SELECT 1 FROM public.member_profiles p
+      WHERE p.user_id=(SELECT auth.uid()) AND p.account_status='active' AND p.is_minor=false
+    )
+  );
+CREATE POLICY "assigned_active_adult_mentor_reads_submission" ON public.learner_project_submissions
+  FOR SELECT TO authenticated USING (
+    learner_id<>(SELECT auth.uid())
+    AND EXISTS(
+      SELECT 1 FROM public.member_profiles p
+      WHERE p.user_id=(SELECT auth.uid()) AND p.account_status='active' AND p.is_minor=false
+    )
+    AND EXISTS(
+      SELECT 1 FROM public.project_review_assignments a
+      WHERE a.submission_id=id AND a.mentor_id=(SELECT auth.uid()) AND a.revoked_at IS NULL
+    )
+  );
+CREATE POLICY "active_adult_submits_own_project" ON public.learner_project_submissions
+  FOR INSERT TO authenticated WITH CHECK (
+    learner_id=(SELECT auth.uid()) AND status='submitted'
+    AND EXISTS(
+      SELECT 1 FROM public.member_profiles p
+      WHERE p.user_id=(SELECT auth.uid()) AND p.account_status='active' AND p.is_minor=false
+    )
+  );
+
+-- Mentor decisions are append-only review records. They DO NOT change the
+-- learner's project status or award competency. A later audited server
+-- transaction must coordinate status transitions and revision/idempotency.
+CREATE TABLE public.project_review_feedback (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  submission_id uuid NOT NULL REFERENCES public.learner_project_submissions(id) ON DELETE CASCADE,
+  reviewer_id uuid NOT NULL REFERENCES auth.users(id),
+  outcome text NOT NULL CHECK (outcome IN ('changes_requested','accepted')),
+  feedback_text text NOT NULL CHECK (length(trim(feedback_text)) BETWEEN 15 AND 2000),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(submission_id,reviewer_id)
+);
+ALTER TABLE public.project_review_feedback ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.project_review_feedback FORCE ROW LEVEL SECURITY;
+REVOKE ALL ON public.project_review_feedback FROM PUBLIC,anon,authenticated,service_role;
+GRANT SELECT,INSERT ON public.project_review_feedback TO authenticated;
+CREATE POLICY "adult_owner_or_reviewer_reads_feedback" ON public.project_review_feedback
+  FOR SELECT TO authenticated USING (
+    EXISTS(
+      SELECT 1 FROM public.learner_project_submissions s
+      WHERE s.id=submission_id AND (s.learner_id=(SELECT auth.uid()) OR reviewer_id=(SELECT auth.uid()))
+    )
+  );
+CREATE POLICY "assigned_active_mentor_writes_independent_feedback" ON public.project_review_feedback
+  FOR INSERT TO authenticated WITH CHECK (
+    reviewer_id=(SELECT auth.uid())
+    AND EXISTS(
+      SELECT 1 FROM public.member_profiles p
+      WHERE p.user_id=(SELECT auth.uid()) AND p.account_status='active' AND p.is_minor=false
+    )
+    AND EXISTS(
+      SELECT 1 FROM public.learner_project_submissions s
+      JOIN public.project_review_assignments a ON a.submission_id=s.id
+      WHERE s.id=submission_id AND s.learner_id<>(SELECT auth.uid())
+        AND a.mentor_id=(SELECT auth.uid()) AND a.revoked_at IS NULL
+    )
+  );
+COMMIT;
