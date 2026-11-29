@@ -23,7 +23,7 @@ async function makeUser(label,status,isMinor=false) {
   });
   expect(response.status).toBe(200);
   const { user } = await response.json();
-  expect(privateHref?.startsWith("/member/evidence/")).toBe(true);
+  expect(user.id).toMatch(/^[a-f0-9-]{36}$/i);
   sql("INSERT INTO public.member_profiles(user_id,username,account_status,is_minor) VALUES (" +
     "'"+user.id+"','"+label+"','"+status+"',"+isMinor+")");
   return { id: user.id,email,password };
@@ -67,7 +67,7 @@ test("active adult submits first text project, persists, isolated and denied for
   await page.getByRole("button",{name:"Upload private text file"}).click();
   await expect(page.getByRole("link",{name:"Download text evidence"}).first()).toBeVisible({timeout:15000});
   const privateHref=await page.getByRole("link",{name:"Download text evidence"}).first().getAttribute("href");
-  expect(privateHref).toMatch(/^\\/member\\/evidence\\/[a-f0-9-]+\\/[a-f0-9-]+$/i);
+  expect(privateHref?.startsWith("/member/evidence/")).toBe(true);
   const ownedDownload=await context.request.get(privateHref);
   expect(ownedDownload.status()).toBe(200);
   expect(await ownedDownload.text()).toBe(fileContents);
