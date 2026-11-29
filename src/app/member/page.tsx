@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { signOut } from "./actions";
 import OwnCourseProgress from "./own-course-progress";
+import OwnProjectSubmissions from "./own-project-submissions";
 
 // Account authorization must always check the latest database state.
 // Never reuse a rendered member page or a cached Supabase REST response.
@@ -50,7 +51,12 @@ export default async function MemberPage() {
         <>
           <p>Signed in as {profile.username}.</p>
           {profile.is_minor === false ? (
-            <OwnCourseProgress userId={user.id} />
+            <>
+              <OwnCourseProgress userId={user.id} />
+              {process.env.UDA_PROJECT_SUBMISSIONS_READONLY === "1" ? (
+                <OwnProjectSubmissions userId={user.id} />
+              ) : null}
+            </>
           ) : (
             <p role="status">Account-saved progress is unavailable for younger members until approved safeguards are active. All free courses remain available without an account.</p>
           )}
