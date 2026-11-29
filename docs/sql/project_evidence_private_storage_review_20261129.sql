@@ -12,7 +12,7 @@ CREATE POLICY "uda_private_own_project_text_insert"
 ON storage.objects FOR INSERT TO authenticated
 WITH CHECK (
  bucket_id='uda-project-evidence-private'
- AND name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.txt$'
+ AND name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.txt$'
  AND EXISTS (
    SELECT 1 FROM public.learner_project_submissions s
    WHERE s.id::text=(storage.foldername(name))[1]
@@ -28,7 +28,7 @@ ON storage.objects FOR SELECT TO authenticated
 USING (
  bucket_id='uda-project-evidence-private'
  AND storage.allow_only_operation('object.get_authenticated')
- AND name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.txt$'
+ AND name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.txt$'
  AND EXISTS (
    SELECT 1 FROM public.learner_project_submissions s
    WHERE s.id::text=(storage.foldername(name))[1]
