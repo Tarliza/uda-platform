@@ -19,7 +19,7 @@ CREATE TABLE public.learner_project_submissions (
     OR (pathway_key='python-programming' AND project_key='first-python-program')
     OR (pathway_key='data-analysis' AND project_key='first-data-report')
   ),
-  attempt_number integer NOT NULL DEFAULT 1 CHECK (attempt_number = 1),
+  attempt_number integer NOT NULL DEFAULT 1 CHECK (attempt_number IN (1,2)),
   status text NOT NULL DEFAULT 'submitted' CHECK (status = 'submitted'),
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE(learner_id,project_key,attempt_number),
@@ -140,4 +140,42 @@ CREATE POLICY "assigned_active_mentor_writes_independent_feedback" ON public.pro
         AND a.mentor_id=(SELECT auth.uid()) AND a.revoked_at IS NULL
     )
   );
+-- For this pilot, a second attempt is permitted only following trusted,
+-- append-only 'changes_requested' feedback on the FIRST attempt.
+-- Use an invoker trigger (rather than querying this table inside its own RLS
+-- INSERT policy) to avoid RLS policy recursion; it sees only the owner's row.
+-- No third attempt or automatic competence is supported.
+CREATE FUNCTION public.validate_uda_project_resubmission()
+RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER
+SET search_path=pg_catalog,public AS $resubmission$
+DECLARE previous_id uuid;
+BEGIN
+  IF NEW.attempt_number=1 THEN
+    RETURN NEW;
+  END IF;
+  IF NEW.attempt_number<>2 THEN
+    RAISE EXCEPTION 'Unsupported project attempt' USING ERRCODE='23514';
+  END IF;
+  SELECT s.id INTO previous_id
+  FROM public.learner_project_submissions s
+  WHERE s.learner_id=NEW.learner_id
+    AND s.pathway_key=NEW.pathway_key
+    AND s.project_key=NEW.project_key
+    AND s.attempt_number=1;
+  IF previous_id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.project_review_feedback feedback
+    WHERE feedback.submission_id=previous_id AND feedback.outcome='changes_requested'
+  ) THEN
+    RAISE EXCEPTION 'Revision guidance required before resubmission'
+      USING ERRCODE='23514';
+  END IF;
+  RETURN NEW;
+END;
+$resubmission$;
+REVOKE ALL ON FUNCTION public.validate_uda_project_resubmission()
+  FROM PUBLIC,anon,authenticated,service_role;
+CREATE TRIGGER enforce_uda_project_resubmission
+BEFORE INSERT ON public.learner_project_submissions
+FOR EACH ROW EXECUTE FUNCTION public.validate_uda_project_resubmission();
+
 COMMIT;
