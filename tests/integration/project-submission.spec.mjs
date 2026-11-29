@@ -81,6 +81,14 @@ test("active adult submits first text project, persists, isolated and denied for
   await logout(page);
   await login(page,alice);
   await expect(page.getByText("Please explain the button interaction",{exact:false})).toBeVisible();
+  await page.getByLabel("Revised project evidence").fill(
+    "I improved the HTML button interaction with keyboard focus and a visible confirmation message. I tested Enter and mouse clicks at 320px width."
+  );
+  await page.getByRole("button",{name:"Submit revised evidence"}).click();
+  await expect(page.getByRole("status").filter({hasText:"saved as attempt 2"})).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("attempt 2")).toBeVisible();
+  await expect(page.getByRole("button",{name:"Submit revised evidence"})).toHaveCount(0);
   await logout(page);
 
   // Revoking an assignment must instantly remove reviewer visibility.
