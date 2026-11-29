@@ -45,7 +45,17 @@ const submission=randomUUID();
 sql("INSERT INTO public.learner_project_submissions(id,learner_id,pathway_key,project_key,evidence_text,attempt_number) "+
  "VALUES ('"+submission+"','"+learner.id+"','web-development','first-web-page',"+
  "'My first project includes a heading and button with accessibility tests across small screens.',1)");
-const object=path(submission);
+denied(await upload(learner,path(submission)),"unreserved owner upload");
+const blockedReservation=await stranger.client.rpc("reserve_uda_project_file",{p_submission_id:submission});
+denied(blockedReservation,"unrelated adult cannot reserve project slot");
+const {data:object,error:reserveError}=await learner.client.rpc(
+ "reserve_uda_project_file",{p_submission_id:submission});
+assert.ifError(reserveError);
+assert.ok(object?.startsWith(submission+"/"),"slot creates path inside exact submission");
+const secondReservation=await learner.client.rpc("reserve_uda_project_file",{p_submission_id:submission});
+assert.ifError(secondReservation.error);
+assert.equal(secondReservation.data,object,"reservation is idempotent and unique");
+denied(await upload(learner,path(submission)),"second owner path bypasses atomic slot");
 denied(await upload(stranger,object),"nonowner forged object path");
 denied(await upload(pending,path(submission)),"pending account upload");
 denied(await upload(minor,path(submission)),"minor account upload");
@@ -59,7 +69,17 @@ denied(await learner.client.storage.from(bucket).upload(path(submission),
   {contentType:"text/html",upsert:false}),"disallowed MIME");
 const ok=await upload(learner,object);
 assert.ifError(ok.error);
+const confirmation=await learner.client.rpc("confirm_uda_project_file",{p_submission_id:submission});
+assert.ifError(confirmation.error);
+assert.equal(confirmation.data,true,"trusted DB confirms stored file");
+const {data:slotRows,error:slotReadError}=await learner.client.from("uda_project_file_slots")
+ .select("object_key,confirmed_at").eq("submission_id",submission);
+assert.ifError(slotReadError);
+assert.equal(slotRows?.length,1);
+assert.equal(slotRows[0].object_key,object);
+assert.ok(slotRows[0].confirmed_at,"confirmed audit timestamp saved");
 denied(await upload(learner,object),"immutable object replacement");
+denied(await upload(learner,path(submission)),"second file path cannot bypass unique reservation");
 const ownerRead=await download(learner,object);
 assert.ifError(ownerRead.error);
 assert.equal(await ownerRead.data.text(),content);
