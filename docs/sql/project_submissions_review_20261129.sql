@@ -12,7 +12,7 @@ CREATE TABLE public.learner_project_submissions (
   -- paths, arbitrary external URLs or unreviewed binaries.
   evidence_text text NOT NULL CHECK (
     length(trim(evidence_text)) BETWEEN 40 AND 4000
-    AND evidence_text !~ '[[:cntrl:]]'
+    AND translate(evidence_text, E'\\n\\r\\t', '') !~ '[[:cntrl:]]'
   ),
   CONSTRAINT valid_uda_project_choice CHECK (
     (pathway_key='web-development' AND project_key='first-web-page')
