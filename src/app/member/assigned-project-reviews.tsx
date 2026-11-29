@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import ProjectRevisionForm from "./project-revision-form";
 
 /**
  * Only explicitly assigned submissions are visible to this account.
@@ -49,6 +50,7 @@ export default async function AssignedProjectReviews({
               {submission.pathway_key.replaceAll("-", " ")} — attempt{" "}
               {submission.attempt_number} — {submission.status}
             </p>
+            <ProjectRevisionForm submissionId={submission.id} />
           </li>
         ))}
       </ul>
