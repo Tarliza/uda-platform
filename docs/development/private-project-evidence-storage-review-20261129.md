@@ -1,10 +1,10 @@
 # UDA Learn — Private project evidence storage review
 
-**Status:** Review-only design for a future protected development batch. NOT implemented, NOT a migration, NOT authorized for hosted release.
+**Status:** Draft protected text-file Storage pilot implemented on PR #31. Review-only SQL; NOT a hosted migration or authorized release.
 
 ## Why Storage cannot simply be enabled
 
-The current PR #31 submission pilot accepts bounded *text evidence* only. It has no file upload, download, malware scanning or object-retention implementation. The authenticated learner-to-mentor and verified mentor role tests operate against disposable test users. The public UDA Learn courses remain available without accounts.
+The existing project submission flow accepts bounded *text evidence*. A separately gated **private .txt file** pilot now has a user-scoped upload action, RLS-limited listing and no-cache authenticated downloads. PDF/images remain unsupported, and malware scanning, retention policies and immutable metadata/audit linking are not yet delivered. The authenticated learner-to-mentor and verified mentor role tests operate against disposable test users. The public UDA Learn courses remain available without accounts.
 
 ## Proposed v1 constraints for approval
 
@@ -31,3 +31,14 @@ The current PR #31 submission pilot accepts bounded *text evidence* only. It has
 Supabase official docs: [Private bucket access model](https://supabase.com/docs/guides/storage/buckets/fundamentals); [Storage helper functions](https://supabase.com/docs/guides/storage/schema/helper-functions).
 
 **Launch blockers:** vetted mentor assignment administration; separate reviewed Storage migration; file security and retention; approvals; real E2E. Existing `UDA_PROJECT_SUBMISSIONS_PILOT` flag must remain disabled in production.
+
+## Draft implementation (29 November 2026)
+
+- `docs/sql/project_evidence_private_storage_review_20261129.sql`: private text-only 64 KiB bucket and per-submission owner/active verified mentor RLS (not a migration).
+- `src/app/member/upload-project-file.ts`: server-action text file validation, current actor checks, random object naming and no-overwrite upload.
+- `src/app/member/private-project-files.tsx`: guarded owner/assigned reviewer listing and links.
+- `src/app/member/evidence/[submissionId]/[fileId]/route.ts`: on-demand authenticated, no-store, attachment-only download; no durable signed links.
+- `scripts/learning/private-storage-auth.integration.mjs`: disposable real Supabase Auth + Storage tests for ownership, size/type, unauthorized reads/list, and revoked mentor access.
+- `tests/integration/project-submission.spec.mjs`: mobile browser upload/download/revocation acceptance.
+
+**Known limits blocking release:** the interface uses a pre-upload list check to discourage multiple files, but this is not an atomic quota; concurrent direct Storage uploads can still create additional objects within the permitted submission prefix. There is no permanent file-to-attempt audit record, content scanning or retention/deletion management. A separate authoritative metadata/quota design and cleanup procedure are required before production. All features remain off by default.
