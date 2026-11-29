@@ -41,4 +41,12 @@ Supabase official docs: [Private bucket access model](https://supabase.com/docs/
 - `scripts/learning/private-storage-auth.integration.mjs`: disposable real Supabase Auth + Storage tests for ownership, size/type, unauthorized reads/list, and revoked mentor access.
 - `tests/integration/project-submission.spec.mjs`: mobile browser upload/download/revocation acceptance.
 
-**Known limits blocking release:** the interface uses a pre-upload list check to discourage multiple files, but this is not an atomic quota; concurrent direct Storage uploads can still create additional objects within the permitted submission prefix. There is no permanent file-to-attempt audit record, content scanning or retention/deletion management. A separate authoritative metadata/quota design and cleanup procedure are required before production. All features remain off by default.
+**Current technical baseline:** one immutable object path per attempt is reserved by a database uniqueness constraint; confirmation and private audit events are recorded. Owner-only removal requests are pending human review only and cannot delete Storage objects. High-confidence secret detection is a narrow safeguard, **not malware scanning or full data-loss prevention**. Retention periods, legal holds, incident-response review and authorized physical deletion remain unimplemented. All features remain off by default.
+
+## Non-destructive evidence-removal review pilot
+
+- `docs/sql/project_evidence_deletion_request_review_20261129.sql`: active adult owners may submit one pending request for their own **confirmed** file; another account cannot target that file or read the request.
+- `src/app/member/request-evidence-removal.ts` and `evidence-removal-request-form.tsx`: protected, reason-required server action and accessible UI.
+- `UDA_EVIDENCE_REMOVAL_REQUEST_PILOT=1` is needed **in addition to** the other protected pilot flags; never set this in hosted production without release review.
+- Tests require that the file continues to exist after a request and that clients cannot approve requests, overwrite/delete evidence, or target other submissions.
+- No deletion worker, automated retention deadline or administrator deletion action is included. Real retention and erasure must account for independent project verification, user consent, appeals, safeguarding, legal holds, and auditable physical deletion before launch.
