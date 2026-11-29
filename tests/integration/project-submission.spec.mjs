@@ -83,6 +83,13 @@ test("active adult submits first text project, persists, isolated and denied for
   await expect(page.getByText("Please explain the button interaction",{exact:false})).toBeVisible();
   await logout(page);
 
+  // Revoking an assignment must instantly remove reviewer visibility.
+  sql("UPDATE public.project_review_assignments SET revoked_at=now() WHERE submission_id='"+
+    submissionId+"' AND mentor_id='"+mentor.id+"'");
+  await login(page,mentor);
+  await expect(page.getByRole("heading",{name:"Projects assigned to you"})).toHaveCount(0);
+  await logout(page);
+
   await login(page,bob);
   await expect(page.getByText("You have no project submissions yet.")).toBeVisible();
   await logout(page);
