@@ -40,7 +40,7 @@ async function logout(page) {
   await expect(page).toHaveURL(/\/sign-in\/?$/);
 }
 test("active adult submits first text project, persists, isolated and denied for pending/minor",async({browser})=>{
-  test.setTimeout(90000);
+  test.setTimeout(120000);
   const alice=await makeUser("project_alex","active");
   const bob=await makeUser("project_bella","active");
   const mentor=await makeUser("project_mentor","active");
@@ -60,6 +60,17 @@ test("active adult submits first text project, persists, isolated and denied for
   await page.reload();
   await expect(page.getByRole("heading",{name:"first web page"})).toBeVisible();
   await expect(page.getByText("attempt 1")).toBeVisible();
+  const fileContents="UDA private evidence text file. Verified owner-only upload and mentor-only download.";
+  await page.getByLabel("Text file").setInputFiles({
+    name:"project-evidence.txt",mimeType:"text/plain",buffer:Buffer.from(fileContents),
+  });
+  await page.getByRole("button",{name:"Upload private text file"}).click();
+  await expect(page.getByRole("link",{name:"Download text evidence"}).first()).toBeVisible({timeout:15000});
+  const privateHref=await page.getByRole("link",{name:"Download text evidence"}).first().getAttribute("href");
+  expect(privateHref).toMatch(/^\\/member\\/evidence\\/[a-f0-9-]+\\/[a-f0-9-]+$/i);
+  const ownedDownload=await context.request.get(privateHref);
+  expect(ownedDownload.status()).toBe(200);
+  expect(await ownedDownload.text()).toBe(fileContents);
   await logout(page);
 
   // Trusted disposable fixture assigns the reviewer; browsers cannot assign roles.
@@ -77,6 +88,9 @@ test("active adult submits first text project, persists, isolated and denied for
   await login(page,mentor);
   await expect(page.getByRole("heading",{name:"Projects assigned to you"})).toBeVisible();
   await expect(page.getByText("I built a simple HTML page",{exact:false})).toBeVisible();
+  await expect(page.getByRole("link",{name:"Download text evidence"}).first()).toBeVisible();
+  const mentorDownload=await context.request.get(privateHref);
+  expect(mentorDownload.status()).toBe(200);
   await page.getByLabel("Constructive revision guidance").fill(
     "Please explain the button interaction in more detail and describe a second test you performed."
   );
@@ -104,6 +118,7 @@ test("active adult submits first text project, persists, isolated and denied for
     mentor.id+"' AND role_key='verified_mentor'");
   await login(page,mentor);
   await expect(page.getByRole("heading",{name:"Projects assigned to you"})).toHaveCount(0);
+  expect((await context.request.get(privateHref)).status()).toBe(404);
   await logout(page);
 
   // Revoking an assignment must instantly remove reviewer visibility.
