@@ -113,12 +113,12 @@ DO $$ BEGIN
 END $$;
 INSERT INTO public.project_review_assignments(submission_id,mentor_id)
  VALUES('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000004');
-DO $ DECLARE total integer;
+DO $$ DECLARE total integer;
 BEGIN
  SELECT count(*) INTO total FROM private.uda_project_review_assignment_events
  WHERE submission_id='10000000-0000-4000-8000-000000000001' AND action='assigned';
  IF total<>1 THEN RAISE EXCEPTION 'Mentor assignment audit missing'; END IF;
-END $;
+END $$;
 SET LOCAL ROLE authenticated;
 
 SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
@@ -204,12 +204,12 @@ END $$;
 RESET ROLE;
 UPDATE public.project_review_assignments SET revoked_at=now()
  WHERE submission_id='10000000-0000-4000-8000-000000000001';
-DO $ DECLARE total integer;
+DO $$ DECLARE total integer;
 BEGIN
  SELECT count(*) INTO total FROM private.uda_project_review_assignment_events
  WHERE submission_id='10000000-0000-4000-8000-000000000001' AND action='revoked';
  IF total<>1 THEN RAISE EXCEPTION 'Mentor revocation audit missing'; END IF;
-END $;
+END $$;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',true);
 DO $$ DECLARE n integer;
