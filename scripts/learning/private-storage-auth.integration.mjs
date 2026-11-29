@@ -88,7 +88,8 @@ assert.ifError(repeatConfirm.error);
 assert.equal(repeatConfirm.data,true);
 const countAudit=sql("SELECT count(*) FROM private.uda_project_file_events WHERE submission_id='"+
  submission+"'").trim();
-assert.match(countAudit,/\\b2\\b/,"Retry must not append a second confirmation event");
+assert.ok(countAudit.split("\n").some(line=>line.trim()==="2"),
+ "Retry must not append a second confirmation event");
 const crossAudit=await stranger.client.from("uda_project_file_slots")
  .select("object_key").eq("submission_id",submission);
 assert.ifError(crossAudit.error);
