@@ -55,7 +55,7 @@ export default async function MemberPage() {
           {profile.is_minor === false ? (
             <>
               <OwnCourseProgress userId={user.id} />
-              {process.env.UDA_PROJECT_SUBMISSIONS_READONLY === "1" ? (
+              {process.env.UDA_PROJECT_SUBMISSIONS_PILOT === "1" ? (
                 <>
                   <OwnProjectSubmissions userId={user.id} />
                   <ProjectEvidenceForm />
