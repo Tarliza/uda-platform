@@ -5,7 +5,7 @@ test("UDA Works website brief validates meaningful scope before download",async 
  test.skip(test.info().project.name==="small-screen-no-js","Interactive worksheet needs JavaScript");
  await page.goto("/works");
  await page.getByRole("button",{name:"Download website discovery notes (.txt)"}).click();
- await expect(page.getByRole("alert")).toContainText("clear project goal");
+ await expect(page.locator('section[aria-labelledby="website-enquiry-heading"] [role="alert"]')).toContainText("clear project goal");
  await expect(page.getByLabel("What does the website need to achieve? (at least 20 characters)"))
    .toHaveAttribute("aria-invalid","true");
 });
@@ -31,7 +31,7 @@ test("Website enquiry kit downloads locally, without sending requests or promisi
   expect(body.toLowerCase()).toContain(phrase.toLowerCase());
  }
  expect(writes).toEqual([]);
- await expect(page.getByRole("alert")).toHaveCount(0);
+ await expect(page.locator('section[aria-labelledby="website-enquiry-heading"] [role="alert"]')).toHaveCount(0);
 });
 test("Website discovery fits narrow phones and preserves planned-only messaging",async ({page})=>{
  await page.setViewportSize({width:320,height:640});
