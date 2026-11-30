@@ -52,6 +52,7 @@ export default async function WorksStaffQueue({searchParams}: {searchParams: Pro
         <strong>{String(item.service)}</strong> · {String(item.stage)}
         <p>{String(item.goal)}</p>
         <p><small>Requested pages: {String(item.desired_pages)}</small></p>
+        {grant.role === "intake" && <p><Link href={`/works/staff/enquiry/${item.id}`}>View restricted contact details</Link></p>}
         {grant.role === "intake" && item.stage === "enquiry" &&
           <TriageEnquiry enquiryId={String(item.id)}/>}
       </li>)}
