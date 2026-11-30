@@ -70,4 +70,62 @@ create policy w4_milestone_participant_read on public.works_project_milestones
  ));
 -- NO grants to audit events, no direct inserts/updates/deletes,
 -- no customer onboarding and no private file storage.
+
+-- Delivery cannot be opened by an arbitrary browser insert. Active leads
+-- must present an accepted W3 proposal with matching verified acceptance
+-- evidence, and the W2 enquiry must already be in accepted state.
+create function public.works_open_delivery_project(
+ p_proposal uuid, p_code text, p_reason text
+) returns table(project_id uuid, outcome text)
+language plpgsql security definer set search_path = ''
+as $open$
+declare
+ caller uuid;
+ created_id uuid;
+begin
+ caller := auth.uid();
+ if caller is null or p_proposal is null or p_code is null or
+    p_code !~ '^[A-Z0-9-]{5,40}$' or p_reason is null or
+    length(pg_catalog.btrim(p_reason)) not between 12 and 500 then
+   return query select null::uuid,'invalid'::text;
+   return;
+ end if;
+ if not exists (
+  select 1 from public.works_staff_grants g
+  where g.user_id=caller and g.active is true and g.role='lead'
+ ) then
+   return query select null::uuid,'unauthorized'::text;
+   return;
+ end if;
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_proposal::text,21));
+ if not exists (
+  select 1 from public.works_proposals p
+   join public.works_enquiries e on e.id=p.enquiry_id
+   join public.works_proposal_acceptance_evidence evidence
+     on evidence.proposal_id=p.id and evidence.scope_digest=p.scope_digest
+  where p.id=p_proposal and p.status='accepted'
+    and p.issued_at is not null and e.stage='accepted'
+ ) then
+   return query select null::uuid,'acceptance_missing'::text;
+   return;
+ end if;
+ if exists(select 1 from public.works_projects where proposal_id=p_proposal) then
+   return query select null::uuid,'already_open'::text;
+   return;
+ end if;
+ insert into public.works_projects(proposal_id,code,title)
+ select p.id,p_code,p.title from public.works_proposals p
+ where p.id=p_proposal returning id into created_id;
+ insert into public.works_project_access(project_id,user_id,project_role,active)
+ values(created_id,caller,'lead',true);
+ insert into public.works_project_events(project_id,actor_id,event_type,reason)
+ values(created_id,caller,'delivery_opened',pg_catalog.btrim(p_reason));
+ return query select created_id,'opened'::text;
+end
+$open$;
+revoke all on function public.works_open_delivery_project(uuid,text,text)
+ from public,anon,authenticated;
+grant execute on function public.works_open_delivery_project(uuid,text,text)
+ to authenticated;
+
 commit;
