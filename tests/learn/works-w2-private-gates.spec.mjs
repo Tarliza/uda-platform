@@ -83,3 +83,11 @@ test("W2 private contact details are not browsable when staff gates are off", as
   expect(response.status()).toBe(404);
   expect(await response.text()).not.toContain("nobody@example.invalid");
 });
+
+test("W2 internal notification worker cannot be invoked while disabled",async ({request})=>{
+  const response=await request.post("/api/works/internal/notifications",{
+    headers:{authorization:"Bearer fictional-worker-key"}
+  });
+  expect(response.status()).toBe(503);
+  expect(response.headers()["cache-control"]).toContain("no-store");
+});
