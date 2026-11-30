@@ -14,7 +14,7 @@ function error(status: number) {
  * on the server and RLS must independently authorize each returned row.
  */
 export async function GET() {
-  if (process.env.WORKS_STAFF_QUEUE_ENABLED !== "true") return error(503);
+  if (process.env.WORKS_STAFF_QUEUE_ENABLED !== "true" ||\n      process.env.WORKS_W2_DB_READY !== "true") return error(503);
   try {
     const supabase = await createSupabaseServerClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();
