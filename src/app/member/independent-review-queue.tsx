@@ -37,7 +37,7 @@ export default async function IndependentReviewQueue(){
     <pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{submission.evidence_text}</pre>
     <p><strong>Mentor observations:</strong> {item.observations}</p>
     <p>Working functionality: {item.correctness?"Yes":"Not yet"}; Explanation: {item.explanation?"Yes":"Not yet"}; Testing: {item.testing?"Yes":"Not yet"}; Accessibility: {item.accessibility?"Yes":"Not yet"}</p>
-    <IndependentCheckForm assessmentId={item.id}/>
+    <IndependentCheckForm assessmentId={item.id} allCriteriaMet={item.correctness && item.explanation && item.testing && item.accessibility}/>
    </li>;
   })}</ul>}
  </section>;
