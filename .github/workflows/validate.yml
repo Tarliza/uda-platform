@@ -30,7 +30,9 @@ jobs:
         run: node --test scripts/learning/*.test.mjs
       - name: Verify UDA Works lifecycle approval gates
         run: node --test scripts/works/*.test.mjs
-      - name: Verify W6 no-go release decision and evidence checklist\n        run: node scripts/works/w6-verify-no-go.mjs\n      - name: Verify approved original logo integrity
+      - name: Verify W6 no-go release decision and evidence checklist
+        run: node scripts/works/w6-verify-no-go.mjs
+      - name: Verify approved original logo integrity
         run: node --test scripts/brand/*.test.mjs
       - name: Typecheck
         run: npm run typecheck
