@@ -358,6 +358,27 @@ begin
  return 'completed';
 end $complete$;
 
+-- The client may see the status of only their own currently verified
+-- handover. Direct handover table access remains lead/reviewer scoped.
+create function public.works_read_client_handover(p_project uuid)
+returns table(handover_status text,qa_reference text)
+language plpgsql stable security definer set search_path=''
+as $client_read$
+begin
+ if p_project is null or not public.works_verified_client_project_visible(p_project)
+ then return; end if;
+ return query select h.status,h.qa_reference
+ from public.works_handover_records h where h.project_id=p_project;
+end $client_read$;
+
+create policy works_handover_active_reviewer_read
+ on public.works_handover_records for select to authenticated
+ using(exists(select 1 from public.works_project_access a
+  join public.works_staff_grants g on g.user_id=a.user_id
+  where a.project_id=works_handover_records.project_id
+   and a.user_id=(select auth.uid()) and a.active and a.project_role='reviewer'
+   and g.active and g.role='reviewer'));
+
 -- Direct table reads/writes remain denied. All authority is in these RPCs.
 revoke all on function public.works_start_verified_delivery(uuid,text)
  from public,anon,authenticated;
@@ -373,6 +394,8 @@ revoke all on function public.works_client_accept_handover(uuid,text)
  from public,anon,authenticated;
 revoke all on function public.works_complete_verified_handover(uuid,text)
  from public,anon,authenticated;
+revoke all on function public.works_read_client_handover(uuid)
+ from public,anon,authenticated;
 grant execute on function public.works_start_verified_delivery(uuid,text) to authenticated;
 grant execute on function public.works_client_signoff_milestone(uuid,uuid,text) to authenticated;
 grant execute on function public.works_finalize_signed_milestone(uuid,text) to authenticated;
@@ -383,5 +406,7 @@ grant execute on function public.works_review_verified_handover(uuid,text)
 grant execute on function public.works_client_accept_handover(uuid,text)
  to authenticated;
 grant execute on function public.works_complete_verified_handover(uuid,text)
+ to authenticated;
+grant execute on function public.works_read_client_handover(uuid)
  to authenticated;
 commit;
