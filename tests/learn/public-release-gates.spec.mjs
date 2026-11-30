@@ -16,7 +16,7 @@ for (const { path } of publicRoutes) {
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.locator("main#main-content")).toHaveCount(1);
     await expect(page.locator("main h1")).toHaveCount(1);
-    await expect(page.locator("title")).not.toHaveText("");
+    expect((await page.title()).trim().length).toBeGreaterThan(0);
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /\S{20}/);
     await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
     await expect(page.locator("footer")).toContainText("in development");
