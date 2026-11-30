@@ -15,7 +15,7 @@
 - `scripts/works/proposal-validation.test.mjs`: invalid scope, role/metadata injection, invalid amount/date, missing client identity, stale revisions and expired proposal cases.
 - `docs/sql/works_w3_proposals_review.sql`: **review-only** schema for immutable version references, proposed quote fields, separately recorded client acceptance evidence and append-only proposal event records; every table RLS-protected and normal browser users cannot write.
 - `scripts/works/works-w3-proposals-verify.sql`: disposable database isolation checks for anonymous, unrelated, intake and authorized lead identities, write denial and version uniqueness.
-- `/works/staff/proposals`: hidden/default-off, verified-auth, active-lead-only read-only workspace with bounded pagination, summary and version data. No issue/accept/edit buttons.
+- `/works/staff/proposals`: hidden/default-off, verified-auth, active-lead-only read-only workspace with bounded pagination, summary and version data. Includes a local-only downloadable **unissued** proposal worksheet; no issue/accept/edit buttons or browser-to-server write operations.
 - `tests/learn/works-w3-release-gates.spec.mjs`: no public access when W3 flags are off.
 - `WORKS_W3_PROPOSALS_ENABLED` and `WORKS_W3_DB_READY` must both explicitly equal `true` alongside W2 staff readiness to expose even the read-only route.
 
