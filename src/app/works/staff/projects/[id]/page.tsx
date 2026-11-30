@@ -3,6 +3,7 @@ import Link from "next/link";
 import {notFound,redirect} from "next/navigation";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import PrivateProjectUpload from "./private-project-upload";
+import StaffCompletionActions from "./completion-actions";
 
 export const dynamic="force-dynamic";
 export const metadata:Metadata={title:"UDA Works private project milestones",
@@ -44,6 +45,15 @@ export default async function StaffProjectDetails({params}:{
    .order("created_at",{ascending:false}).limit(25):
   {data:[],error:null};
  if(artifactError)notFound();
+ const completionEnabled=process.env.WORKS_CLIENT_HANDOVER_ENABLED==="true"&&
+  process.env.WORKS_COMPLETION_DB_READY==="true"&&filesEnabled;
+ let handoverStatus:string|null=null;
+ if(completionEnabled){
+  const {data:handover,error:handoverError}=await client.from("works_handover_records")
+   .select("status").eq("project_id",id).limit(1).maybeSingle();
+  if(handoverError)notFound();
+  handoverStatus=handover?.status??null;
+ }
  return <main className="container content">
   <div className="eyebrow">UDA Works · Project delivery</div>
   <h1>{String(project.title)}</h1>
@@ -55,6 +65,11 @@ export default async function StaffProjectDetails({params}:{
    <p>Acceptance criteria: {String(m.acceptance_criteria)}</p>
    {m.due_on&&<p>Proposed due date: {String(m.due_on)}</p>}
   </li>)}</ol>:<p>No milestones assigned.</p>}
+  {completionEnabled&&<StaffCompletionActions projectId={id} stage={project.stage}
+    role={member.project_role}
+    milestones={(milestones??[]).map(m=>({id:m.id,title:m.title,status:m.status}))}
+    handoverStatus={handoverStatus}
+    artifacts={(artifacts??[]).map(a=>({id:a.id,title:a.title,kind:a.kind}))}/>}
   {member.project_role==="lead"&&
    process.env.WORKS_PRIVATE_UPLOADS_ENABLED==="true"&&
    process.env.WORKS_PRIVATE_STORAGE_DB_READY==="true"&&

@@ -1,6 +1,7 @@
 import type {Metadata} from "next";
 import {notFound,redirect} from "next/navigation";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
+import ClientCompletionActions from "./client-completion-actions";
 
 export const dynamic="force-dynamic";
 export const metadata:Metadata={title:"UDA Works private client delivery view",
@@ -41,6 +42,17 @@ export default async function ClientProjects(){
    filesByProject[projectId]=Array.isArray(data)?data:[];
   }
  }
+ const completionEnabled=process.env.WORKS_CLIENT_HANDOVER_ENABLED==="true"&&
+  process.env.WORKS_COMPLETION_DB_READY==="true"&&filesEnabled;
+ const handoverByProject:Record<string,string|null>={};
+ if(completionEnabled){
+  for(const projectId of projectIds){
+   const {data,error}=await supabase.rpc("works_read_client_handover",{p_project:projectId});
+   if(error)notFound();
+   const result=Array.isArray(data)?data[0]:data;
+   handoverByProject[projectId]=result?.handover_status??null;
+  }
+ }
  return <main className="container content">
   <div className="eyebrow">UDA Works · Private client overview</div>
   <h1>Your project updates</h1>
@@ -59,6 +71,11 @@ export default async function ClientProjects(){
       {String(a.title)}</a> — {String(a.kind)}
     </li>)}</ul>:<p>No files have been approved for client sharing.</p>}
    </section>}
+   {completionEnabled&&<ClientCompletionActions projectId={p.id}
+    milestones={(milestones??[]).filter(m=>m.project_id===p.id)
+      .map(m=>({id:m.id,status:m.status,title:m.title}))}
+    files={filesByProject[p.id]??[]}
+    handoverStatus={handoverByProject[p.id]??null}/>}
   </section>)}
   <p className="note">Private file links appear only after independent malware scanning, lead approval and current client identity verification. Payments and messaging remain disabled pending release.</p>
  </main>;

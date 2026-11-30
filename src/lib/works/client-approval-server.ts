@@ -3,7 +3,6 @@ import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {readBoundedJSON} from "@/lib/works/request-body";
 
 type StaffRole="intake"|"lead"|"reviewer";
-type Result={status:number;body:{error:string}|{status:string}};
 const headers={"Cache-Control":"private, no-store, max-age=0"};
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 export const worksClientUUID=(s:unknown):s is string=>typeof s==="string"&&uuid.test(s);

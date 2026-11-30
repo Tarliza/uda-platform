@@ -1,9 +1,9 @@
 -- Disposable-only synthetic client identity and quote acceptance.
 -- Run after all 27 existing SQL fixtures and works_client_identity_acceptance_review.sql.
 -- Test-only Supabase JWT helper; never install on hosted Auth.
-create or replace function auth.jwt() returns jsonb language sql stable as $
+create or replace function auth.jwt() returns jsonb language sql stable as $jwt_fixture$
  select coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}'::jsonb)
-$;
+$jwt_fixture$;
 grant execute on function auth.jwt() to authenticated;
 begin;
 alter table auth.users add column email text;
@@ -17,11 +17,12 @@ update public.works_enquiries set stage='feasibility'
  where id=(select enquiry_id from public.works_proposals where version=1 limit 1);
 -- Database release remains explicitly OFF even if the browser sends an API call.
 do $off$
-declare enabled boolean;
+declare release_enabled boolean;
 begin
- select enabled into enabled from public.works_client_release_controls
-  where operation='client_workflow';
- if enabled is distinct from false then raise exception 'Release control unexpectedly enabled'; end if;
+ select controls.enabled into release_enabled
+ from public.works_client_release_controls as controls
+ where controls.operation='client_workflow';
+ if release_enabled is distinct from false then raise exception 'Release control unexpectedly enabled'; end if;
  if has_table_privilege('authenticated','public.works_client_release_controls','UPDATE')
  then raise exception 'Client users can toggle database release controls'; end if;
  raise notice 'PASS: DB-side client release control defaults OFF and denies browser changes';
