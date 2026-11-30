@@ -110,3 +110,7 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f docs/sql/works_integration_supervised_assignments_review.sql
           psql -v ON_ERROR_STOP=1 -f scripts/works/works-integration-assignment-verify.sql
+      - name: Verify private scanned file metadata and cross-project visibility
+        run: |
+          psql -v ON_ERROR_STOP=1 -f docs/sql/works_integration_private_artifacts_review.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/works/works-integration-artifacts-verify.sql
