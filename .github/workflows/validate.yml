@@ -91,3 +91,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f docs/sql/works_w3_proposals_review.sql
           psql -v ON_ERROR_STOP=1 -f scripts/works/works-w3-proposals-verify.sql
           psql -v ON_ERROR_STOP=1 -f scripts/works/works-w3-draft-verify.sql
+      - name: Verify W4 cross-project RLS, revocation and client portal gating
+        run: |
+          psql -v ON_ERROR_STOP=1 -f docs/sql/works_w4_delivery_review.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/works/works-w4-rls-verify.sql
