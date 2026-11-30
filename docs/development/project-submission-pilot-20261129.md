@@ -9,7 +9,8 @@
 3. The assigned mentor can inspect permitted project evidence, request constructive revisions and record one immutable four-criterion rubric for the attempt: functioning behavior, explanation, testing and accessibility.
 4. A learner can read their own revision feedback and submit the permitted second attempt after `changes_requested` feedback. Additional attempts and unrelated submissions are denied.
 5. A distinct authorized staff operator can read the applicable rubric and project text in a restricted queue and record one independently verified evidence decision. A positive decision requires all four rubric criteria; the interface disables that choice for incomplete rubrics and the database independently enforces it.
-6. The learner can see the recorded rubric and independent review result. **No certificate, public credential, learner placement, qualification or progression unlock is issued by this pilot.**
+6. The learner can see the recorded rubric and independent review result. If the independent decision is disputed, the eligible adult learner can submit one immutable reasoned appeal for a separate staff intake queue. The appeal does not alter the assessment, reassign the original mentor or award a certificate. Independent adjudication is **not implemented**.
+7. **No certificate, public credential, learner placement, qualification or progression unlock is issued by this pilot.**
 
 ## Private attachments and retention
 
@@ -21,17 +22,18 @@ An owner can request *human review* of deletion for their own confirmed attachme
 
 - Submissions, revisions and rubric actions: `src/app/member/`, including `submit-project-evidence.ts`, `resubmit-project-evidence.ts`, `request-project-revision.ts`, `submit-project-rubric.ts` and `submit-independent-check.ts`.
 - Role-gated administrative and reviewer UI: `mentor-operator-panel.tsx`, `assigned-project-reviews.tsx`, `independent-review-queue.tsx`; learner-visible results: `own-project-submissions.tsx`.
-- Review-only SQL (not migrations): `docs/sql/project_submissions_review_20261129.sql`, `mentor_operator_review_20261129.sql`, `project_competency_review_20261130.sql`, `project_evidence_private_storage_review_20261129.sql`, `project_evidence_deletion_request_review_20261129.sql`.
+- Review-only SQL (not migrations): `docs/sql/project_submissions_review_20261129.sql`, `mentor_operator_review_20261129.sql`, `project_competency_review_20261130.sql`, `project_assessment_appeals_review_20261130.sql`, `project_evidence_private_storage_review_20261129.sql`, `project_evidence_deletion_request_review_20261129.sql`.
 - Reproducible disposable tests: `scripts/learning/project-submission-rls-verify.sql`, `mentor-operator-rls-verify.sql`, `project-competency-rls-verify.sql`, `private-storage-auth.integration.mjs`, `tests/integration/project-submission.spec.mjs`.
+- Assessment appeal request and read-only queue: `request-project-assessment-appeal.ts`, `project-assessment-appeal-form.tsx`, `independent-appeal-queue.tsx`. The SQL owner and operator checks are verified by `scripts/learning/project-appeals-rls-verify.sql`.
 - CI: `.github/workflows/project-review.yml`, testing PostgreSQL RLS, Next.js build, real local Supabase Auth/Storage and browser journey.
 
 ## Server-only feature gates
 
-`UDA_PROJECT_SUBMISSIONS_PILOT`, `UDA_PRIVATE_STORAGE_PILOT`, `UDA_EVIDENCE_REMOVAL_REQUEST_PILOT`, `UDA_MENTOR_OPERATOR_PILOT`, `UDA_COMPETENCY_REVIEW_PILOT` are **OFF unless explicitly enabled** in a disposable or separately approved preview environment. Do not enable any of these in production on the strength of local CI alone.
+`UDA_PROJECT_SUBMISSIONS_PILOT`, `UDA_PRIVATE_STORAGE_PILOT`, `UDA_EVIDENCE_REMOVAL_REQUEST_PILOT`, `UDA_MENTOR_OPERATOR_PILOT`, `UDA_COMPETENCY_REVIEW_PILOT`, `UDA_ASSESSMENT_APPEALS_PILOT` are **OFF unless explicitly enabled** in a disposable or separately approved preview environment. Do not enable any of these in production on the strength of local CI alone.
 
 ## Launch blockers (not covered by passing CI)
 
-- Independent authorization/vetting records, staff separation-of-duties governance, conflict checks, review appeals and audit retention.
+- Independent authorization/vetting records, staff separation-of-duties governance, conflict checks, **actual appeal adjudication** and audit retention.
 - Safeguarding for minors, supervised mentorship, guardian/educator procedures; the current workflow is adult-only.
 - Complete scanning, abuse controls, legal retention/erasure policy and approved operator-driven evidence disposition.
 - Independent real-world acceptance of competency methodology, certificate validation/issuance design and learner progression.
