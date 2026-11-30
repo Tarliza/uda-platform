@@ -51,6 +51,22 @@ BEGIN
  IF NOT public.current_uda_mentor_operator() THEN
   RAISE EXCEPTION 'Trusted operator permission denied';
  END IF;
+ BEGIN
+  PERFORM public.operate_uda_mentor_assignment(
+    '10000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000004','assigned',
+    'Approval reference must be validated by the SQL function.',
+    'UNVERIFIED');
+  RAISE EXCEPTION 'Invalid approval reference was accepted';
+ EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+ BEGIN
+  PERFORM public.operate_uda_mentor_assignment(
+    '10000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000005','assigned',
+    'An operator cannot assign themselves as a mentor.',
+    'UDA-REVIEW-SELF001');
+  RAISE EXCEPTION 'Operator assigned themselves';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  outcome:=public.operate_uda_mentor_assignment(
     '10000000-0000-4000-8000-000000000001',
     '00000000-0000-4000-8000-000000000004','assigned',
