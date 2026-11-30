@@ -1,6 +1,6 @@
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import MentorOperatorForm from "./mentor-operator-form";
-import IndependentCheckForm from "./independent-check-form";
+import IndependentReviewQueue from "./independent-review-queue";
 
 /** Deny by default; neither role grants nor submissions are exposed here. */
 export default async function MentorOperatorPanel() {
@@ -14,7 +14,7 @@ export default async function MentorOperatorPanel() {
  return (
   <section aria-label="Restricted UDA mentor operations" style={{marginTop:"2rem"}}>
    <MentorOperatorForm/>
-   {process.env.UDA_COMPETENCY_REVIEW_PILOT==="1" ? <IndependentCheckForm/> : null}
+   {process.env.UDA_COMPETENCY_REVIEW_PILOT==="1" ? <IndependentReviewQueue/> : null}
   </section>
  );
 }
