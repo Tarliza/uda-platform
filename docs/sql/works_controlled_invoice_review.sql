@@ -30,9 +30,9 @@ create function public.works_invoice_amount_digest(
  p_terms text,p_due date
 ) returns text language sql immutable set search_path=''
 as $hash$
- select encode(pg_catalog.digest(
+ select pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(
   p_subtotal::text||':'||p_tax::text||':'||p_third_party::text||':'||
-  p_terms||':'||p_due::text,'sha256'),'hex')
+  p_terms||':'||p_due::text,'UTF8')),'hex')
 $hash$;
 revoke all on function public.works_invoice_amount_digest(bigint,bigint,bigint,text,date)
  from public,anon,authenticated;
