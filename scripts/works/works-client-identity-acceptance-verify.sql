@@ -25,11 +25,13 @@ begin
  select public.works_verify_client_identity(
  current_setting('test.client.enquiry_id')::uuid,
  '00000000-0000-4000-8000-000000000006'::uuid,
+ 'Synthetic reviewed adult status',
  'Unrelated client must be denied') into response;
  if response<>'unverified_contact' then raise exception 'Wrong contact passed: %',response; end if;
  select public.works_verify_client_identity(
  current_setting('test.client.enquiry_id')::uuid,
  '00000000-0000-4000-8000-000000000005'::uuid,
+ 'Synthetic reviewed adult status',
  'Unconfirmed email must not become verified client') into response;
  if response<>'unverified_contact' then raise exception 'Unconfirmed client passed: %',response; end if;
  raise notice 'PASS: unrelated and unconfirmed email accounts cannot be linked';
@@ -45,6 +47,7 @@ begin
  select public.works_verify_client_identity(
  current_setting('test.client.enquiry_id')::uuid,
  '00000000-0000-4000-8000-000000000005'::uuid,
+ 'Synthetic reviewed adult status',
  'Intake operator confirmed contact email against Auth record') into response;
  if response<>'verified_pending_lead' then raise exception 'Verified link failed: %',response; end if;
  raise notice 'PASS: active intake operator may verify matching confirmed Auth identity only';
