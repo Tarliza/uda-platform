@@ -92,6 +92,19 @@ try{
    "anonymous staff grant must be hidden");
  console.log("PASS: authenticated user sees own grant, other account/anonymous cannot");
 
+ const {error:selfPromotionError}=await a.session.from("works_staff_grants")
+  .update({role:"lead"}).eq("user_id",a.id);
+ assert(!!selfPromotionError,"ordinary authenticated user must not modify own staff role");
+ const {error:crossRoleError}=await b.session.from("works_staff_grants")
+  .update({role:"lead"}).eq("user_id",a.id);
+ assert(!!crossRoleError,"other authenticated user must not modify staff role");
+ const {data:unchanged,error:unchangedError}=await admin.from("works_staff_grants")
+  .select("role,active").eq("user_id",a.id).single();
+ assert(!unchangedError&&unchanged?.role==="intake"&&unchanged.active===true,
+  "denied role writes must not change the privileged grant");
+ console.log("PASS: self-promotion and cross-account staff role mutation denied");
+
+
  const {error:revokeError}=await admin.from("works_staff_grants")
  .update({active:false}).eq("user_id",a.id);
  assert(!revokeError,"revoke synthetic grant");
