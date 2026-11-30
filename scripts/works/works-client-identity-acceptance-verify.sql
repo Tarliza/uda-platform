@@ -127,6 +127,26 @@ begin
  'Authorized lead issued the exact reviewer-approved synthetic quote') into response;
  if response<>'issued' then raise exception 'Issue failed: %',response; end if;
 end $issue$;
+savepoint verify_revocation_during_issuance;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+do $revoke_issued$
+declare response text;
+begin
+ select public.works_revoke_client_link(
+  current_setting('test.client.enquiry_id')::uuid,
+  'Synthetic revocation must disable access to an issued quotation') into response;
+ if response<>'revoked' then raise exception 'Issued quote access revoke failed: %',response; end if;
+end $revoke_issued$;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000005',true);
+do $revoked_issued$
+declare n integer;
+begin
+ select count(*) into n from public.works_read_client_quote(
+  current_setting('test.client.proposal_id')::uuid);
+ if n<>0 then raise exception 'Revoked client retained issued quote visibility'; end if;
+ raise notice 'PASS: revocation immediately hides an otherwise issued quotation';
+end $revoked_issued$;
+rollback to savepoint verify_revocation_during_issuance;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000006',true);
 do $wrong_client$
 declare n integer;
