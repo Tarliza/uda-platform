@@ -84,7 +84,7 @@ UPDATE public.uda_project_rubric_assessments SET testing=false
  WHERE id='20000000-0000-4000-8000-000000000001';
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000005',true);
-DO $ BEGIN
+DO $$ BEGIN
  BEGIN
   PERFORM public.check_uda_project_competency(
    '20000000-0000-4000-8000-000000000001','evidence_sufficient',
@@ -92,13 +92,13 @@ DO $ BEGIN
    'UDA-VERIFICATION-REJECT001');
   RAISE EXCEPTION 'Incomplete rubric was incorrectly marked sufficient';
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
-END $;
+END $$;
 RESET ROLE;
 UPDATE public.uda_project_rubric_assessments SET testing=true
  WHERE id='20000000-0000-4000-8000-000000000001';
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000005',true);
-DO $ BEGIN
+DO $$ BEGIN
  IF NOT public.check_uda_project_competency(
   '20000000-0000-4000-8000-000000000001','evidence_sufficient',
   'The separate check confirms the rubric evidence is adequately explained and testable, pending final governance.',
@@ -148,7 +148,7 @@ UPDATE private.role_assignments SET revoked_at=now()
    AND role_key='leadership_admin';
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000005',true);
-DO $ BEGIN
+DO $$ BEGIN
  IF public.current_uda_mentor_operator() THEN
   RAISE EXCEPTION 'Revoked operator still authorized';
  END IF;
@@ -159,6 +159,6 @@ DO $ BEGIN
    'UDA-VERIFICATION-REVOKED');
   RAISE EXCEPTION 'Revoked operator used competency verification RPC';
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
-END $;
+END $$;
 ROLLBACK;
 SELECT 'PASS independent rubric, verification, owner visibility and reviewer revocation' AS result;
