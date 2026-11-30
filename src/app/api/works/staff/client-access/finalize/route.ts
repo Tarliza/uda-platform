@@ -8,6 +8,6 @@ export async function POST(request:NextRequest){
   valid:p=>worksClientUUID(p.proposalId)&&
    typeof p.scopeDigest==="string"&&/^[a-f0-9]{64}$/.test(p.scopeDigest)&&
    worksClientReason(p.reason),
-  args:p=>({p_proposal:p.proposalId,p_digest:p.scopeDigest,p_reason:p.reason.trim()})
+  args:p=>({p_proposal:p.proposalId,p_digest:p.scopeDigest,p_reason:(p.reason as string).trim()})
  });
 }
