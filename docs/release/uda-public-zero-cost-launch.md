@@ -29,3 +29,9 @@ This candidate deliberately starts from `main`, NOT the stacked UDA Works experi
 - User successfully ran 14-schema isolated LOCAL Supabase Auth/RLS smoke tests on the Works experiment. Those results do not constitute public-site launch verification and are not required to expose the public brochure/course pages.
 
 **Decision: public-only launch CANDIDATE; no automatic merge or production deployment. R0 additional spend.**
+
+## Integration checkpoint (30 Nov 2026)
+
+- Public-only W1 PR #35 merged into `main` as `97302330562a01826801b42c150ac66b8a6bdb79` following successful exact-head GitHub CI. The public service catalogue and local downloadable website worksheet are now part of the main source branch.
+- The launch smoke suite deliberately accepts the added W1 statement that no client contact information is collected. It tests the absence of HTML form submission actions instead of forbidding privacy reassurance text.
+- Vercel has subsequently reported a build-rate-limit status with an offered paid upgrade. **Do not upgrade**; production deployment status must be independently confirmed on the final main commit. The GitHub merge alone is not a successful live deployment.
