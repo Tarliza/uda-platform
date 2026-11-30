@@ -25,6 +25,7 @@ const routes=[
  ["src/app/api/works/staff/proposals/issue/route.ts",["WORKS_W3_ISSUANCE_ENABLED","WORKS_W3_DB_READY"]],
  ["src/app/api/works/staff/projects/assignments/review/route.ts",["WORKS_W4_ASSIGNMENTS_ENABLED","WORKS_W4_DB_READY"]],
  ["src/app/api/works/staff/projects/assignments/assign/route.ts",["WORKS_W4_ASSIGNMENTS_ENABLED","WORKS_W4_DB_READY"]],
+ ["src/app/api/works/staff/support/transition/route.ts",["WORKS_W5_SUPPORT_TRIAGE_ENABLED","WORKS_W5_DB_READY"]],
 ];
 test("every unfinished Works route retains independent server-side gate",()=>{
  for(const [path,flags] of routes){
