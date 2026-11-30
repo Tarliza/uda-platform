@@ -6,7 +6,7 @@ export default function IndependentCheckForm({assessmentId}:{assessmentId:string
  const [state,action,pending]=useActionState(submitIndependentCompetencyCheck,initial);
  return <form action={action} style={{display:"grid",gap:".65rem",maxWidth:620,marginBlock:"1rem"}}>
   <h4>Independent project evidence check</h4>
-  <p>Separate staff review of a mentor's saved rubric. The decision is not a certificate or credential.</p>
+  <p>Separate staff review of a mentor’s saved rubric. The decision is not a certificate or credential.</p>
   <input type="hidden" name="assessmentId" value={assessmentId}/>
   <label htmlFor={ "uda-check-decision-"+assessmentId }>Evidence decision</label>
   <select name="decision" id={ "uda-check-decision-"+assessmentId } required style={{minHeight:44,padding:".7rem"}}>
