@@ -36,3 +36,35 @@ export function makePaymentReference(invoiceId:string):string{
  throw new Error("invalid_invoice");
  return "uda_sbx_"+invoiceId.replaceAll("-","");
 }
+
+/** Strict, read-only Paystack TEST transaction re-verification.
+ * This never initializes a checkout, marks an invoice paid, or refunds.
+ */
+export async function fetchVerifiedSandboxPayment(
+ invoiceId:string,
+ expectedAmount:number,
+ testSecret:string,
+ transport:typeof fetch=fetch
+):Promise<VerifiedPayment|null>{
+ if(!testSecret.startsWith("sk_test_")||
+  !Number.isSafeInteger(expectedAmount)||expectedAmount<1||
+  expectedAmount>10000000000)return null;
+ let reference:string;
+ try{reference=makePaymentReference(invoiceId);}catch{return null;}
+ try{
+  const response=await transport(
+   "https://api.paystack.co/transaction/verify/"+encodeURIComponent(reference),{
+    method:"GET",
+    headers:{"Authorization":"Bearer "+testSecret,
+     "Accept":"application/json"},
+    cache:"no-store",
+    signal:AbortSignal.timeout(6000)
+   });
+  if(!response.ok)return null;
+  const body=await response.text();
+  if(body.length>20000)return null;
+  return parseVerifiedPaystackTransaction(JSON.parse(body),{
+   reference,amount:expectedAmount,currency:"ZAR"
+  });
+ }catch{return null;}
+}
