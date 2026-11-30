@@ -1,5 +1,10 @@
 -- Disposable-only synthetic client identity and quote acceptance.
 -- Run after all 27 existing SQL fixtures and works_client_identity_acceptance_review.sql.
+-- Test-only Supabase JWT helper; never install on hosted Auth.
+create or replace function auth.jwt() returns jsonb language sql stable as $
+ select coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}'::jsonb)
+$;
+grant execute on function auth.jwt() to authenticated;
 begin;
 alter table auth.users add column email text;
 alter table auth.users add column email_confirmed_at timestamptz;
@@ -10,6 +15,20 @@ update public.works_staff_grants set active=true
  where user_id='00000000-0000-4000-8000-000000000003' and role='reviewer';
 update public.works_enquiries set stage='feasibility'
  where id=(select enquiry_id from public.works_proposals where version=1 limit 1);
+-- Database release remains explicitly OFF even if the browser sends an API call.
+do $off$
+declare enabled boolean;
+begin
+ select enabled into enabled from public.works_client_release_controls
+  where operation='client_workflow';
+ if enabled is distinct from false then raise exception 'Release control unexpectedly enabled'; end if;
+ if has_table_privilege('authenticated','public.works_client_release_controls','UPDATE')
+ then raise exception 'Client users can toggle database release controls'; end if;
+ raise notice 'PASS: DB-side client release control defaults OFF and denies browser changes';
+end $off$;
+update public.works_client_release_controls set enabled=true
+ where operation='client_workflow';
+select set_config('request.jwt.claims','{"aal":"aal2"}',true);
 select set_config('test.client.proposal_id',(
  select id::text from public.works_proposals where version=1 limit 1),true);
 select set_config('test.client.enquiry_id',(
@@ -19,6 +38,20 @@ select set_config('test.client.digest',(
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+do $mfa$
+declare result text;
+begin
+ perform set_config('request.jwt.claims','{"aal":"aal1"}',true);
+ select public.works_verify_client_identity(
+ current_setting('test.client.enquiry_id')::uuid,
+ '00000000-0000-4000-8000-000000000005'::uuid,
+ 'Synthetic reviewed adult status',
+ 'Single factor staff session must be rejected') into result;
+ if result<>'mfa_required' then
+  raise exception 'AAL1 staff session bypassed MFA: %',result; end if;
+ perform set_config('request.jwt.claims','{"aal":"aal2"}',true);
+ raise notice 'PASS: non-MFA staff session cannot verify client identity';
+end $mfa$;
 do $intake$
 declare response text;
 begin
