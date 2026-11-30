@@ -48,8 +48,44 @@ CREATE POLICY "assigned_verified_mentor_adds_one_independent_rubric" ON public.u
    WHERE a.submission_id=submission_id AND a.mentor_id=(SELECT auth.uid())
     AND a.revoked_at IS NULL AND s.learner_id<>(SELECT auth.uid())
     AND reviewer.account_status='active' AND reviewer.is_minor=false
+   AND EXISTS (
+     SELECT 1 FROM private.role_assignments r
+     WHERE r.user_id=a.reviewer_id AND r.role_key='verified_mentor'
+       AND r.scope_type='global' AND r.scope_id IS NULL AND r.revoked_at IS NULL
+   )
+   AND EXISTS (
+     SELECT 1 FROM public.project_review_assignments assignment
+     WHERE assignment.submission_id=s.id AND assignment.mentor_id=a.reviewer_id
+       AND assignment.revoked_at IS NULL
+   )
+   AND (
+     p_decision<>'evidence_sufficient' OR
+     (a.correctness AND a.explanation AND a.testing AND a.accessibility)
+   )
   )
  );
+-- An independent authorized operator needs sufficient context to inspect the
+-- evidence and rubric. The operator may not be the project owner or reviewer.
+CREATE POLICY "independent_operator_reads_rubric" ON public.uda_project_rubric_assessments
+ FOR SELECT TO authenticated USING (
+  (SELECT public.current_uda_mentor_operator())
+  AND reviewer_id<>(SELECT auth.uid())
+  AND EXISTS(
+   SELECT 1 FROM public.learner_project_submissions s
+   JOIN public.member_profiles p ON p.user_id=s.learner_id
+   WHERE s.id=submission_id AND s.learner_id<>(SELECT auth.uid())
+    AND p.account_status='active' AND p.is_minor=false
+  )
+);
+CREATE POLICY "independent_operator_reads_submission" ON public.learner_project_submissions
+ FOR SELECT TO authenticated USING (
+  (SELECT public.current_uda_mentor_operator())
+  AND learner_id<>(SELECT auth.uid())
+  AND EXISTS(
+   SELECT 1 FROM public.member_profiles p WHERE p.user_id=learner_id
+    AND p.account_status='active' AND p.is_minor=false
+  )
+);
 -- Immutable by design: neither authenticated nor browser roles can UPDATE/DELETE.
 CREATE TABLE public.uda_project_independent_checks(
  assessment_id uuid PRIMARY KEY REFERENCES public.uda_project_rubric_assessments(id),
@@ -74,6 +110,11 @@ CREATE POLICY "owner_can_read_own_independent_check" ON public.uda_project_indep
     AND p.account_status='active' AND p.is_minor=false
   )
  );
+CREATE POLICY "independent_operator_reads_check" ON public.uda_project_independent_checks
+ FOR SELECT TO authenticated USING (
+  (SELECT public.current_uda_mentor_operator())
+  AND verifier_id=(SELECT auth.uid())
+);
 -- A distinct leadership operator must verify current evidence. This operation
 -- is not proof of real approval; the reference must be checked outside the app.
 CREATE FUNCTION public.check_uda_project_competency(
