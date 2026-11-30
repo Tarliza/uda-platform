@@ -40,6 +40,18 @@ export default async function OwnProjectSubmissions({
         .limit(60)
     : null;
 
+  const competencyEnabled=process.env.UDA_COMPETENCY_REVIEW_PILOT==="1";
+  const rubricResult=competencyEnabled&&ids.length
+    ?await supabase.from("uda_project_rubric_assessments")
+      .select("id,submission_id,correctness,explanation,testing,accessibility,observations")
+      .in("submission_id",ids)
+    :null;
+  const rubrics=rubricResult?.error?[]:(rubricResult?.data??[]);
+  const checksResult=competencyEnabled&&rubrics.length
+    ?await supabase.from("uda_project_independent_checks")
+      .select("assessment_id,decision,rationale").in("assessment_id",rubrics.map(r=>r.id))
+    :null;
+  const checks=checksResult?.error?[]:(checksResult?.data??[]);
   return (
     <section aria-labelledby="uda-submissions-heading" style={{ marginTop: "2rem" }}>
       <h2 id="uda-submissions-heading">Your practical projects</h2>
@@ -51,6 +63,16 @@ export default async function OwnProjectSubmissions({
               <h3>{item.project_key.replaceAll("-", " ")}</h3>
               <p>{item.pathway_key.replaceAll("-", " ")} — attempt {item.attempt_number} — {item.status}</p>
               <PrivateProjectFiles submissionId={item.id} owner/>
+              {competencyEnabled && rubrics.filter(r=>r.submission_id===item.id).map(r=>{
+                const check=checks.find(d=>d.assessment_id===r.id);
+                return <div key={r.id}>
+                  <p><strong>Mentor evidence rubric:</strong> recorded for independent review.</p>
+                  <p>{r.observations}</p>
+                  <p>Functionality: {r.correctness?"Met":"Not yet"}; Explanation: {r.explanation?"Met":"Not yet"}; Testing: {r.testing?"Met":"Not yet"}; Accessibility: {r.accessibility?"Met":"Not yet"}</p>
+                  {check?<p><strong>Independent evidence check:</strong> {check.decision==="evidence_sufficient"?"Evidence sufficient for pilot review":"Further work required"}. {check.rationale} No certificate has been issued.</p>
+                    :<p>Independent evidence check pending. No certificate has been issued.</p>}
+                </div>;
+              })}
               {item.attempt_number === 1 &&
                 !submissions.some((other) => other.project_key === item.project_key && other.attempt_number === 2) &&
                 !reviews?.error && (reviews?.data ?? []).some((review) =>
