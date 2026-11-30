@@ -87,3 +87,19 @@ begin
  if not failed then raise exception 'Duplicate proposal version accepted'; end if;
  raise notice 'PASS: version uniqueness denies duplicate proposal revisions';
 end $check$;
+
+do $digest$
+declare mismatch_denied boolean:=false;
+begin
+ begin
+  insert into public.works_proposal_acceptance_evidence(
+    proposal_id,scope_digest,client_evidence_ref,identity_verified_at,client_accepted_at,
+    lead_approved_by,lead_approved_at,capacity_approved_at
+  )
+  select id,repeat('b',64),'Synthetic identity attestation',
+   now(),now(),'00000000-0000-4000-8000-000000000004',now(),now()
+  from public.works_proposals limit 1;
+ exception when foreign_key_violation then mismatch_denied:=true; end;
+ if not mismatch_denied then raise exception 'Mismatched proposal digest accepted'; end if;
+ raise notice 'PASS: acceptance evidence cannot reference a mismatched proposal digest';
+end $digest$;
