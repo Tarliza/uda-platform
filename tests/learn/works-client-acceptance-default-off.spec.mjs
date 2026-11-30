@@ -44,3 +44,12 @@ test("client quotation page stays hidden until identity and terms gates are revi
  expect((await page.goto(url))?.status()).toBe(404);
  await expect(page.getByRole("button",{name:"Submit quotation acknowledgement"})).toHaveCount(0);
 });
+
+test("W4 verified client portal grants remain default-off",async ({request})=>{
+ const response=await request.post("/api/works/staff/projects/client-access/grant",{
+  headers:{"content-type":"application/json",origin:"https://example.invalid"},
+  data:{projectId:example,reason:"Synthetic grant must not activate real client projects"}
+ });
+ expect(response.status()).toBe(503);
+ expect(response.headers()["cache-control"]).toContain("no-store");
+});
