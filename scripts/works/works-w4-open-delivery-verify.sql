@@ -22,13 +22,15 @@ select id,scope_digest,'Synthetic signed evidence for disposable CI only',
  now(),now(),'00000000-0000-4000-8000-000000000004',now(),now()
 from public.works_proposals where version=3;
 
+select set_config('test.w4.proposal_id',
+  (select id::text from public.works_proposals where version=3),true);
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
 do $deny$
 declare r record;
 begin
  select * into r from public.works_open_delivery_project(
-  (select id from public.works_proposals where version=3),
+  current_setting('test.w4.proposal_id')::uuid,
   'SYN-W4-OPEN','Unauthorized participant must not open delivery');
  if r.outcome is distinct from 'unauthorized' then
    raise exception 'W4 contributor opened delivery: %',r.outcome;
