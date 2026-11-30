@@ -8,6 +8,6 @@ export async function POST(request:NextRequest){
   valid:p=>worksClientUUID(p.enquiryId)&&worksClientUUID(p.clientId)&&
    
    worksClientReason(p.reason),
-  args:p=>({p_enquiry:p.enquiryId,p_client:p.clientId,p_reason:p.reason.trim()})
+  args:p=>({p_enquiry:p.enquiryId,p_client:p.clientId,p_reason:(p.reason as string).trim()})
  });
 }
