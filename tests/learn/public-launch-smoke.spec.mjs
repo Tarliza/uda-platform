@@ -2,7 +2,7 @@ import {test,expect} from "@playwright/test";
 
 const pages=[
   ["/","Uniting Talent."],
-  ["/about","About"],
+  ["/about","Building opportunity through technology."],
   ["/learn","Learn by building."],
   ["/connect","Independent communities."],
   ["/works","Digital services"],
