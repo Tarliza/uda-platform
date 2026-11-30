@@ -19,6 +19,9 @@
 - `/works/staff/finance`: independently disabled, read-only project-lead draft invoice review with no issue/pay/refund actions. Requires `WORKS_W5_FINANCE_ENABLED=true`, `WORKS_W5_DB_READY=true`, and W4 project gate; user must hold active staff lead role and active project-level lead membership (verified through RLS).
 - `/works/staff/aftercare`: independently disabled, read-only tickets and handover review, with verified staff identity and RLS membership scope; requires `WORKS_W5_AFTERCARE_ENABLED=true`, `WORKS_W5_DB_READY=true` and W4 project gate. Client submission and completion actions remain off.
 - `tests/learn/works-w5-default-off-gates.spec.mjs`: Playwright tests that ensure the finance/aftercare pages return 404 and the public Works page contains no checkout.
+- `works_create_support_ticket`: authenticated active project member check, per-day per-project cap, idempotency-key conflict detection, trusted authorship, single audit event and cross-project denial. No direct browser table writes.
+- `POST /api/works/projects/support`: independently disabled unless `WORKS_W5_SUPPORT_WRITES_ENABLED=true`, `WORKS_W5_DB_READY=true`, `WORKS_W4_PROJECTS_ENABLED=true`. Requires verified Auth, live project membership, trusted origin, bounded input and database-side revalidation. It is not a public or client-facing support intake.
+- `scripts/works/works-w5-support-create-verify.sql`: disposable replay, wrong-project, revoked-member and audit scenarios. Browser test verifies 503 when disabled.
 - W5 SQL should run in CI after synthetic W4 fixture scripts, never against production.
 
 ## Remaining features and acceptance
