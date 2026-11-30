@@ -94,10 +94,12 @@ try{
 
  const {error:selfPromotionError}=await a.session.from("works_staff_grants")
   .update({role:"lead"}).eq("user_id",a.id);
- assert(!!selfPromotionError,"ordinary authenticated user must not modify own staff role");
+ assert(!selfPromotionError||selfPromotionError.code==="42501"||selfPromotionError.code==="PGRST301",
+  "unexpected self-promotion response: "+selfPromotionError?.message);
  const {error:crossRoleError}=await b.session.from("works_staff_grants")
   .update({role:"lead"}).eq("user_id",a.id);
- assert(!!crossRoleError,"other authenticated user must not modify staff role");
+ assert(!crossRoleError||crossRoleError.code==="42501"||crossRoleError.code==="PGRST301",
+  "unexpected cross-account role write response: "+crossRoleError?.message);
  const {data:unchanged,error:unchangedError}=await admin.from("works_staff_grants")
   .select("role,active").eq("user_id",a.id).single();
  assert(!unchangedError&&unchanged?.role==="intake"&&unchanged.active===true,
