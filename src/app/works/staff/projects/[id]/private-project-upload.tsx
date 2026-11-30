@@ -22,7 +22,7 @@ export default function PrivateProjectUpload({projectId}:{projectId:string}){
     headers:{"Content-Type":file.type,
       "X-Works-Project-Id":projectId,
       "X-Works-File-Kind":kind,
-      "X-Works-File-Title":title.trim()},
+      "X-Works-File-Title":encodeURIComponent(title.trim())},
     body:file,credentials:"same-origin",cache:"no-store"
    });
    if(!response.ok){
