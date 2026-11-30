@@ -1,9 +1,9 @@
 -- Disposable-only synthetic client identity and quote acceptance.
 -- Run after all 27 existing SQL fixtures and works_client_identity_acceptance_review.sql.
 -- Test-only Supabase JWT helper; never install on hosted Auth.
-create or replace function auth.jwt() returns jsonb language sql stable as $
+create or replace function auth.jwt() returns jsonb language sql stable as $jwt_fixture$
  select coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}'::jsonb)
-$;
+$jwt_fixture$;
 grant execute on function auth.jwt() to authenticated;
 begin;
 alter table auth.users add column email text;
