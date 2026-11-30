@@ -171,6 +171,9 @@ grant execute on function public.works_reserve_private_artifact(uuid,uuid,text,t
  to authenticated;
 grant execute on function public.works_record_scanner_verdict(uuid,text,text,text)
  to service_role;
+-- Scanner worker can inspect reservation metadata but cannot alter it directly.
+grant select on public.works_project_artifact_storage to service_role;
+grant select on public.works_project_artifacts to service_role;
 grant execute on function public.works_approve_artifact_rights(uuid,text,boolean)
  to authenticated;
 grant execute on function public.works_list_client_artifacts(uuid)
