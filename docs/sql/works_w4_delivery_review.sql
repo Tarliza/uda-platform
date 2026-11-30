@@ -65,7 +65,7 @@ create policy w4_project_participant_read on public.works_projects
  ));
 create policy w4_milestone_participant_read on public.works_project_milestones
  for select to authenticated using(exists (
-  select 1 from public.works_project_access a where a.project_id=project_id
+  select 1 from public.works_project_access a where a.project_id=public.works_project_milestones.project_id
     and a.user_id=(select auth.uid()) and a.active is true
  ));
 -- NO grants to audit events, no direct inserts/updates/deletes,
