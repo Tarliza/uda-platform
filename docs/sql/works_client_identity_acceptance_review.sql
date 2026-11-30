@@ -3,6 +3,17 @@
 -- email delivery, client project access, or automatic contract activation.
 begin;
 
+-- A database-side release switch protects against direct Data API/RPC calls
+-- bypassing Next.js feature flags. Only privileged migrations may change it.
+create table public.works_client_release_controls (
+ operation text primary key check(operation='client_workflow'),
+ enabled boolean not null default false
+);
+insert into public.works_client_release_controls(operation,enabled)
+ values('client_workflow',false);
+alter table public.works_client_release_controls enable row level security;
+revoke all on public.works_client_release_controls from public,anon,authenticated;
+
 create table public.works_client_identity_links (
  enquiry_id uuid primary key references public.works_enquiries(id),
  client_id uuid not null references auth.users(id),
@@ -60,6 +71,10 @@ begin
    length(pg_catalog.btrim(p_adult_eligibility_ref)) not between 12 and 120 or
    p_reason is null or length(pg_catalog.btrim(p_reason)) not between 12 and 500
  then return 'invalid'; end if;
+ if not exists(select 1 from public.works_client_release_controls
+    where operation='client_workflow' and enabled=true)
+ then return 'disabled'; end if;
+ if coalesce(auth.jwt()->>'aal','')<>'aal2' then return 'mfa_required'; end if;
  if not exists(select 1 from public.works_staff_grants
    where user_id=caller and active=true and role='intake')
  then return 'unauthorized'; end if;
@@ -93,6 +108,10 @@ begin
  if caller is null or p_enquiry is null or p_client is null or
     p_reason is null or length(pg_catalog.btrim(p_reason)) not between 12 and 500
  then return 'invalid'; end if;
+ if not exists(select 1 from public.works_client_release_controls
+    where operation='client_workflow' and enabled=true)
+ then return 'disabled'; end if;
+ if coalesce(auth.jwt()->>'aal','')<>'aal2' then return 'mfa_required'; end if;
  if not exists(select 1 from public.works_staff_grants
     where user_id=caller and active=true and role='lead')
  then return 'unauthorized'; end if;
@@ -130,6 +149,7 @@ begin
  if caller is null or p_enquiry is null or p_reason is null or
    length(pg_catalog.btrim(p_reason)) not between 12 and 500
  then return 'invalid'; end if;
+ if coalesce(auth.jwt()->>'aal','')<>'aal2' then return 'mfa_required'; end if;
  if not exists(select 1 from public.works_staff_grants g
    where g.user_id=caller and g.active=true and g.role in ('intake','lead'))
  then return 'unauthorized'; end if;
@@ -156,6 +176,9 @@ declare caller uuid;
 begin
  caller:=auth.uid();
  if caller is null or p_proposal is null then return; end if;
+ if not exists(select 1 from public.works_client_release_controls
+    where operation='client_workflow' and enabled=true)
+ then return; end if;
  return query
  select p.id,p.version,p.title,p.summary,p.scope_details,p.scope_digest,
   p.currency,p.price_cents,p.third_party_cents,p.terms_version,p.valid_until
@@ -187,6 +210,9 @@ begin
    p_terms is null or p_statement is null or
    length(pg_catalog.btrim(p_statement)) not between 24 and 500
  then return 'invalid'; end if;
+ if not exists(select 1 from public.works_client_release_controls
+    where operation='client_workflow' and enabled=true)
+ then return 'disabled'; end if;
  select count(*) into match_count from public.works_read_client_quote(p_proposal) q
  where q.scope_digest=p_digest and q.terms_version=p_terms;
  if match_count<>1 then return 'quote_not_authorized'; end if;
@@ -210,6 +236,10 @@ begin
  caller:=auth.uid();
  if caller is null or p_proposal is null or p_digest is null or p_reason is null
  or length(pg_catalog.btrim(p_reason)) not between 12 and 500 then return 'invalid'; end if;
+ if not exists(select 1 from public.works_client_release_controls
+    where operation='client_workflow' and enabled=true)
+ then return 'disabled'; end if;
+ if coalesce(auth.jwt()->>'aal','')<>'aal2' then return 'mfa_required'; end if;
  if not exists(select 1 from public.works_staff_grants
     where user_id=caller and active=true and role='reviewer')
  then return 'unauthorized'; end if;
@@ -240,6 +270,10 @@ begin
  caller:=auth.uid();
  if caller is null or p_proposal is null or p_digest is null or p_reason is null
  or length(pg_catalog.btrim(p_reason)) not between 12 and 500 then return 'invalid'; end if;
+ if not exists(select 1 from public.works_client_release_controls
+    where operation='client_workflow' and enabled=true)
+ then return 'disabled'; end if;
+ if coalesce(auth.jwt()->>'aal','')<>'aal2' then return 'mfa_required'; end if;
  if not exists(select 1 from public.works_staff_grants
    where user_id=caller and active=true and role='lead') then return 'unauthorized'; end if;
  select * into p from public.works_proposals
