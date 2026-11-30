@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import TriageEnquiry from "./triage-enquiry";
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
  * No staff directory or queue is discoverable while W2 is disabled.
  * Do not use a client-side role claim or user-editable metadata.
  */
-export default async function WorksStaffQueue() {
+export default async function WorksStaffQueue({searchParams}: {searchParams: Promise<{stage?: string; page?: string}>}) {
   if (process.env.WORKS_STAFF_QUEUE_ENABLED !== "true" ||
       process.env.WORKS_W2_DB_READY !== "true") notFound();
   let supabase;
@@ -25,14 +26,27 @@ export default async function WorksStaffQueue() {
     .select("role").eq("user_id", user.id).eq("active", true)
     .in("role", ["intake", "lead", "reviewer"]).limit(1).maybeSingle();
   if (grantError || !grant) notFound();
-  const { data: enquiries, error } = await supabase.from("works_enquiries")
-    .select("id,service,goal,desired_pages,stage,created_at")
-    .order("created_at", { ascending: false }).limit(25);
+  const params = await searchParams;
+  const stage = params.stage === "enquiry" || params.stage === "discovery" ? params.stage : null;
+  const requestedPage = params.page ?? "0";
+  const page = /^(0|[1-9][0-9]{0,2})$/.test(requestedPage) ? Math.min(Number(requestedPage), 100) : 0;
+  let query = supabase.from("works_enquiries")
+    .select("id,service,goal,desired_pages,stage,created_at");
+  if (stage) query = query.eq("stage", stage);
+  const { data: enquiries, error } = await query
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(page * 25, page * 25 + 24);
   if (error) notFound();
   return <div className="container content">
     <div className="eyebrow">UDA Works · Restricted operations</div>
     <h1>Private enquiry queue</h1>
     <p>Restricted overview for approved, currently authorized team members. No client contact details or attachments appear here. Intake operators may initiate a logged discovery review; other project changes are unavailable.</p>
+    <nav aria-label="Enquiry status filters"><p>
+      <Link href="/works/staff">All</Link>{" · "}
+      <Link href="/works/staff?stage=enquiry">New enquiries</Link>{" · "}
+      <Link href="/works/staff?stage=discovery">Discovery</Link>
+    </p></nav>
     {enquiries?.length ? <ul>
       {enquiries.map(item=><li key={item.id}>
         <strong>{String(item.service)}</strong> · {String(item.stage)}
@@ -42,6 +56,12 @@ export default async function WorksStaffQueue() {
           <TriageEnquiry enquiryId={String(item.id)}/>}
       </li>)}
     </ul> : <p>No enquiries to review.</p>}
+    <nav aria-label="Enquiry pages"><p>
+      {page > 0 && <Link href={`/works/staff?stage=${stage ?? ""}&page=${page - 1}`}>Previous page</Link>}
+      {" Page "}{page + 1}{" "}
+      {(enquiries?.length ?? 0) === 25 && page < 100 &&
+        <Link href={`/works/staff?stage=${stage ?? ""}&page=${page + 1}`}>Next page</Link>}
+    </p></nav>
     <p className="note">This queue does not accept client submissions, assign developers, issue quotations or initiate payments. Starting discovery requires a verified operator and an atomic audit record.</p>
   </div>;
 }
