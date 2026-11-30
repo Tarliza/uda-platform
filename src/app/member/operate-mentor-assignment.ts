@@ -16,26 +16,29 @@ export async function operateMentorAssignment(
    return {status:"error",message:"Mentor operations are not enabled."};
  }
  const keys=[...formData.keys()].filter(key=>!key.startsWith("$ACTION_"));
- if(keys.length!==4 || !["submissionId","mentorId","operation","reason"].every(x=>keys.includes(x))) {
+ if(keys.length!==5 || !["submissionId","mentorId","operation","reason","approvalReference"].every(x=>keys.includes(x))) {
    return {status:"error",message:"Invalid mentor decision request."};
  }
  const submissionId=formData.get("submissionId");
  const mentorId=formData.get("mentorId");
  const operation=formData.get("operation");
  const reason=formData.get("reason");
+ const approvalReference=formData.get("approvalReference");
  if(typeof submissionId!=="string" || !uuid.test(submissionId) ||
     typeof mentorId!=="string" || !uuid.test(mentorId) ||
     (operation!=="assigned" && operation!=="revoked") ||
+    typeof approvalReference!=="string" ||
+    !/^UDA-[A-Z0-9-]{6,74}$/.test(approvalReference) ||
     typeof reason!=="string" || reason.trim().length<20 || reason.trim().length>500 ||
     /[\x00-\x1f\x7f]/.test(reason)) {
-   return {status:"error",message:"Enter two valid IDs, an operation and a reason of 20–500 characters."};
+   return {status:"error",message:"Enter valid IDs, an approval reference (UDA-...), an operation and a reason of 20–500 characters."};
  }
  try {
   const supabase=await createSupabaseServerClient();
   const {data:{user},error:authError}=await supabase.auth.getUser();
   if(!user || authError || user.is_anonymous) return {status:"error",message:"Unauthorized mentor operation."};
   const {data,error}=await supabase.rpc("operate_uda_mentor_assignment",{
-   p_submission_id:submissionId,p_mentor_id:mentorId,p_action:operation,p_reason:reason.trim(),
+   p_submission_id:submissionId,p_mentor_id:mentorId,p_action:operation,p_reason:reason.trim(),p_approval_reference:approvalReference,
   });
   if(error || data!==operation){
    return {status:"error",message:"Mentor decision denied. Verify staff role, vetted mentor and active assignment."};
