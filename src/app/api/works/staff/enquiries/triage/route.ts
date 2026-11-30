@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { readBoundedJSON } from "@/lib/works/request-body";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store, max-age=0" };
@@ -16,11 +17,8 @@ export async function POST(request: NextRequest) {
   if (!request.headers.get("content-type")?.startsWith("application/json") ||
     Number(request.headers.get("content-length")) > 1000) return deny(400);
   let payload: unknown;
-  try {
-    const raw = await request.text();
-    if (raw.length > 1000) return deny(400);
-    payload = JSON.parse(raw);
-  } catch { return deny(400); }
+  try { payload = await readBoundedJSON(request, 1000); }
+  catch { return deny(400); }
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) return deny(400);
   const item = payload as Record<string, unknown>;
   if (Object.keys(item).some(k => !["enquiryId", "reason"].includes(k)) ||
