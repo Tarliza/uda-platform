@@ -1,6 +1,7 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import ProjectRevisionForm from "./project-revision-form";
 import PrivateProjectFiles from "./private-project-files";
+import ProjectRubricForm from "./project-rubric-form";
 
 /**
  * Only explicitly assigned submissions are visible to this account.
@@ -36,6 +37,12 @@ export default async function AssignedProjectReviews({
     return null;
   }
 
+  const competencyEnabled=process.env.UDA_COMPETENCY_REVIEW_PILOT==="1";
+  const rubricResult=competencyEnabled ? await supabase
+    .from("uda_project_rubric_assessments")
+    .select("id,submission_id,correctness,explanation,testing,accessibility,observations")
+    .in("submission_id",submissions.map(item=>item.id)) : null;
+  const rubrics=rubricResult?.error ? [] : (rubricResult?.data ?? []);
   return (
     <section aria-labelledby="uda-assigned-reviews-heading" style={{ marginTop: "2rem" }}>
       <h2 id="uda-assigned-reviews-heading">Projects assigned to you</h2>
@@ -54,6 +61,11 @@ export default async function AssignedProjectReviews({
             <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{submission.evidence_text}</pre>
             <PrivateProjectFiles submissionId={submission.id} />
             <ProjectRevisionForm submissionId={submission.id} />
+            {competencyEnabled && !rubricResult?.error && (
+              rubrics.find(r=>r.submission_id===submission.id)
+              ? <p>Evidence rubric recorded for independent verification.</p>
+              : <ProjectRubricForm submissionId={submission.id}/>
+            )}
           </li>
         ))}
       </ul>
