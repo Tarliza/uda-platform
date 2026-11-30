@@ -9,7 +9,7 @@ export default function PrivateProjectUpload({projectId}:{projectId:string}){
  const [pending,setPending]=useState(false);
  const [notice,setNotice]=useState("");
  async function submit(event:FormEvent<HTMLFormElement>){
-  event.preventDefault();setNotice("");
+  event.preventDefault();const form=event.currentTarget;setNotice("");
   if(!file||file.size===0||file.size>MAX_FILE||!accepted.has(file.type)||
     title.trim().length<5||title.trim().length>160){
    setNotice("Choose a PDF, PNG, JPEG or text file of at most 5 MB and a valid title.");
@@ -29,7 +29,7 @@ export default function PrivateProjectUpload({projectId}:{projectId:string}){
     setNotice("The upload was not confirmed. It is not available to download.");
    }else{
     setNotice("File received into quarantine. It remains hidden until an independent malware scan and lead approval are complete.");
-    setFile(null);setTitle("");event.currentTarget.reset();
+    setFile(null);setTitle("");form.reset();
    }
   }catch{
    setNotice("Upload service unavailable. No file availability was confirmed.");
