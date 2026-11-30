@@ -176,4 +176,38 @@ revoke all on function public.works_accept_enquiry(uuid,text,text,text,text,text
 grant execute on function public.works_accept_enquiry(uuid,text,text,text,text,text,text,text,text,text,text)
   to service_role;
 
+
+-- W2 staff triage: only the intake role can advance an unreviewed enquiry.
+-- Changes and audit event are in one transaction, and no direct UPDATE grant
+-- is issued to authenticated users.
+create function public.works_review_enquiry(p_id uuid, p_reason text)
+returns boolean language plpgsql security definer set search_path = ''
+as $function$
+declare
+  caller uuid;
+  changed uuid;
+begin
+  caller := auth.uid();
+  if caller is null or p_id is null or p_reason is null
+     or char_length(pg_catalog.btrim(p_reason)) not between 12 and 500
+  then return false; end if;
+
+  if not exists (
+    select 1 from public.works_staff_grants
+    where user_id = caller and active is true and role = 'intake'
+  ) then return false; end if;
+
+  update public.works_enquiries set stage = 'discovery'
+    where id = p_id and stage = 'enquiry'
+    returning id into changed;
+  if changed is null then return false; end if;
+
+  insert into public.works_enquiry_events(enquiry_id,actor_id,action,reason)
+    values(changed,caller,'enquiry_triaged',pg_catalog.btrim(p_reason));
+  return true;
+end
+$function$;
+revoke all on function public.works_review_enquiry(uuid,text) from public,anon,authenticated;
+grant execute on function public.works_review_enquiry(uuid,text) to authenticated;
+
 commit;
