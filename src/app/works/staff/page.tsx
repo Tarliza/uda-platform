@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 export default async function WorksStaffQueue({searchParams}: {searchParams: Promise<{stage?: string; page?: string}>}) {
   if (process.env.WORKS_STAFF_QUEUE_ENABLED !== "true" ||
       process.env.WORKS_W2_DB_READY !== "true") notFound();
-  let supabase;
+  let supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>;
   try { supabase = await createSupabaseServerClient(); }
   catch { notFound(); }
   const { data: { user }, error: userError } = await supabase.auth.getUser();
