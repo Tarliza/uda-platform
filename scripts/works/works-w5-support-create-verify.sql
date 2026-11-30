@@ -53,13 +53,15 @@ end $audit$;
 rollback;
 
 begin;
+select set_config('test.w5.revoked_project',(
+ select id::text from public.works_projects where code='SYN-W4-ONE'),true);
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',true);
 do $revoked$
 declare result record;
 begin
  select * into result from public.works_create_support_ticket(
-  (select id from public.works_projects where code='SYN-W4-ONE'),
+  current_setting('test.w5.revoked_project')::uuid,
   'cccccccc-cccc-4ccc-8ccc-cccccccccccc'::uuid,
   'question','normal','Synthetic revoked support request',
   'Revoked or inactive project membership cannot create tickets.');
