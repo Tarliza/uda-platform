@@ -30,3 +30,14 @@
 - [ ] Confirm accounts stay gated, sign-off on deployment and smoke-test private permissions.
 
 **No new production exposure, migrations or service-role secrets.** Rollouts of the W1 draft and W2 review branch must be reconciled before release.
+
+## W2 full-stack implementation checkpoint (latest draft)
+
+- **Public intake page:** `/works/request`, hidden via `notFound()` until approved privacy notice, anti-bot site key and both intake/database flags are configured. The client form requires consent and uses a stable idempotency token across unchanged retries.
+- **Atomic submission:** `POST /api/works/enquiries`, strict origin and bounded streamed JSON, server-only Turnstile verification, per-contact HMAC rate fingerprint, service-role RPC and DB-side atomic insert of enquiry/contact/audit/idempotency/outbox. All paths fail closed without runtime approval.
+- **Staff operations:** verified-Auth/RLS-backed queue with stage filters and pages; an active intake operator can inspect a separate restricted contact page and initiate a strictly limited audited triage. Lead/reviewer roles do not receive contact records.
+- **Notifications:** internal default-off `POST /api/works/internal/notifications` worker uses a separate bearer secret, database lease, provider idempotency key and minimal staff-only email without PII. There is **no schedule, approved recipient or sender, or real notification delivery** yet.
+- **Evidence:** read-only tests and disposable SQL scripts now cover all default-closed endpoints, role-specific contact row visibility, atomic intake, replay, rate limits, audit triage and exclusive notification claims. These scripts have **not yet been confirmed passing** on the latest branch commit.
+
+No actual privacy notice, company/service onboarding policy, hosted migration, staff grants or real clients have been enabled. The current goal is a reviewable W2 implementation, not an unauthorized business launch.
+
