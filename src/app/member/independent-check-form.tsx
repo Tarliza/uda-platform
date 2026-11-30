@@ -2,7 +2,7 @@
 import {useActionState} from "react";
 import {submitIndependentCompetencyCheck,type CompetencyCheckState} from "./submit-independent-check";
 const initial:CompetencyCheckState={status:"idle",message:""};
-export default function IndependentCheckForm({assessmentId}:{assessmentId:string}){
+export default function IndependentCheckForm({assessmentId,allCriteriaMet}:{assessmentId:string;allCriteriaMet:boolean}){
  const [state,action,pending]=useActionState(submitIndependentCompetencyCheck,initial);
  return <form action={action} style={{display:"grid",gap:".65rem",maxWidth:620,marginBlock:"1rem"}}>
   <h4>Independent project evidence check</h4>
@@ -11,8 +11,9 @@ export default function IndependentCheckForm({assessmentId}:{assessmentId:string
   <label htmlFor={ "uda-check-decision-"+assessmentId }>Evidence decision</label>
   <select name="decision" id={ "uda-check-decision-"+assessmentId } required style={{minHeight:44,padding:".7rem"}}>
    <option value="further_work_required">Further work required</option>
-   <option value="evidence_sufficient">Evidence sufficient for pilot review</option>
+   <option value="evidence_sufficient" disabled={!allCriteriaMet}>Evidence sufficient for pilot review</option>
   </select>
+  {!allCriteriaMet && <p role="note">One or more practical rubric criteria are unmet. Only a further-work decision is available.</p>}
   <label htmlFor={ "uda-check-approval-"+assessmentId }>Existing independent approval reference</label>
   <input name="approvalReference" id={ "uda-check-approval-"+assessmentId } pattern="UDA-[A-Z0-9-]{6,74}"
     maxLength={78} required placeholder="UDA-VERIFICATION-000001"
