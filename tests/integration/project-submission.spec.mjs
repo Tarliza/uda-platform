@@ -107,7 +107,7 @@ test("active adult submits first text project, persists, isolated and denied for
   await expect(page.getByRole("heading",{name:"Trusted mentor review operations"})).toBeVisible();
   await page.getByLabel("Exact project submission ID").fill(submissionId);
   await page.getByLabel("Verified mentor account ID").fill(mentor.id);
-  await page.getByLabel("Decision").selectOption("assigned");
+  await page.getByLabel("Decision", {exact:true}).selectOption("assigned");
   await page.getByLabel("Independently authorized decision reference").fill("UDA-APPROVAL-000001");
   await page.getByLabel("Vetting, conflict check and decision reason").fill(
     "Disposable staff fixture confirms mentor vetting and no conflict of interest."
