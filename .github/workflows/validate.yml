@@ -118,3 +118,7 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f docs/sql/works_integration_support_triage_review.sql
           psql -v ON_ERROR_STOP=1 -f scripts/works/works-integration-support-triage-verify.sql
+      - name: Verify genuine Auth-linked client quotation and revocation flow (disposable)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f docs/sql/works_client_identity_acceptance_review.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/works/works-client-identity-acceptance-verify.sql
