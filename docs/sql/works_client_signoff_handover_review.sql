@@ -48,7 +48,7 @@ create function public.works_start_verified_delivery(
  p_project uuid,p_reason text
 ) returns text language plpgsql security definer set search_path=''
 as $start$
-declare caller uuid; project record;
+declare caller uuid; delivery_state record;
 begin
  caller:=auth.uid();
  if caller is null or p_project is null or p_reason is null or
@@ -62,16 +62,16 @@ begin
   where g.user_id=caller and g.active and g.role='lead'
    and a.project_id=p_project and a.active and a.project_role='lead')
  then return 'unauthorized'; end if;
- select p.stage,q.status,q.scope_digest into project
+ select p.stage,q.status,q.scope_digest into delivery_state
  from public.works_projects p
  join public.works_proposals q on q.id=p.proposal_id
  where p.id=p_project for update of p;
- if not found or project.stage<>'planning' or project.status<>'accepted'
+ if not found or delivery_state.stage<>'planning' or delivery_state.status<>'accepted'
  then return 'not_ready'; end if;
  -- The caller is a lead, so the client-only visibility helper must not
  -- be used here. Verify the CURRENT underlying identity and staff approvals.
- if not exists(select 1 from public.works_projects project
-  join public.works_proposals q on q.id=project.proposal_id
+ if not exists(select 1 from public.works_projects verified_project
+  join public.works_proposals q on q.id=verified_project.proposal_id
   join public.works_proposal_acceptance_evidence evidence
    on evidence.proposal_id=q.id and evidence.scope_digest=q.scope_digest
   join public.works_client_identity_links link on link.enquiry_id=q.enquiry_id
@@ -80,9 +80,9 @@ begin
   join public.works_staff_grants intake on intake.user_id=link.intake_verified_by
   join public.works_staff_grants approving_lead on
    approving_lead.user_id=link.lead_authorized_by
-  join public.works_project_access a on a.project_id=project.id
+  join public.works_project_access a on a.project_id=verified_project.id
    and a.user_id=link.client_id and a.project_role='client' and a.active
-  where project.id=p_project and link.active and link.revoked_at is null
+  where verified_project.id=p_project and link.active and link.revoked_at is null
    and client.email_confirmed_at is not null
    and pg_catalog.lower(pg_catalog.btrim(client.email))=
        pg_catalog.lower(pg_catalog.btrim(contact.contact_email))
@@ -251,7 +251,7 @@ create function public.works_review_verified_handover(
  p_project uuid,p_reason text
 ) returns text language plpgsql security definer set search_path=''
 as $handover_review$
-declare caller uuid; prepared_by uuid;
+declare caller uuid; preparer_id uuid;
 begin
  caller:=auth.uid();
  if caller is null or p_project is null or p_reason is null or
@@ -264,10 +264,10 @@ begin
  where g.user_id=caller and g.active and g.role='reviewer'
   and a.project_id=p_project and a.active and a.project_role='reviewer')
  then return 'unauthorized'; end if;
- select prepared_by into prepared_by from public.works_handover_records
-  where project_id=p_project and status='qa_ready' for update;
+ select h.prepared_by into preparer_id from public.works_handover_records h
+  where h.project_id=p_project and h.status='qa_ready' for update;
  if not found then return 'not_ready'; end if;
- if prepared_by=caller then return 'self_review_denied'; end if;
+ if preparer_id=caller then return 'self_review_denied'; end if;
  insert into public.works_handover_independent_reviews(project_id,reviewer_id,reason)
  values(p_project,caller,pg_catalog.btrim(p_reason)) on conflict do nothing;
  if not found then return 'already_reviewed'; end if;
