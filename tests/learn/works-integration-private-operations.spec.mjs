@@ -4,6 +4,7 @@ const operations=[
  "/api/works/staff/proposals/issue",
  "/api/works/staff/projects/assignments/review",
  "/api/works/staff/projects/assignments/assign",
+ "/api/works/staff/support/transition",
 ];
 test("integration launch gates keep quote issuance and assignment completely disabled",async ({request})=>{
  for(const path of operations){
