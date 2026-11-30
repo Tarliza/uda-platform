@@ -98,8 +98,9 @@ try{
 
  const {data:clientA,error:clientError}=await a.session.from("works_client_identity_links")
  .select("client_id").limit(1);
- assert(!clientError,"identity links must be inaccessible without verified client grant");
- assert(Array.isArray(clientA)&&clientA.length===0,
+ // No SELECT grant is the stronger approved outcome; an empty RLS result
+ // is also acceptable if that deployment exposes an invoker-only view.
+ assert(!!clientError||(Array.isArray(clientA)&&clientA.length===0),
   "unprovisioned account must not see client identity links");
  console.log("PASS: unprovisioned real Auth session sees no private client identities");
 
