@@ -97,6 +97,8 @@ create table public.works_notification_outbox (
   event text not null check (event = 'enquiry_received'),
   delivered_at timestamptz,
   attempts integer not null default 0 check (attempts >= 0),
+  locked_until timestamptz,
+  claim_token uuid,
   created_at timestamptz not null default now(),
   unique (enquiry_id, event)
 );
@@ -221,5 +223,59 @@ end
 $function$;
 revoke all on function public.works_review_enquiry(uuid,text) from public,anon,authenticated;
 grant execute on function public.works_review_enquiry(uuid,text) to authenticated;
+
+
+-- Internal, service-role-only worker functions. A two-minute lease prevents
+-- simultaneous send attempts. Retry at most three times and no later than
+-- 24 hours from creation; expired/failed messages need human reconciliation.
+create function public.works_claim_notification()
+returns table(outbox_id bigint, enquiry_id uuid, claim_token uuid)
+language plpgsql security definer set search_path = ''
+as $worker$
+begin
+  return query
+    with selected as (
+      select n.id from public.works_notification_outbox n
+       where n.delivered_at is null
+         and n.attempts < 3
+         and n.created_at > pg_catalog.now() - interval '24 hours'
+         and (n.locked_until is null or n.locked_until < pg_catalog.now())
+       order by n.created_at, n.id
+       for update skip locked
+       limit 1
+    )
+    update public.works_notification_outbox n
+       set attempts = n.attempts + 1,
+           locked_until = pg_catalog.now() + interval '2 minutes',
+           claim_token = pg_catalog.gen_random_uuid()
+      from selected
+     where n.id = selected.id
+    returning n.id, n.enquiry_id, n.claim_token;
+end
+$worker$;
+create function public.works_finish_notification(
+  p_id bigint, p_token uuid, p_delivered boolean
+) returns boolean
+language plpgsql security definer set search_path = ''
+as $worker$
+declare updated_id bigint;
+begin
+  if p_id is null or p_token is null or p_delivered is null then return false; end if;
+  update public.works_notification_outbox n
+     set delivered_at = case when p_delivered then pg_catalog.now() else null end,
+         locked_until = null,
+         claim_token = null
+   where n.id = p_id
+     and n.claim_token = p_token
+     and n.delivered_at is null
+   returning n.id into updated_id;
+  return updated_id is not null;
+end
+$worker$;
+revoke all on function public.works_claim_notification() from public,anon,authenticated;
+revoke all on function public.works_finish_notification(bigint,uuid,boolean)
+ from public,anon,authenticated;
+grant execute on function public.works_claim_notification() to service_role;
+grant execute on function public.works_finish_notification(bigint,uuid,boolean) to service_role;
 
 commit;
