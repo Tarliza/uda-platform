@@ -40,7 +40,7 @@ async function logout(page) {
   await expect(page).toHaveURL(/\/sign-in\/?$/);
 }
 test("active adult submits first text project, persists, isolated and denied for pending/minor",async({browser})=>{
-  test.setTimeout(120000);
+  test.setTimeout(180000);
   const alice=await makeUser("project_alex","active");
   const bob=await makeUser("project_bella","active");
   const mentor=await makeUser("project_mentor","active");
@@ -126,8 +126,31 @@ test("active adult submits first text project, persists, isolated and denied for
   );
   await page.getByRole("button",{name:"Request revisions"}).click();
   await expect(page.getByRole("status").filter({hasText:"Revision guidance saved"})).toBeVisible();
+  // A mentor may record the practical rubric, but cannot decide competence.
+  await page.locator('input[name="correctness"][value="yes"]').check();
+  await page.locator('input[name="explanation"][value="no"]').check();
+  await page.locator('input[name="testing"][value="no"]').check();
+  await page.locator('input[name="accessibility"][value="yes"]').check();
+  await page.getByLabel("Evidence observations").fill(
+    "The first attempt has a working button, but the learner needs to explain its logic and provide repeatable keyboard test evidence."
+  );
+  await page.getByRole("button",{name:"Save rubric for independent verification"}).click();
+  await expect(page.getByText("Evidence rubric recorded for independent verification.")).toBeVisible({timeout:15000});
+  await logout(page);
+  // Distinct authorized staff member checks actual evidence and rubric.
+  await login(page,operator);
+  await expect(page.getByRole("heading",{name:"Independent project verification queue"})).toBeVisible();
+  await expect(page.getByText("The first attempt has a working button",{exact:false})).toBeVisible();
+  await page.getByLabel("Evidence decision").selectOption("further_work_required");
+  await page.getByLabel("Existing independent approval reference").fill("UDA-VERIFICATION-000001");
+  await page.getByLabel("Rationale tied to observed evidence").fill(
+    "Further work is required because the first attempt lacks a full explanation and repeatable keyboard testing evidence."
+  );
+  await page.getByRole("button",{name:"Record independent evidence check"}).click();
+  await expect(page.getByText("All accessible rubrics have an independent check.")).toBeVisible({timeout:15000});
   await logout(page);
   await login(page,alice);
+  await expect(page.getByText("Further work required",{exact:false})).toBeVisible();
   await expect(page.getByText("Please explain the button interaction",{exact:false})).toBeVisible();
   await page.getByLabel("Revised project evidence").fill(
     "I improved the HTML button interaction with keyboard focus and a visible confirmation message. I tested Enter and mouse clicks at 320px width."
