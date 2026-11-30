@@ -53,6 +53,10 @@ foreach($file in $schemas){
  & docker exec $container psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -f $target | Out-Null
  if($LASTEXITCODE -ne 0){throw "Local staging schema failed: $file"}
 }
+# Force local REST schema cache to see newly created security-tested tables.
+& docker exec $container psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -c "NOTIFY pgrst, 'reload schema';" | Out-Null
+if($LASTEXITCODE -ne 0){throw 'Could not reload local PostgREST schema'}
+Start-Sleep -Seconds 2
 Push-Location $folder
 try{
  $envLines=@(& npx --yes supabase status -o env)
