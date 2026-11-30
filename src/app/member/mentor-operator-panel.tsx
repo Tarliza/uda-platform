@@ -1,6 +1,7 @@
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import MentorOperatorForm from "./mentor-operator-form";
 import IndependentReviewQueue from "./independent-review-queue";
+import IndependentAppealQueue from "./independent-appeal-queue";
 
 /** Deny by default; neither role grants nor submissions are exposed here. */
 export default async function MentorOperatorPanel() {
@@ -15,6 +16,7 @@ export default async function MentorOperatorPanel() {
   <section aria-label="Restricted UDA mentor operations" style={{marginTop:"2rem"}}>
    <MentorOperatorForm/>
    {process.env.UDA_COMPETENCY_REVIEW_PILOT==="1" ? <IndependentReviewQueue/> : null}
+   {process.env.UDA_ASSESSMENT_APPEALS_PILOT==="1" ? <IndependentAppealQueue/> : null}
   </section>
  );
 }
