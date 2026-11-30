@@ -59,6 +59,7 @@ create table public.works_handover_records (
 );
 create table public.works_support_tickets (
  id uuid primary key default gen_random_uuid(),
+ request_key uuid not null unique default gen_random_uuid(),
  project_id uuid not null references public.works_projects(id),
  category text not null check(category in ('bug','maintenance','incident','question')),
  priority text not null check(priority in ('normal','urgent')),
@@ -124,4 +125,76 @@ create policy w5_support_active_participant_read
 -- No direct SELECT on provider event ledger or audit; no INSERT/UPDATE/DELETE.
 -- A verified server-to-provider integration and fiscal/legal approval are
 -- separate future gates. These tables are NOT an operational billing system.
+
+-- Authenticated project participant may create an aftercare draft issue ONLY
+-- through a trusted, independently gated server endpoint. A role/membership
+-- check, per-member cap, idempotency and audit append occur in one transaction.
+create function public.works_create_support_ticket(
+ p_project uuid,p_request_key uuid,p_category text,p_priority text,
+ p_summary text,p_description text
+) returns table(ticket_id uuid,outcome text)
+language plpgsql security definer set search_path=''
+as $support$
+declare
+ caller uuid;
+ existing_id uuid;
+ existing_owner uuid;
+ created_id uuid;
+ daily_count integer;
+begin
+ caller:=auth.uid();
+ if caller is null or p_project is null or p_request_key is null then
+  return query select null::uuid,'invalid'::text; return;
+ end if;
+ if not exists(
+  select 1 from public.works_project_access a
+  where a.project_id=p_project and a.user_id=caller and a.active is true
+   and a.project_role in ('lead','contributor','reviewer')
+ ) then
+  return query select null::uuid,'unauthorized'::text; return;
+ end if;
+ if p_category is null or p_category not in ('bug','maintenance','incident','question')
+ or p_priority is null or p_priority not in ('normal','urgent')
+ or p_summary is null or length(pg_catalog.btrim(p_summary)) not between 8 and 160
+ or p_description is null or length(pg_catalog.btrim(p_description)) not between 20 and 2000
+ then
+  return query select null::uuid,'invalid'::text; return;
+ end if;
+ perform pg_catalog.pg_advisory_xact_lock(
+   pg_catalog.hashtextextended(p_project::text||caller::text,53));
+ select t.id,t.created_by into existing_id,existing_owner
+  from public.works_support_tickets t where t.request_key=p_request_key;
+ if found then
+  if existing_owner=caller and exists(
+   select 1 from public.works_support_tickets t
+   where t.id=existing_id and t.project_id=p_project
+    and t.category=p_category and t.priority=p_priority
+    and t.summary=pg_catalog.btrim(p_summary)
+    and t.description=pg_catalog.btrim(p_description))
+  then return query select existing_id,'existing'::text;
+  else return query select null::uuid,'idempotency_conflict'::text; end if;
+  return;
+ end if;
+ select count(*) into daily_count from public.works_support_tickets t
+  where t.project_id=p_project and t.created_by=caller
+   and t.created_at>=pg_catalog.now()-interval '1 day';
+ if daily_count>=10 then
+  return query select null::uuid,'daily_limit'::text; return;
+ end if;
+ insert into public.works_support_tickets(
+  request_key,project_id,category,priority,summary,description,created_by)
+ values(p_request_key,p_project,p_category,p_priority,
+  pg_catalog.btrim(p_summary),pg_catalog.btrim(p_description),caller)
+ returning id into created_id;
+ insert into public.works_w5_events(project_id,actor_id,event_type,reason)
+ values(p_project,caller,'support_opened',
+ 'Authorized project participant created a restricted aftercare request');
+ return query select created_id,'created'::text;
+end
+$support$;
+revoke all on function public.works_create_support_ticket(
+ uuid,uuid,text,text,text,text) from public,anon,authenticated;
+grant execute on function public.works_create_support_ticket(
+ uuid,uuid,text,text,text,text) to authenticated;
+
 commit;
