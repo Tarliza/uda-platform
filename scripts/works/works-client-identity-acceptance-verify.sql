@@ -26,7 +26,9 @@ begin
  then raise exception 'Client users can toggle database release controls'; end if;
  raise notice 'PASS: DB-side client release control defaults OFF and denies browser changes';
 end $off$;
-update public.works_client_release_controls set enabled=true
+update public.works_client_release_controls set enabled=true,
+ approved_terms_version='draft-terms-v1',
+ approved_terms_url='https://example.invalid/synthetic-terms'
  where operation='client_workflow';
 select set_config('request.jwt.claims','{"aal":"aal2"}',true);
 select set_config('test.client.proposal_id',(
