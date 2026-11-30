@@ -113,7 +113,6 @@ CREATE POLICY "owner_can_read_own_independent_check" ON public.uda_project_indep
 CREATE POLICY "independent_operator_reads_check" ON public.uda_project_independent_checks
  FOR SELECT TO authenticated USING (
   (SELECT public.current_uda_mentor_operator())
-  AND verifier_id=(SELECT auth.uid())
 );
 -- A distinct leadership operator must verify current evidence. This operation
 -- is not proof of real approval; the reference must be checked outside the app.
