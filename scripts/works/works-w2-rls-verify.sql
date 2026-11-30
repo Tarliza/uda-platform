@@ -12,7 +12,7 @@ begin
     or has_table_privilege('anon','public.works_enquiries','INSERT')
     or has_table_privilege('authenticated','public.works_enquiries','INSERT')
     or has_table_privilege('authenticated','public.works_enquiries','UPDATE')
-    or has_table_privilege('authenticated','public.works_enquiry_contacts','SELECT')
+    or has_table_privilege('anon','public.works_enquiry_contacts','SELECT')
     or has_table_privilege('authenticated','public.works_staff_grants','UPDATE')
  then raise exception 'W2 dangerous API grant'; end if;
  raise notice 'PASS: RLS on four tables and no anonymous/write/contact grants';
@@ -21,9 +21,13 @@ end $audit$;
 insert into public.works_staff_grants(user_id,role,active)
   values ('00000000-0000-4000-8000-000000000001','intake',true),
          ('00000000-0000-4000-8000-000000000003','reviewer',false);
-insert into public.works_enquiries(service,goal,desired_pages,consent_version)
-  values ('business_site','A fictional client requires a brochure website for training.',
-          'Home, About, Services','test-only');
+with added as (
+  insert into public.works_enquiries(service,goal,desired_pages,consent_version)
+    values ('business_site','A fictional client requires a brochure website for training.',
+            'Home, About, Services','test-only') returning id
+)
+insert into public.works_enquiry_contacts(enquiry_id,contact_name,contact_email)
+ select id,'Synthetic Client','nobody@example.invalid' from added;
 
 begin;
 set local role authenticated;
@@ -35,6 +39,8 @@ begin
  if n <> 0 then raise exception 'Unrelated authenticated user read client requests'; end if;
  select count(*) into n from public.works_staff_grants;
  if n <> 0 then raise exception 'Unrelated user read staff grants'; end if;
+ select count(*) into n from public.works_enquiry_contacts;
+ if n <> 0 then raise exception 'Unrelated user read contact records'; end if;
  raise notice 'PASS: unrelated authenticated user sees no enquiries or grants';
 end $deny$;
 rollback;
@@ -47,6 +53,8 @@ declare n int;
 begin
  select count(*) into n from public.works_enquiries;
  if n <> 0 then raise exception 'Revoked staff read enquiries'; end if;
+ select count(*) into n from public.works_enquiry_contacts;
+ if n <> 0 then raise exception 'Revoked staff read contact records'; end if;
  raise notice 'PASS: inactive staff grant has no queue access';
 end $deny$;
 rollback;
@@ -61,7 +69,9 @@ begin
  if n <> 1 then raise exception 'Active staff could not read queue'; end if;
  select count(*) into n from public.works_staff_grants;
  if n <> 1 then raise exception 'Active staff sees other grants or none'; end if;
- raise notice 'PASS: current staff identity may read only scoped queue and own grant';
+ select count(*) into n from public.works_enquiry_contacts;
+ if n <> 1 then raise exception 'Active intake staff cannot read contact records'; end if;
+ raise notice 'PASS: current staff identity may read scoped queue, contacts and own grant';
 end $allow$;
 rollback;
 
