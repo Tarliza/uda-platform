@@ -109,3 +109,4 @@ export default function WebsiteEnquiryKit(){
   </div>
   <p className="note">The downloaded notes help with a manual discussion. No request is submitted and no service, price, booking or delivery date is promised. Review privacy, commercial terms and project supervision before accepting work.</p>
  </section>;
+}
