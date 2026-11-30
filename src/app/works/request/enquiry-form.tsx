@@ -21,6 +21,7 @@ type Props = {
 export default function EnquiryForm({ privacyNoticeVersion, privacyNoticeUrl, challengeSiteKey }: Props) {
   const widgetContainer = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
+  const submissionId = useRef<string | null>(null);
   const [scriptReady, setScriptReady] = useState(false);
   const [challenge, setChallenge] = useState("");
   const [service, setService] = useState("business_site");
@@ -54,13 +55,14 @@ export default function EnquiryForm({ privacyNoticeVersion, privacyNoticeUrl, ch
     }
     setBusy(true);
     setStatus("");
+    if (!submissionId.current) submissionId.current = crypto.randomUUID();
     try {
       const response = await fetch("/api/works/enquiries", {
         method: "POST",
         credentials: "same-origin",
         headers: {
           "content-type": "application/json",
-          "idempotency-key": crypto.randomUUID(),
+          "idempotency-key": submissionId.current,
           "x-works-challenge-token": challenge,
         },
         body: JSON.stringify({
@@ -84,6 +86,7 @@ export default function EnquiryForm({ privacyNoticeVersion, privacyNoticeUrl, ch
       setStatus(`Your enquiry was received. Reference: ${reference}. This does not confirm a quotation or booking.`);
       setGoal(""); setDesiredPages(""); setPreferredTimeframe("");
       setContactName(""); setContactEmail(""); setPrivacyConsent(false);
+      submissionId.current = null;
     } catch {
       setStatus("The enquiry service could not be reached. No submission was confirmed.");
     } finally {
@@ -93,12 +96,14 @@ export default function EnquiryForm({ privacyNoticeVersion, privacyNoticeUrl, ch
     }
   }
 
+  const changed = () => { submissionId.current = null; };
+
   return <section aria-label="UDA Works project enquiry form">
     <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
       strategy="afterInteractive" onLoad={() => setScriptReady(true)}/>
     <form onSubmit={submit} style={{display:"grid",gap:".9rem",maxWidth:"36rem"}}>
       <label htmlFor="works-kind">Kind of service</label>
-      <select id="works-kind" value={service} onChange={e=>setService(e.target.value)} required>
+      <select id="works-kind" value={service} onChange={e=>{changed();setService(e.target.value);}} required>
         <option value="business_site">Business information website</option>
         <option value="portfolio">Portfolio or organisation website</option>
         <option value="website_improvement">Improve an existing website</option>
@@ -106,15 +111,15 @@ export default function EnquiryForm({ privacyNoticeVersion, privacyNoticeUrl, ch
       </select>
       <label htmlFor="works-request-goal">Project goal (20–1200 characters)</label>
       <textarea id="works-request-goal" required minLength={20} maxLength={1200}
-        rows={4} value={goal} onChange={e=>setGoal(e.target.value)}/>
+        rows={4} value={goal} onChange={e=>{changed();setGoal(e.target.value);}}/>
       <label htmlFor="works-request-pages">Pages or sections needed (3–700 characters)</label>
       <textarea id="works-request-pages" required minLength={3} maxLength={700}
-        rows={3} value={desiredPages} onChange={e=>setDesiredPages(e.target.value)}/>
+        rows={3} value={desiredPages} onChange={e=>{changed();setDesiredPages(e.target.value);}}/>
       <label htmlFor="works-request-timeframe">Preferred timeframe (optional)</label>
       <input id="works-request-timeframe" maxLength={120} value={preferredTimeframe}
-        onChange={e=>setPreferredTimeframe(e.target.value)}/>
+        onChange={e=>{changed();setPreferredTimeframe(e.target.value);}}/>
       <label htmlFor="works-request-budget">Budget range (optional)</label>
-      <select id="works-request-budget" value={budgetBand} onChange={e=>setBudgetBand(e.target.value)}>
+      <select id="works-request-budget" value={budgetBand} onChange={e=>{changed();setBudgetBand(e.target.value);}}>
         <option value="undecided">Not decided</option>
         <option value="under_5000">Below R5,000</option>
         <option value="5000_15000">R5,000–R15,000</option>
@@ -122,13 +127,13 @@ export default function EnquiryForm({ privacyNoticeVersion, privacyNoticeUrl, ch
       </select>
       <label htmlFor="works-request-name">Contact name</label>
       <input id="works-request-name" autoComplete="name" required minLength={2}
-        maxLength={100} value={contactName} onChange={e=>setContactName(e.target.value)}/>
+        maxLength={100} value={contactName} onChange={e=>{changed();setContactName(e.target.value);}}/>
       <label htmlFor="works-request-email">Contact email</label>
       <input id="works-request-email" type="email" autoComplete="email" required
-        maxLength={254} value={contactEmail} onChange={e=>setContactEmail(e.target.value)}/>
+        maxLength={254} value={contactEmail} onChange={e=>{changed();setContactEmail(e.target.value);}}/>
       <label>
         <input type="checkbox" required checked={privacyConsent}
-          onChange={e=>setPrivacyConsent(e.target.checked)}/>
+          onChange={e=>{changed();setPrivacyConsent(e.target.checked);}}/>
         {" "}I have read the <a href={privacyNoticeUrl} target="_blank" rel="noopener noreferrer">
           privacy notice</a> and consent to using this enquiry information for a project response.
       </label>
