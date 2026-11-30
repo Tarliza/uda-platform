@@ -63,18 +63,27 @@ begin
  where p.id=p_project for update of p;
  if not found or project.stage<>'planning' or project.status<>'accepted'
  then return 'not_ready'; end if;
- if not public.works_verified_client_project_visible(p_project)
- then
-  -- The helper is caller-only, and the lead is not the client; instead
-  -- require a current client membership with accepted identity evidence.
-  if not exists(select 1 from public.works_projects project
-   join public.works_proposals q on q.id=project.proposal_id
-   join public.works_client_identity_links link on link.enquiry_id=q.enquiry_id
-   join public.works_project_access a on a.project_id=project.id
-    and a.user_id=link.client_id and a.project_role='client' and a.active
-   where project.id=p_project and link.active and link.revoked_at is null)
-  then return 'verified_client_missing'; end if;
- end if;
+ -- The caller is a lead, so the client-only visibility helper must not
+ -- be used here. Verify the CURRENT underlying identity and staff approvals.
+ if not exists(select 1 from public.works_projects project
+  join public.works_proposals q on q.id=project.proposal_id
+  join public.works_proposal_acceptance_evidence evidence
+   on evidence.proposal_id=q.id and evidence.scope_digest=q.scope_digest
+  join public.works_client_identity_links link on link.enquiry_id=q.enquiry_id
+  join auth.users client on client.id=link.client_id
+  join public.works_enquiry_contacts contact on contact.enquiry_id=link.enquiry_id
+  join public.works_staff_grants intake on intake.user_id=link.intake_verified_by
+  join public.works_staff_grants approving_lead on
+   approving_lead.user_id=link.lead_authorized_by
+  join public.works_project_access a on a.project_id=project.id
+   and a.user_id=link.client_id and a.project_role='client' and a.active
+  where project.id=p_project and link.active and link.revoked_at is null
+   and client.email_confirmed_at is not null
+   and pg_catalog.lower(pg_catalog.btrim(client.email))=
+       pg_catalog.lower(pg_catalog.btrim(contact.contact_email))
+   and intake.active and intake.role='intake'
+   and approving_lead.active and approving_lead.role='lead')
+ then return 'verified_client_missing'; end if;
  update public.works_projects set stage='delivery' where id=p_project;
  insert into public.works_project_events(project_id,actor_id,event_type,reason)
  values(p_project,caller,'delivery_started',pg_catalog.btrim(p_reason));
@@ -156,9 +165,25 @@ begin
   where s.milestone_id=p_milestone and s.scope_digest=milestone.scope_digest
    and a.project_id=milestone.project_id and a.scan_status='clean'
    and a.rights_confirmed and a.client_share_approved and scanner.verdict='clean'
-   and exists(select 1 from public.works_project_access member
-     where member.user_id=s.client_id and member.project_id=milestone.project_id
-       and member.project_role='client' and member.active)
+   and exists(
+    select 1 from public.works_projects project
+    join public.works_proposals quote on quote.id=project.proposal_id
+    join public.works_client_identity_links link
+      on link.enquiry_id=quote.enquiry_id and link.client_id=s.client_id
+    join auth.users u on u.id=link.client_id
+    join public.works_enquiry_contacts contact on contact.enquiry_id=link.enquiry_id
+    join public.works_staff_grants intake on intake.user_id=link.intake_verified_by
+    join public.works_staff_grants approver on approver.user_id=link.lead_authorized_by
+    join public.works_project_access member
+      on member.project_id=project.id and member.user_id=link.client_id
+    where project.id=milestone.project_id and quote.status='accepted'
+      and link.active and link.revoked_at is null
+      and member.project_role='client' and member.active
+      and u.email_confirmed_at is not null
+      and pg_catalog.lower(pg_catalog.btrim(u.email))=
+        pg_catalog.lower(pg_catalog.btrim(contact.contact_email))
+      and intake.active and intake.role='intake'
+      and approver.active and approver.role='lead')
  ) then return 'client_signoff_missing'; end if;
  update public.works_project_milestones
   set status='approved',updated_at=pg_catalog.now() where id=p_milestone;
@@ -295,10 +320,33 @@ begin
  join public.works_handover_client_acceptances a on a.project_id=h.project_id
  where h.project_id=p_project for update of h;
  if not found or accepted.status<>'accepted' then return 'client_acceptance_missing'; end if;
- if not exists(select 1 from public.works_project_access m
-  where m.project_id=p_project and m.user_id=accepted.client_id
-   and m.active and m.project_role='client')
+ if not exists(select 1 from public.works_projects p
+  join public.works_proposals q on q.id=p.proposal_id
+  join public.works_client_identity_links link on link.enquiry_id=q.enquiry_id
+    and link.client_id=accepted.client_id
+  join public.works_project_access m on m.project_id=p.id
+    and m.user_id=accepted.client_id
+  join auth.users u on u.id=link.client_id
+  join public.works_enquiry_contacts contact on contact.enquiry_id=link.enquiry_id
+  join public.works_staff_grants intake on intake.user_id=link.intake_verified_by
+  join public.works_staff_grants approval_lead on
+   approval_lead.user_id=link.lead_authorized_by
+  where p.id=p_project and q.status='accepted'
+    and m.active and m.project_role='client'
+    and link.active and link.revoked_at is null
+    and u.email_confirmed_at is not null
+    and pg_catalog.lower(pg_catalog.btrim(u.email))=
+      pg_catalog.lower(pg_catalog.btrim(contact.contact_email))
+    and intake.active and intake.role='intake'
+    and approval_lead.active and approval_lead.role='lead')
  then return 'client_access_revoked'; end if;
+ if not exists(select 1 from public.works_handover_independent_reviews r
+   join public.works_staff_grants g on g.user_id=r.reviewer_id
+   join public.works_project_access a on a.project_id=r.project_id
+    and a.user_id=r.reviewer_id
+   where r.project_id=p_project and g.active and g.role='reviewer'
+    and a.active and a.project_role='reviewer' and r.reviewer_id<>caller)
+ then return 'independent_review_revoked'; end if;
  if exists(select 1 from public.works_invoice_drafts i
   where i.project_id=p_project and i.status in
   ('issued','partially_paid','disputed'))
