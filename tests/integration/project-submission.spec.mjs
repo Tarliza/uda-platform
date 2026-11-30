@@ -161,6 +161,21 @@ test("active adult submits first text project, persists, isolated and denied for
   await logout(page);
   await login(page,alice);
   await expect(page.getByText("Further work required",{exact:false})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Request independent appeal"})).toBeVisible();
+  await page.getByLabel("Your reason for requesting another review").fill(
+    "I would appreciate an independent reconsideration because the submitted project description includes additional keyboard testing and design notes that I believe were overlooked."
+  );
+  await page.getByRole("button",{name:"Request independent appeal"}).click();
+  await expect(page.getByText("Your assessment appeal is awaiting independent review.",{exact:false}))
+    .toBeVisible({timeout:15000});
+  await expect(page.getByText("Further work required",{exact:false})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Request independent appeal"})).toHaveCount(0);
+  await logout(page);
+  await login(page,operator);
+  await expect(page.getByRole("heading",{name:"Independent assessment appeals"})).toBeVisible();
+  await expect(page.getByText("I would appreciate an independent reconsideration",{exact:false})).toBeVisible();
+  await logout(page);
+  await login(page,alice);
   await expect(page.getByText("Please explain the button interaction",{exact:false})).toBeVisible();
   await page.getByLabel("Revised project evidence").fill(
     "I improved the HTML button interaction with keyboard focus and a visible confirmation message. I tested Enter and mouse clicks at 320px width."
