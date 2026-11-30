@@ -139,6 +139,14 @@ test("active adult submits first text project, persists, isolated and denied for
   await logout(page);
   // Distinct authorized staff member checks actual evidence and rubric.
   await login(page,operator);
+  await expect(page.getByRole("heading",{name:"Trusted mentor review operations"})).toBeVisible();
+  const operatorPanel=await page.locator('section[aria-label="Restricted UDA mentor operations"]').innerText();
+  for(const denial of [
+    "Independent review evidence is temporarily unavailable.",
+    "No project rubrics are awaiting independent review.",
+    "Unable to verify review queue status.",
+    "Project evidence is temporarily unavailable.",
+  ]) expect(operatorPanel).not.toContain(denial);
   await expect(page.getByRole("heading",{name:"Independent project verification queue"})).toBeVisible();
   await expect(page.getByText("The first attempt has a working button",{exact:false})).toBeVisible();
   await page.getByLabel("Evidence decision").selectOption("further_work_required");
