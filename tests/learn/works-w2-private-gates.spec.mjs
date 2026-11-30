@@ -77,3 +77,9 @@ test("W2 public enquiry remains off even for valid idempotency key and consent",
   expect(response.status()).toBe(503);
   expect(response.headers()["cache-control"]).toContain("no-store");
 });
+
+test("W2 private contact details are not browsable when staff gates are off", async ({request})=>{
+  const response=await request.get("/works/staff/enquiry/00000000-0000-4000-8000-000000000001");
+  expect(response.status()).toBe(404);
+  expect(await response.text()).not.toContain("nobody@example.invalid");
+});
