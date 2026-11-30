@@ -80,7 +80,7 @@ begin
   insert into public.works_proposals(enquiry_id,version,status,scope_digest,title,summary,
    scope_details,price_cents,third_party_cents,terms_version,privacy_version,
    valid_until,created_by)
-   select enquiry_id,version,'accepted',scope_digest,title,summary,scope_details,
+   select enquiry_id,version,'draft',scope_digest,title,summary,scope_details,
    price_cents,third_party_cents,terms_version,privacy_version,valid_until,created_by
     from public.works_proposals limit 1;
  exception when unique_violation then failed:=true; end;
