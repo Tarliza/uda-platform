@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "product": "Unified Digital Alliance — UDA Works",
+  "stage": "W6",
+  "status": "NO_GO",
+  "releaseCommit": null,
+  "reviewedAt": null,
+  "reviewer": null,
+  "evidence": {},
+  "blockingReasons": [
+    "W1–W5 remain protected draft milestones with outstanding operational approvals.",
+    "No real client identity, payments, production invoicing, private files or account activation is approved.",
+    "Real non-production Supabase Auth/RLS tests and full enquiry-to-support acceptance are outstanding.",
+    "Legal/privacy and finance policies, incident ownership and rollback rehearsal are not approved.",
+    "Founder has not authorized a W6 production release."
+  ],
+  "prohibitedActions": [
+    "merge draft Works milestones",
+    "deploy unfinished client/account paths",
+    "apply hosted Supabase review-only SQL",
+    "enable public intake or client portals",
+    "charge or refund real payments",
+    "claim production readiness based only on disposable CI"
+  ],
+  "nextAction": "Complete real W1–W5 acceptance, obtain exact-head independent evidence and signed launch authorization before updating this status."
+}
