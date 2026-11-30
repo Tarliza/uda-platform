@@ -102,3 +102,19 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f docs/sql/works_w5_finance_aftercare_review.sql
           psql -v ON_ERROR_STOP=1 -f scripts/works/works-w5-isolation-verify.sql
           psql -v ON_ERROR_STOP=1 -f scripts/works/works-w5-support-create-verify.sql
+      - name: Verify cross-stage quotation issue and independent approval
+        run: |
+          psql -v ON_ERROR_STOP=1 -f docs/sql/works_integration_quote_issue_review.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/works/works-integration-quote-verify.sql
+      - name: Verify audited independent contributor assignment
+        run: |
+          psql -v ON_ERROR_STOP=1 -f docs/sql/works_integration_supervised_assignments_review.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/works/works-integration-assignment-verify.sql
+      - name: Verify private scanned file metadata and cross-project visibility
+        run: |
+          psql -v ON_ERROR_STOP=1 -f docs/sql/works_integration_private_artifacts_review.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/works/works-integration-artifacts-verify.sql
+      - name: Verify audited W5 support lifecycle and resolution
+        run: |
+          psql -v ON_ERROR_STOP=1 -f docs/sql/works_integration_support_triage_review.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/works/works-integration-support-triage-verify.sql
