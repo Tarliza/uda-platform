@@ -2,7 +2,7 @@ name: Validate UDA public Learn candidate
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/works-lifecycle-foundation-20261130]
   workflow_dispatch:
 
 permissions:
@@ -86,3 +86,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f scripts/works/works-w2-intake-verify.sql
           psql -v ON_ERROR_STOP=1 -f scripts/works/works-w2-triage-verify.sql
           psql -v ON_ERROR_STOP=1 -f scripts/works/works-w2-outbox-verify.sql
+      - name: Verify W3 review-only proposal schema isolation
+        run: |
+          psql -v ON_ERROR_STOP=1 -f docs/sql/works_w3_proposals_review.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/works/works-w3-proposals-verify.sql
