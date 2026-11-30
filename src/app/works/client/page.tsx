@@ -10,6 +10,7 @@ export const metadata:Metadata={title:"UDA Works private client delivery view",
  */
 export default async function ClientProjects(){
  if(process.env.WORKS_W4_CLIENT_PORTAL_ENABLED!=="true"||
+    process.env.WORKS_CLIENT_IDENTITY_DB_READY!=="true"||
     process.env.WORKS_W4_DB_READY!=="true")notFound();
  let supabase:Awaited<ReturnType<typeof createSupabaseServerClient>>;
  try{supabase=await createSupabaseServerClient();}catch{notFound();}
