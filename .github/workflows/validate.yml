@@ -122,3 +122,7 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f docs/sql/works_client_identity_acceptance_review.sql
           psql -v ON_ERROR_STOP=1 -f scripts/works/works-client-identity-acceptance-verify.sql
+      - name: Verify W4 client project isolation and instant revocation (disposable)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f docs/sql/works_client_project_portal_access_review.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/works/works-client-project-portal-verify.sql
