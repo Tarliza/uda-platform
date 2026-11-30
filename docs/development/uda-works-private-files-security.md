@@ -10,7 +10,7 @@
 - `scripts/works/scan-private-artifact.mjs`: internal trusted worker requiring explicitly approved service-role environment, installed ClamAV, exact reserved path and byte count. File is quarantined if scanner is absent, exits unexpectedly or returns unknown result. Only a real, completed ClamAV clean verdict can progress to rights review; detected malware is marked blocked.
 - `/api/works/staff/files/approve`: active lead and MFA AAL2, exact trusted Origin, independent verified scanner record and project membership. Separate explicit client-share approval.
 - `/api/works/projects/files/[id]`: authenticated download, rechecking project membership, scan status and rights; client access must pass revocation-aware verified identity and per-file sharing approval. No public signed URLs, no user-supplied storage keys; downloaded bytes served as attachments with `no-store` and `nosniff`.
-- Restricted staff project and client dashboard display approved file links only when the independent private-file download feature flag is enabled.
+- Restricted staff project and client dashboards display approved file links only when the independent private-file download feature flag is enabled. The authorized lead's project detail has a small upload form when upload gates are enabled; it explicitly says uploaded files remain in quarantine.
 - Automated tests: `scripts/works/works-private-upload-verify.sql` exercises DB OFF, wrong-project uploads, unique reservations, pending-file denial, service-only scan event, AAL1 rejection, independent lead approval and audit sequence. Included after earlier fixtures in the **33-file disposable SQL runner**; browser/API default-OFF test and Node static security checks included.
 
 ## Release gates: no shortcuts
