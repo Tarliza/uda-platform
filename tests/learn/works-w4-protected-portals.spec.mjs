@@ -27,3 +27,14 @@ test("W4 cannot open a delivery project while approval gates are disabled",async
  expect(response.status()).toBe(503);
  expect(response.headers()["cache-control"]).toContain("no-store");
 });
+
+test("W4 milestone transitions remain blocked until release approval",async ({request})=>{
+ const response=await request.post("/api/works/projects/milestones/transition",{
+  headers:{origin:"https://example.invalid"},
+  data:{milestoneId:"00000000-0000-4000-8000-000000000001",
+   expectedStatus:"planned",nextStatus:"in_progress",
+   reason:"Synthetic transition must remain blocked before release"}
+ });
+ expect(response.status()).toBe(503);
+ expect(response.headers()["cache-control"]).toContain("no-store");
+});
