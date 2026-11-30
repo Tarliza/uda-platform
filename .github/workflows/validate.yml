@@ -128,3 +128,7 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f docs/sql/works_client_project_portal_access_review.sql
           psql -v ON_ERROR_STOP=1 -f scripts/works/works-client-project-portal-verify.sql
+      - name: Verify private file quarantine and two-person scan/rights approval
+        run: |
+          psql -v ON_ERROR_STOP=1 -f docs/sql/works_private_upload_workflow_review.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/works/works-private-upload-verify.sql
