@@ -37,6 +37,17 @@ end $privileges$;
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',true);
+do $mfa$
+declare result text;
+begin
+ perform set_config('request.jwt.claims','{"aal":"aal1"}',true);
+ select public.works_grant_verified_client_project(
+ current_setting('test.client.project_id')::uuid,
+ 'A single-factor lead must never activate a client project') into result;
+ if result<>'mfa_required' then raise exception 'AAL1 client project grant succeeded: %',result; end if;
+ perform set_config('request.jwt.claims','{"aal":"aal2"}',true);
+ raise notice 'PASS: lead cannot activate client project without MFA AAL2';
+end $mfa$;
 do $early$
 declare result text;
 begin
