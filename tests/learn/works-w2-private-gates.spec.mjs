@@ -50,3 +50,30 @@ test("W2 cannot be triggered by posting client-controlled privilege fields",asyn
   expect(response.status()).toBe(503);
   expect(response.headers()["cache-control"]).toContain("no-store");
 });
+
+test("W2 client request form stays hidden until privacy and service readiness approvals",async ({request,page})=>{
+  const response=await request.get("/works/request");
+  expect(response.status()).toBe(404);
+  const pageResponse=await page.goto("/works/request");
+  expect(pageResponse?.status()).toBe(404);
+  await expect(page.getByRole("button",{name:"Submit enquiry"})).toHaveCount(0);
+});
+
+test("W2 public enquiry remains off even for valid idempotency key and consent",async ({request})=>{
+  const response=await request.post("/api/works/enquiries",{
+    headers:{
+      "idempotency-key":"11111111-1111-4111-8111-111111111111",
+      "x-works-challenge-token":"fictional-token-unverified",
+      origin:"https://example.invalid",
+    },
+    data:{
+      service:"business_site",
+      goal:"A fictional community group wants a simple mobile-friendly information website.",
+      desiredPages:"Home, Programmes, Contact",
+      contactName:"Synthetic Contact",contactEmail:"nobody@example.invalid",
+      privacyNoticeVersion:"synthetic-v1",privacyConsent:true,
+    }
+  });
+  expect(response.status()).toBe(503);
+  expect(response.headers()["cache-control"]).toContain("no-store");
+});
