@@ -80,3 +80,4 @@ jobs:
         run: |\n          psql -v ON_ERROR_STOP=1 -f scripts/works/db-auth-test-fixture.sql\n          psql -v ON_ERROR_STOP=1 -f docs/sql/works_w2_private_intake_review.sql\n          psql -v ON_ERROR_STOP=1 -f scripts/works/works-w2-rls-verify.sql
           psql -v ON_ERROR_STOP=1 -f scripts/works/works-w2-intake-verify.sql
           psql -v ON_ERROR_STOP=1 -f scripts/works/works-w2-triage-verify.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/works/works-w2-outbox-verify.sql
