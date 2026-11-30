@@ -21,7 +21,7 @@ begin
     raise exception 'Duplicate triage unexpectedly succeeded'; end if;
   raise notice 'PASS: authorized intake triage changed state once';
 end $review$;
-set local role postgres;
+reset role;
 do $events$
 declare
   count_stage integer;
