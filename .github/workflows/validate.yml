@@ -28,7 +28,7 @@ jobs:
         run: node --test scripts/lib/provisioning-validation.test.mjs
       - name: Test isolated learning workflow and competency review contracts
         run: node --test scripts/learning/*.test.mjs
-      - name: Verify approved original logo integrity
+      - name: Verify UDA Works lifecycle approval gates\n        run: node --test scripts/works/*.test.mjs\n      - name: Verify approved original logo integrity
         run: node --test scripts/brand/*.test.mjs
       - name: Typecheck
         run: npm run typecheck
