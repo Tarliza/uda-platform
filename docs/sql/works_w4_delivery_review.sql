@@ -148,7 +148,7 @@ begin
  caller:=auth.uid();
  if caller is null or p_id is null or p_expected_status is null or
    p_next_status is null or p_reason is null or
-   length(pg_catalog.btrim(p_reason)) not between 12 and 500
+   length(pg_catalog.btrim(p_reason)) not between 12 and 400
  then return 'invalid'; end if;
  select m.status,m.project_id into current_status,owning_project
   from public.works_project_milestones m
