@@ -20,7 +20,9 @@ $i=1
 foreach($check in $checks){
  $i++
  Write-Host ("{0}/5: {1}" -f $i,$check.Name)
- & $check.Command @($check.Args)
+ $command=[string]$check.Command
+ $arguments=[string[]]$check.Args
+ & $command @arguments
  if($LASTEXITCODE -ne 0){
   throw "$($check.Name) FAILED with exit code $LASTEXITCODE"
  }
