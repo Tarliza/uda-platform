@@ -90,3 +90,4 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f docs/sql/works_w3_proposals_review.sql
           psql -v ON_ERROR_STOP=1 -f scripts/works/works-w3-proposals-verify.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/works/works-w3-draft-verify.sql
