@@ -13,20 +13,20 @@
 
 ## Current implementation limitations — important
 
-- **No secure public submit capability is active yet**. This is intentional: schema validation alone is not spam defense, informed consent, or reliable delivery.
-- **No staff accounts are enabled**. The private page and API are implemented as protected, read-only shells requiring real user-scoped Auth and grants, and are still blocked by default.
-- The database schema has not been applied anywhere; it requires a clean CLI-generated migration, test setup, security advisors, and local independent RLS assertions before any hosted integration.
+- **No public submit capability is active yet.** Behind explicit deployment approval gates, the server now validates origin, body size, privacy notice version, server-verified Turnstile challenge, signed contact fingerprint and idempotency key before calling an atomic database procedure. This has not yet been exercised against a deployed database or an approved Turnstile site and must not be enabled prematurely.
+- **No staff accounts are enabled.** The private page and API require verified user-scoped Auth and current active staff grants, and are still blocked by default. A narrowly scoped intake-only triage control and API call a database procedure that re-verifies role and writes an audit event atomically. Other project transitions remain out of scope for W2.
+- The database schema has not been applied anywhere; it remains review-only SQL. It includes a gated, security-definer, service-role-only atomic intake procedure, a durable per-contact rate limit, replay-safe idempotency, a private notification outbox, and a separately authenticated staff triage procedure. Before hosted integration it requires a CLI-generated migration, disposable database verification, security advisors, and independent RLS assertions.
 - No user contact information is written to GitHub, browser local storage, logs, or Supabase.
 - Enquiry state transitions and fairness logic in PR #34 remain advisory / pure functions; real permissions and durable audit writes must be enforced separately.
 
-## Release acceptance checklist
+## Remaining work before live acceptance\n\n- Connect an approved client request form, accessible challenge widget and a versioned, lawful privacy notice to the strictly gated endpoint; complete a real opt-in client pilot.\n- Approve who may grant/revoke staff roles with MFA and session revocation; authorize qualified intake operators and validate across two actual identities.\n- Add secure outbox delivery/retry handling with a monitored staff recipient, deduplication and no client details in logs.\n- Complete privacy retention/deletion, abuse and incident handling, plus production rollback and visibility of intake failures without exposing PII.\n- Run full exact-head CI and disposable Postgres tests for atomic intake, idempotency, rate limits, staff queue isolation and audit triage.\n\n## Release acceptance checklist
 
 - [ ] Exact-head CI green including W2 endpoint closed-gate browser tests.
 - [ ] Review drafted SQL for privilege escalation, cross-client leaks, grant spoofing, inserts, updates, deletes and indirect joins.
 - [ ] Apply draft only in a **disposable test environment** and verify RLS for anonymous, unrelated authenticated, revoked staff, active staff and service-side operations.
 - [ ] Integrate authenticated staff UI with role revocation and cross-request session validation; decide if queue remains staff-only when public form is launched.
 - [ ] Founder approves UDA Works data controller, privacy notice version, retention, staffed mailbox/response owner, lawful basis, service types, operating terms and abuse handling.
-- [ ] Build hardened intake persistence and proof of rate-limit/spam/idempotency/notifications before changing disabled endpoint behavior.
+- [ ] Verify hardened intake persistence, rate-limit/spam/idempotency and safe notification delivery end-to-end before changing disabled endpoint behavior.
 - [ ] Confirm accounts stay gated, sign-off on deployment and smoke-test private permissions.
 
 **No new production exposure, migrations or service-role secrets.** Rollouts of the W1 draft and W2 review branch must be reconciled before release.
