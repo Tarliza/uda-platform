@@ -50,27 +50,34 @@ CREATE POLICY "assigned_verified_mentor_adds_one_independent_rubric" ON public.u
     AND reviewer.account_status='active' AND reviewer.is_minor=false
   )
 );
--- An independent authorized operator needs sufficient context to inspect the
--- evidence and rubric. The operator may not be the project owner or reviewer.
+-- Do not query another member's row-protected profile from an invoker
+-- policy. Return one boolean only after verifying the current leadership
+-- operator and the eligible project owner, inside a trusted definer helper.
+-- Neither member identities nor profile fields are exposed through this RPC.
+CREATE FUNCTION private.uda_operator_can_review_submission(p_submission_id uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
+AS $operator_scope$
+ SELECT (SELECT public.current_uda_mentor_operator())
+ AND EXISTS(
+   SELECT 1 FROM public.learner_project_submissions s
+   JOIN public.member_profiles owner_profile ON owner_profile.user_id=s.learner_id
+   WHERE s.id=p_submission_id AND s.learner_id<>(SELECT auth.uid())
+     AND owner_profile.account_status='active' AND owner_profile.is_minor=false
+ );
+$operator_scope$;
+REVOKE ALL ON FUNCTION private.uda_operator_can_review_submission(uuid)
+ FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION private.uda_operator_can_review_submission(uuid)
+ TO authenticated;
+
 CREATE POLICY "independent_operator_reads_rubric" ON public.uda_project_rubric_assessments
  FOR SELECT TO authenticated USING (
-  (SELECT public.current_uda_mentor_operator())
-  AND reviewer_id<>(SELECT auth.uid())
-  AND EXISTS(
-   SELECT 1 FROM public.learner_project_submissions s
-   JOIN public.member_profiles p ON p.user_id=s.learner_id
-   WHERE s.id=submission_id AND s.learner_id<>(SELECT auth.uid())
-    AND p.account_status='active' AND p.is_minor=false
-  )
+  reviewer_id<>(SELECT auth.uid())
+  AND private.uda_operator_can_review_submission(submission_id)
 );
 CREATE POLICY "independent_operator_reads_submission" ON public.learner_project_submissions
  FOR SELECT TO authenticated USING (
-  (SELECT public.current_uda_mentor_operator())
-  AND learner_id<>(SELECT auth.uid())
-  AND EXISTS(
-   SELECT 1 FROM public.member_profiles p WHERE p.user_id=learner_id
-    AND p.account_status='active' AND p.is_minor=false
-  )
+  private.uda_operator_can_review_submission(id)
 );
 -- Immutable by design: neither authenticated nor browser roles can UPDATE/DELETE.
 CREATE TABLE public.uda_project_independent_checks(
