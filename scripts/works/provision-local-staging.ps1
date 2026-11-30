@@ -60,7 +60,7 @@ try{
  $values=@{}
  foreach($line in $envLines){
   if($line -match '^([A-Z_]+)=(.+)$'){
-   $values[$matches[1]]=$matches[2].Trim('"',"'")
+   $values[$matches[1]]=$matches[2].Trim().Trim('"').Trim("'")
   }
  }
  if(-not $values['API_URL'] -or -not $values['ANON_KEY'] -or -not $values['SERVICE_ROLE_KEY']){
