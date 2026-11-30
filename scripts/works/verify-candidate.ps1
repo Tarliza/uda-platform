@@ -10,6 +10,9 @@ if(-not (Test-Path $runner)){throw "Missing disposable SQL runner: $runner"}
 Write-Host 'Preflight: detect PL/pgSQL record-variable/table-alias collisions'
 node --test scripts/works/completion-plpgsql-collisions.test.mjs
 if($LASTEXITCODE -ne 0){throw 'PL/pgSQL preflight failed; database suite not started'}
+Write-Host 'Preflight: TypeScript (fail before downloading/starting PostgreSQL)'
+npx --no-install tsc --noEmit
+if($LASTEXITCODE -ne 0){throw 'TypeScript preflight failed; disposable database not started'}
 Write-Host '1/5: Run ALL disposable PostgreSQL tests (temporary network-isolated container)'
 & $runner
 if(-not $?){throw 'Disposable SQL verification failed'}
