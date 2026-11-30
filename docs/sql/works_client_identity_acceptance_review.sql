@@ -7,6 +7,7 @@ create table public.works_client_identity_links (
  enquiry_id uuid primary key references public.works_enquiries(id),
  client_id uuid not null references auth.users(id),
  intake_verified_by uuid not null references auth.users(id),
+ adult_eligibility_reference text not null check(length(adult_eligibility_reference) between 12 and 120),
  lead_authorized_by uuid references auth.users(id),
  active boolean not null default false,
  verified_at timestamptz not null default now(),
@@ -48,13 +49,15 @@ revoke all on public.works_client_capacity_reviews from public,anon,authenticate
 -- confirmed Auth email equals the enquiry contact address. Intake operator
 -- does not get authority to activate this link or accept a quote.
 create function public.works_verify_client_identity(
- p_enquiry uuid,p_client uuid,p_reason text
+ p_enquiry uuid,p_client uuid,p_adult_eligibility_ref text,p_reason text
 ) returns text language plpgsql security definer set search_path=''
 as $verify$
 declare caller uuid; email_ok boolean;
 begin
  caller:=auth.uid();
  if caller is null or p_enquiry is null or p_client is null or
+   p_adult_eligibility_ref is null or
+   length(pg_catalog.btrim(p_adult_eligibility_ref)) not between 12 and 120 or
    p_reason is null or length(pg_catalog.btrim(p_reason)) not between 12 and 500
  then return 'invalid'; end if;
  if not exists(select 1 from public.works_staff_grants
@@ -71,8 +74,8 @@ begin
  if exists(select 1 from public.works_client_identity_links
    where enquiry_id=p_enquiry) then return 'already_linked'; end if;
  insert into public.works_client_identity_links(
-  enquiry_id,client_id,intake_verified_by
- ) values(p_enquiry,p_client,caller);
+  enquiry_id,client_id,intake_verified_by,adult_eligibility_reference
+ ) values(p_enquiry,p_client,caller,pg_catalog.btrim(p_adult_eligibility_ref));
  insert into public.works_enquiry_events(enquiry_id,actor_id,action,reason)
  values(p_enquiry,caller,'client_identity_verified',pg_catalog.btrim(p_reason));
  return 'verified_pending_lead';
@@ -292,7 +295,7 @@ alter table public.works_proposal_events
   'capacity_reviewed','acceptance_recorded','declined','expired','superseded'));
 
 -- No PUBLIC, anon, direct table writes, or service_role privilege grant.
-revoke all on function public.works_verify_client_identity(uuid,uuid,text)
+revoke all on function public.works_verify_client_identity(uuid,uuid,text,text)
  from public,anon,authenticated;
 revoke all on function public.works_authorize_client_link(uuid,uuid,text)
  from public,anon,authenticated;
@@ -306,7 +309,7 @@ revoke all on function public.works_review_client_capacity(uuid,text,text)
  from public,anon,authenticated;
 revoke all on function public.works_finalize_client_quote(uuid,text,text)
  from public,anon,authenticated;
-grant execute on function public.works_verify_client_identity(uuid,uuid,text)
+grant execute on function public.works_verify_client_identity(uuid,uuid,text,text)
  to authenticated;
 grant execute on function public.works_authorize_client_link(uuid,uuid,text)
  to authenticated;
