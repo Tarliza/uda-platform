@@ -20,7 +20,7 @@ const keys = new Set(["service", "goal", "desiredPages", "preferredTimeframe", "
   "contactName", "contactEmail", "privacyNoticeVersion", "privacyConsent"]);
 const isText = (v: unknown, min: number, max: number) =>
   typeof v === "string" && v.trim().length >= min && v.trim().length <= max;
-export function validateEnquiryDraft(raw: unknown): {ok: true; value: EnquiryDraft} | {ok: false; code: string} {
+export function validateEnquiryDraft(raw: unknown, approvedNoticeVersion?: string): {ok: true; value: EnquiryDraft} | {ok: false; code: string} {
   if (!raw || Array.isArray(raw) || typeof raw !== "object")
     return {ok: false, code: "invalid_body"};
   const body = raw as Record<string, unknown>;
@@ -34,7 +34,7 @@ export function validateEnquiryDraft(raw: unknown): {ok: true; value: EnquiryDra
     return {ok: false, code: "invalid_timeframe"};
   if (body.budgetBand !== undefined && !budgetBands.has(body.budgetBand as string))
     return {ok: false, code: "invalid_budget_band"};
-  if (body.privacyConsent !== true || body.privacyNoticeVersion !== "pending_approval")
+  if (!approvedNoticeVersion || !isText(approvedNoticeVersion, 3, 64) ||\n    body.privacyConsent !== true || body.privacyNoticeVersion !== approvedNoticeVersion)
     return {ok: false, code: "privacy_gate_unapproved"};
   return {ok: true, value: body as EnquiryDraft};
 }
