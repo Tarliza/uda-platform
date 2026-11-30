@@ -70,6 +70,13 @@ BEGIN
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000005',true);
+DO $$ DECLARE n integer;
+BEGIN
+ SELECT count(*) INTO n FROM public.uda_project_rubric_assessments;
+ IF n<>1 THEN RAISE EXCEPTION 'Authorized independent operator cannot see mentor rubric: %',n; END IF;
+ SELECT count(*) INTO n FROM public.learner_project_submissions;
+ IF n<>1 THEN RAISE EXCEPTION 'Authorized independent operator cannot see evidence: %',n; END IF;
+END $$;
 DO $$ BEGIN
  IF NOT public.check_uda_project_competency(
   '20000000-0000-4000-8000-000000000001','evidence_sufficient',
