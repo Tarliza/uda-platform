@@ -1,6 +1,7 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import ProjectResubmissionForm from "./project-resubmission-form";
 import PrivateProjectFiles from "./private-project-files";
+import ProjectAssessmentAppealForm from "./project-assessment-appeal-form";
 
 /**
  * Read-only launch candidate. Enable only when a reviewed project-submission
@@ -52,6 +53,12 @@ export default async function OwnProjectSubmissions({
       .select("assessment_id,decision,rationale").in("assessment_id",rubrics.map(r=>r.id))
     :null;
   const checks=checksResult?.error?[]:(checksResult?.data??[]);
+  const appealsEnabled=competencyEnabled&&process.env.UDA_ASSESSMENT_APPEALS_PILOT==="1";
+  const appealsResult=appealsEnabled&&checks.length
+    ?await supabase.from("uda_project_assessment_appeals")
+      .select("assessment_id,status").in("assessment_id",checks.map(check=>check.assessment_id))
+    :null;
+  const appeals=appealsResult?.error?[]:(appealsResult?.data??[]);
   return (
     <section aria-labelledby="uda-submissions-heading" style={{ marginTop: "2rem" }}>
       <h2 id="uda-submissions-heading">Your practical projects</h2>
@@ -71,6 +78,11 @@ export default async function OwnProjectSubmissions({
                   <p>Functionality: {r.correctness?"Met":"Not yet"}; Explanation: {r.explanation?"Met":"Not yet"}; Testing: {r.testing?"Met":"Not yet"}; Accessibility: {r.accessibility?"Met":"Not yet"}</p>
                   {check?<p><strong>Independent evidence check:</strong> {check.decision==="evidence_sufficient"?"Evidence sufficient for pilot review":"Further work required"}. {check.rationale} No certificate has been issued.</p>
                     :<p>Independent evidence check pending. No certificate has been issued.</p>}
+                  {appealsEnabled&&check&&!appealsResult?.error&&(
+                    appeals.some(appeal=>appeal.assessment_id===r.id)
+                      ?<p role="status">Your assessment appeal is awaiting independent review. Your assessment is unchanged.</p>
+                      :<ProjectAssessmentAppealForm assessmentId={r.id}/>
+                  )}
                 </div>;
               })}
               {item.attempt_number === 1 &&
