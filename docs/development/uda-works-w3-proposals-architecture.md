@@ -14,14 +14,17 @@
 - `scripts/works/proposal-validation.mjs`: pure strict scope/financial/date/acceptance evaluation; caller-supplied booleans do not prove actual human consent.
 - `scripts/works/proposal-validation.test.mjs`: invalid scope, role/metadata injection, invalid amount/date, missing client identity, stale revisions and expired proposal cases.
 - `docs/sql/works_w3_proposals_review.sql`: **review-only** schema for immutable version references, proposed quote fields, separately recorded client acceptance evidence and append-only proposal event records; every table RLS-protected and normal browser users cannot write.
-- `scripts/works/works-w3-proposals-verify.sql`: disposable database isolation checks for anonymous, unrelated, intake and authorized lead identities, write denial and version uniqueness.
+- `scripts/works/works-w3-proposals-verify.sql`: disposable database isolation checks for anonymous, unrelated, intake and authorized lead identities, write denial, digest mismatch and version uniqueness.
+- `works_create_proposal_draft`: database-verified active lead, eligible enquiry stage and expected version; creates a new draft with SHA-256 scope digest and one audit event inside one transaction. Does **not** issue or accept a proposal.
+- `POST /api/works/staff/proposals/drafts`: separately gated, bounded 15 KB JSON, exact staff origin, verified Supabase user, live lead grant and DB-side authorization. Disabled without `WORKS_W3_WRITES_ENABLED=true` and all other W3 gates.
+- `scripts/works/works-w3-draft-verify.sql`: disposable test for active lead draft creation, stale revisions, atomic audit attribution and wrong-role denial.
 - `/works/staff/proposals`: hidden/default-off, verified-auth, active-lead-only read-only workspace with bounded pagination, summary and version data. Includes a local-only downloadable **unissued** proposal worksheet; no issue/accept/edit buttons or browser-to-server write operations.
 - `tests/learn/works-w3-release-gates.spec.mjs`: no public access when W3 flags are off.
 - `WORKS_W3_PROPOSALS_ENABLED` and `WORKS_W3_DB_READY` must both explicitly equal `true` alongside W2 staff readiness to expose even the read-only route.
 
 ## Remaining W3 development and release gates
 - [ ] Approve legal trading party, quotation authority, terms, privacy notice, tax and price treatment.
-- [ ] Trusted lead-only create/edit/issue endpoints with validation, change-control versioning, audit and transactional state transitions; no direct user grants to modify proposals.
+- [ ] Complete authenticated lead-only issuance, supersede and change-request endpoints; draft creation now exists only behind default-off W3 gates. No direct browser grants to modify proposal records.
 - [ ] Verified client access to a single proposal without exposing other clients; safe invitation and identity confirmation; no unvetted minor account access.
 - [ ] Signed/written acceptance and separate documented lead/capacity approval. Server must verify identity evidence and bind acceptance to precise digest, version and expiry in one transaction.
 - [ ] Decline/expire/supersede/requote transitions, replay protection, concurrency tests and audit tamper defense.
