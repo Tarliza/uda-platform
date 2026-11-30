@@ -34,11 +34,11 @@ select proposal_id,'SYN-W4-ONE','Synthetic client delivery alpha' from base
 union all
 select id,'SYN-W4-TWO','Synthetic client delivery beta' from next_proposal;
 insert into public.works_project_access(project_id,user_id,project_role,active)
-select id,'00000000-0000-4000-8000-000000000001','contributor',true
+select id,'00000000-0000-4000-8000-000000000001'::uuid,'contributor',true
  from public.works_projects where code='SYN-W4-ONE'
-union all select id,'00000000-0000-4000-8000-000000000002','contributor',true
+union all select id,'00000000-0000-4000-8000-000000000002'::uuid,'contributor',true
  from public.works_projects where code='SYN-W4-TWO'
-union all select id,'00000000-0000-4000-8000-000000000003','reviewer',false
+union all select id,'00000000-0000-4000-8000-000000000003'::uuid,'reviewer',false
  from public.works_projects where code='SYN-W4-ONE';
 insert into public.works_project_milestones(project_id,ordinal,title,acceptance_criteria)
 select id,1,'Synthetic accessibility milestone','Keyboard and mobile checks are completed'
