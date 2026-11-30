@@ -149,6 +149,8 @@ test("active adult submits first text project, persists, isolated and denied for
   ]) expect(operatorPanel).not.toContain(denial);
   await expect(page.getByRole("heading",{name:"Independent project verification queue"})).toBeVisible();
   await expect(page.getByText("The first attempt has a working button",{exact:false})).toBeVisible();
+  await expect(page.getByText("One or more practical rubric criteria are unmet.")).toBeVisible();
+  await expect(page.getByLabel("Evidence decision").locator('option[value="evidence_sufficient"]')).toBeDisabled();
   await page.getByLabel("Evidence decision").selectOption("further_work_required");
   await page.getByLabel("Existing independent approval reference").fill("UDA-VERIFICATION-000001");
   await page.getByLabel("Rationale tied to observed evidence").fill(
