@@ -2,6 +2,7 @@ import type {Metadata} from "next";
 import Link from "next/link";
 import {notFound,redirect} from "next/navigation";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
+import PrivateProjectUpload from "./private-project-upload";
 
 export const dynamic="force-dynamic";
 export const metadata:Metadata={title:"UDA Works private project milestones",
@@ -54,6 +55,10 @@ export default async function StaffProjectDetails({params}:{
    <p>Acceptance criteria: {String(m.acceptance_criteria)}</p>
    {m.due_on&&<p>Proposed due date: {String(m.due_on)}</p>}
   </li>)}</ol>:<p>No milestones assigned.</p>}
+  {member.project_role==="lead"&&
+   process.env.WORKS_PRIVATE_UPLOADS_ENABLED==="true"&&
+   process.env.WORKS_PRIVATE_STORAGE_DB_READY==="true"&&
+   <PrivateProjectUpload projectId={id}/>}
   {filesEnabled&&<section aria-label="Approved private project files">
    <h2>Approved private project files</h2>
    {artifacts?.length?<ul>{artifacts.map(a=><li key={a.id}>
