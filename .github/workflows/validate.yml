@@ -114,3 +114,7 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f docs/sql/works_integration_private_artifacts_review.sql
           psql -v ON_ERROR_STOP=1 -f scripts/works/works-integration-artifacts-verify.sql
+      - name: Verify audited W5 support lifecycle and resolution
+        run: |
+          psql -v ON_ERROR_STOP=1 -f docs/sql/works_integration_support_triage_review.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/works/works-integration-support-triage-verify.sql
