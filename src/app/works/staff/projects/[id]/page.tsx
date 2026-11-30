@@ -2,6 +2,7 @@ import type {Metadata} from "next";
 import Link from "next/link";
 import {notFound,redirect} from "next/navigation";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
+import PrivateProjectUpload from "./private-project-upload";
 
 export const dynamic="force-dynamic";
 export const metadata:Metadata={title:"UDA Works private project milestones",
@@ -35,6 +36,14 @@ export default async function StaffProjectDetails({params}:{
   .select("id,ordinal,title,acceptance_criteria,status,due_on")
   .eq("project_id",id).order("ordinal",{ascending:true}).limit(100);
  if(milestoneError)notFound();
+ const filesEnabled=process.env.WORKS_PRIVATE_DOWNLOADS_ENABLED==="true"&&
+  process.env.WORKS_PRIVATE_STORAGE_DB_READY==="true";
+ const {data:artifacts,error:artifactError}=filesEnabled?
+  await client.from("works_project_artifacts")
+   .select("id,title,kind").eq("project_id",id)
+   .order("created_at",{ascending:false}).limit(25):
+  {data:[],error:null};
+ if(artifactError)notFound();
  return <main className="container content">
   <div className="eyebrow">UDA Works · Project delivery</div>
   <h1>{String(project.title)}</h1>
@@ -46,7 +55,19 @@ export default async function StaffProjectDetails({params}:{
    <p>Acceptance criteria: {String(m.acceptance_criteria)}</p>
    {m.due_on&&<p>Proposed due date: {String(m.due_on)}</p>}
   </li>)}</ol>:<p>No milestones assigned.</p>}
-  <p className="note">No live approvals, uploads, private messages or changes can be submitted from this review screen.</p>
+  {member.project_role==="lead"&&
+   process.env.WORKS_PRIVATE_UPLOADS_ENABLED==="true"&&
+   process.env.WORKS_PRIVATE_STORAGE_DB_READY==="true"&&
+   <PrivateProjectUpload projectId={id}/>}
+  {filesEnabled&&<section aria-label="Approved private project files">
+   <h2>Approved private project files</h2>
+   {artifacts?.length?<ul>{artifacts.map(a=><li key={a.id}>
+    <a href={`/api/works/projects/files/${a.id}?projectId=${id}`}>
+      {String(a.title)}</a> — {String(a.kind)}
+   </li>)}</ul>:<p>No scanned and rights-approved files available.</p>}
+  </section>}
+  <p className="note">File access is individually authorized and rechecked at download.
+   Unscanned uploads, public links, payments and messaging are not available.</p>
   <p><Link href="/works/staff/projects">Back to restricted project board</Link></p>
  </main>;
 }

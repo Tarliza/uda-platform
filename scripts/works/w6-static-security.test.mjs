@@ -31,6 +31,9 @@ const routes=[
  ["src/app/api/works/client/quotes/[id]/acknowledge/route.ts",["WORKS_CLIENT_ACCEPTANCE_ENABLED","WORKS_CLIENT_IDENTITY_DB_READY"]],
  ["src/app/works/client/quotes/[id]/page.tsx",["WORKS_CLIENT_QUOTES_ENABLED","WORKS_CLIENT_IDENTITY_DB_READY"]],
  ["src/app/api/works/staff/projects/client-access/grant/route.ts",["WORKS_W4_CLIENT_GRANTS_ENABLED","WORKS_CLIENT_IDENTITY_DB_READY"]],
+ ["src/app/api/works/projects/files/upload/route.ts",["WORKS_PRIVATE_UPLOADS_ENABLED","WORKS_PRIVATE_STORAGE_DB_READY"]],
+ ["src/app/api/works/projects/files/[id]/route.ts",["WORKS_PRIVATE_DOWNLOADS_ENABLED","WORKS_PRIVATE_STORAGE_DB_READY"]],
+ ["src/app/api/works/staff/files/approve/route.ts",["WORKS_PRIVATE_RIGHTS_APPROVAL_ENABLED","WORKS_PRIVATE_STORAGE_DB_READY"]],
 
 ];
 test("every unfinished Works route retains independent server-side gate",()=>{

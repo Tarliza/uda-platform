@@ -29,6 +29,18 @@ export default async function ClientProjects(){
   .select("id,project_id,ordinal,title,acceptance_criteria,status,due_on")
   .in("project_id",projectIds).order("ordinal",{ascending:true}).limit(100);
  if(milestoneError)notFound();
+ const filesEnabled=process.env.WORKS_PRIVATE_DOWNLOADS_ENABLED==="true"&&
+  process.env.WORKS_PRIVATE_STORAGE_DB_READY==="true";
+ const filesByProject:Record<string,Array<{artifact_id:string;title:string;kind:string}>>={};
+ if(filesEnabled){
+  for(const projectId of projectIds){
+   const {data,error}=await supabase.rpc("works_list_client_artifacts",{
+    p_project:projectId
+   });
+   if(error)notFound();
+   filesByProject[projectId]=Array.isArray(data)?data:[];
+  }
+ }
  return <main className="container content">
   <div className="eyebrow">UDA Works · Private client overview</div>
   <h1>Your project updates</h1>
@@ -40,7 +52,14 @@ export default async function ClientProjects(){
     <strong>{String(m.title)}</strong> — {String(m.status)}
     <p>{String(m.acceptance_criteria)}</p>
    </li>)}</ol>
+   {filesEnabled&&<section aria-label="Approved client files">
+    <h3>Files shared with your project</h3>
+    {filesByProject[p.id]?.length?<ul>{filesByProject[p.id].map(a=><li key={a.artifact_id}>
+     <a href={`/api/works/projects/files/${a.artifact_id}?projectId=${p.id}`}>
+      {String(a.title)}</a> — {String(a.kind)}
+    </li>)}</ul>:<p>No files have been approved for client sharing.</p>}
+   </section>}
   </section>)}
-  <p className="note">Project sign-off, payments, uploads and messaging are disabled pending independent security and client identity review.</p>
+  <p className="note">Private file links appear only after independent malware scanning, lead approval and current client identity verification. Payments and messaging remain disabled pending release.</p>
  </main>;
 }
