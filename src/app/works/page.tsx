@@ -1,10 +1,11 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import ProjectBriefBuilder from "./project-brief-builder";
+import WebsiteEnquiryKit from "./website-enquiry-kit";
 
 export const metadata: Metadata = {
   title: "UDA Works",
-  description: "Learn about UDA's planned responsible digital services and prepare a private, downloadable project brief.",
+  description: "Explore UDA Works and prepare private, downloadable website discovery notes or a broader digital project brief.",
 };
 
 export default function Works() {
@@ -22,6 +23,7 @@ export default function Works() {
       </ol>
       <p>Selection and paid-project opportunities for eligible developers are intended to follow transparent criteria and fair opportunity distribution; UDA is not operating an open freelance marketplace.</p>
       <p className="note">UDA Works is not yet accepting client projects. No quote, delivery slot, commercial registration or service availability is promised by this page.</p>
+      <WebsiteEnquiryKit />
       <ProjectBriefBuilder />
       <p><Link href="/get-involved">See the other ways people may participate in UDA</Link>.</p>
     </div>
