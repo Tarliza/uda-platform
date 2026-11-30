@@ -86,46 +86,8 @@ BEGIN
  SELECT count(*) INTO n FROM private.uda_mentor_operator_decisions
  WHERE operator_id='00000000-0000-4000-8000-000000000005';
  IF n<>2 THEN RAISE EXCEPTION 'Operator decision audit incomplete: %',n; END IF;
- IF (SELECT count(*) FROM private.uda_mentor_operator_decisions WHERE approval_reference ~ '^UDA-REVIEW-[0-9]{6}
- SELECT count(*) INTO n FROM private.uda_project_review_assignment_events
- WHERE submission_id='10000000-0000-4000-8000-000000000001';
- IF n<>2 THEN RAISE EXCEPTION 'Assignment event audit incomplete: %',n; END IF;
-END $$;
-SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000005',true);
-DO $$ BEGIN
- BEGIN
-  PERFORM public.operate_uda_mentor_assignment(
-    '10000000-0000-4000-8000-000000000001',
-    '00000000-0000-4000-8000-000000000004','revoked',
-    'A repeated revocation cannot produce a second operator audit record.',
-    'UDA-REVIEW-000006');
-  RAISE EXCEPTION 'Repeat revocation was allowed';
- EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
-END $$;
-RESET ROLE;
-UPDATE private.role_assignments SET revoked_at=now()
- WHERE user_id='00000000-0000-4000-8000-000000000005'
- AND role_key='leadership_admin';
-SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000005',true);
-DO $$ BEGIN
- IF public.current_uda_mentor_operator() THEN
-  RAISE EXCEPTION 'Revoked operator still authorized';
- END IF;
- BEGIN
-  PERFORM public.operate_uda_mentor_assignment(
-    '10000000-0000-4000-8000-000000000001',
-    '00000000-0000-4000-8000-000000000004','assigned',
-    'Revoked administrator is attempting to recreate an assignment.',
-    'UDA-REVIEW-000007');
-  RAISE EXCEPTION 'Revoked operator retained authority';
- EXCEPTION WHEN insufficient_privilege THEN NULL; END;
-END $$;
-ROLLBACK;
-SELECT 'PASS synthetic trusted mentor operator authorization, audit, revoke' AS result;
-)<>2 THEN
-  RAISE EXCEPTION 'Missing independent approval reference in protected audit'; END IF;
+ IF (SELECT count(*) FROM private.uda_mentor_operator_decisions WHERE approval_reference ~ '^UDA-REVIEW-[0-9]{6}$')<>2 THEN
+  RAISE EXCEPTION 'Missing approval references'; END IF;
  SELECT count(*) INTO n FROM private.uda_project_review_assignment_events
  WHERE submission_id='10000000-0000-4000-8000-000000000001';
  IF n<>2 THEN RAISE EXCEPTION 'Assignment event audit incomplete: %',n; END IF;
