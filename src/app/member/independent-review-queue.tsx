@@ -25,7 +25,7 @@ export default async function IndependentReviewQueue(){
  const available=new Map((submissions??[]).map(item=>[item.id,item]));
  return <section aria-labelledby="uda-independent-review-heading" style={{marginTop:"2rem"}}>
   <h3 id="uda-independent-review-heading">Independent project verification queue</h3>
-  <p>Inspect each project's evidence and recorded rubric before making a separate decision. No certificates are issued by this pilot.</p>
+  <p>Inspect each project’s evidence and recorded rubric before making a separate decision. No certificates are issued by this pilot.</p>
   {pending.length===0?<p>All accessible rubrics have an independent check.</p>:
   <ul>{pending.map(item=>{
    const submission=available.get(item.submission_id);
