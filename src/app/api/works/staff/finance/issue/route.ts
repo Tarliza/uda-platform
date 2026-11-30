@@ -6,7 +6,7 @@ export async function POST(request:NextRequest){
   role:"lead",keys:["invoiceId","reason"],
   rpc:"works_issue_controlled_invoice",success:"issued",
   valid:p=>typeof p.invoiceId==="string"&&financeUUID.test(p.invoiceId)&&financeReason(p.reason),
-  args:p=>({p_invoice:p.invoiceId,p_reason:p.reason.trim()}),
+  args:p=>({p_invoice:p.invoiceId,p_reason:(p.reason as string).trim()}),
   resultIsTable:false
  });
 }
