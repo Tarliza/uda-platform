@@ -17,7 +17,7 @@ export default async function ContactDetail({ params }: {
       process.env.WORKS_W2_DB_READY !== "true") notFound();
   const { id } = await params;
   if (!uuid.test(id)) notFound();
-  let supabase;
+  let supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>;
   try { supabase = await createSupabaseServerClient(); }
   catch { notFound(); }
   const { data: { user }, error: authError } = await supabase.auth.getUser();
