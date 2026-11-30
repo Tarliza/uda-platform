@@ -30,7 +30,9 @@ $files=@(
 'docs/sql/works_integration_private_artifacts_review.sql',
 'scripts/works/works-integration-artifacts-verify.sql',
 'docs/sql/works_integration_support_triage_review.sql',
-'scripts/works/works-integration-support-triage-verify.sql'
+'scripts/works/works-integration-support-triage-verify.sql',
+'docs/sql/works_client_identity_acceptance_review.sql',
+'scripts/works/works-client-identity-acceptance-verify.sql'
 )
 $repo=(Get-Location).Path
 if(-not(Test-Path(Join-Path $repo 'package.json'))) {throw 'Run from uda-platform repository root'}
