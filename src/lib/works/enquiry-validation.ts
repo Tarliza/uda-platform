@@ -34,7 +34,8 @@ export function validateEnquiryDraft(raw: unknown, approvedNoticeVersion?: strin
     return {ok: false, code: "invalid_timeframe"};
   if (body.budgetBand !== undefined && !budgetBands.has(body.budgetBand as string))
     return {ok: false, code: "invalid_budget_band"};
-  if (!approvedNoticeVersion || !isText(approvedNoticeVersion, 3, 64) ||\n    body.privacyConsent !== true || body.privacyNoticeVersion !== approvedNoticeVersion)
+  if (!approvedNoticeVersion || !isText(approvedNoticeVersion, 3, 64) ||
+    body.privacyConsent !== true || body.privacyNoticeVersion !== approvedNoticeVersion)
     return {ok: false, code: "privacy_gate_unapproved"};
   return {ok: true, value: body as EnquiryDraft};
 }
