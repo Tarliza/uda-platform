@@ -14,7 +14,8 @@ function error(status: number) {
  * on the server and RLS must independently authorize each returned row.
  */
 export async function GET(request: Request) {
-  if (process.env.WORKS_STAFF_QUEUE_ENABLED !== "true" ||\n      process.env.WORKS_W2_DB_READY !== "true") return error(503);
+  if (process.env.WORKS_STAFF_QUEUE_ENABLED !== "true" ||
+      process.env.WORKS_W2_DB_READY !== "true") return error(503);
   try {
     const supabase = await createSupabaseServerClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -28,7 +29,20 @@ export async function GET(request: Request) {
       .limit(1)
       .maybeSingle();
     if (grantError || !grant) return error(403);
-    const { searchParams } = new URL(request.url);\n    const stage = searchParams.get("stage");\n    if (stage && !["enquiry", "discovery"].includes(stage)) return error(403);\n    const pageRaw = searchParams.get("page") ?? "0";\n    if (!/^(0|[1-9][0-9]{0,2})$/.test(pageRaw)) return error(403);\n    const page = Number(pageRaw);\n    if (page > 100) return error(403);\n    let query = supabase.from("works_enquiries")\n      .select("id,service,goal,desired_pages,stage,created_at");\n    if (stage) query = query.eq("stage", stage);\n    const { data, error: queryError } = await query\n      .order("created_at", { ascending: false })\n      .order("id", { ascending: false })\n      .range(page * 25, page * 25 + 24);
+    const { searchParams } = new URL(request.url);
+    const stage = searchParams.get("stage");
+    if (stage && !["enquiry", "discovery"].includes(stage)) return error(403);
+    const pageRaw = searchParams.get("page") ?? "0";
+    if (!/^(0|[1-9][0-9]{0,2})$/.test(pageRaw)) return error(403);
+    const page = Number(pageRaw);
+    if (page > 100) return error(403);
+    let query = supabase.from("works_enquiries")
+      .select("id,service,goal,desired_pages,stage,created_at");
+    if (stage) query = query.eq("stage", stage);
+    const { data, error: queryError } = await query
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(page * 25, page * 25 + 24);
     if (queryError) return error(503);
     return NextResponse.json({ enquiries: data ?? [], page, hasMore: (data?.length ?? 0) === 25 }, { headers });
   } catch {
