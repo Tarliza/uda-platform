@@ -10,6 +10,11 @@ insert into public.works_completion_release_controls(operation,enabled)
 alter table public.works_completion_release_controls enable row level security;
 revoke all on public.works_completion_release_controls from public,anon,authenticated;
 
+-- Preserve identity and exact approved evidence of handover preparation.
+alter table public.works_handover_records
+ add column prepared_by uuid references auth.users(id),
+ add column handover_artifact_id uuid references public.works_project_artifacts(id);
+
 create table public.works_milestone_client_signoffs (
  milestone_id uuid primary key references public.works_project_milestones(id),
  artifact_id uuid not null references public.works_project_artifacts(id),
@@ -233,6 +238,7 @@ begin
  then return 'handover_file_missing'; end if;
  update public.works_handover_records
   set status='qa_ready',qa_reference=pg_catalog.btrim(p_qa_reference),
+   prepared_by=caller,handover_artifact_id=p_artifact,
    ownership_documented=true,access_transferred=true,
    backup_verified=true,support_acknowledged=true
   where project_id=p_project;
@@ -245,7 +251,7 @@ create function public.works_review_verified_handover(
  p_project uuid,p_reason text
 ) returns text language plpgsql security definer set search_path=''
 as $handover_review$
-declare caller uuid; issuer uuid;
+declare caller uuid; prepared_by uuid;
 begin
  caller:=auth.uid();
  if caller is null or p_project is null or p_reason is null or
@@ -258,9 +264,10 @@ begin
  where g.user_id=caller and g.active and g.role='reviewer'
   and a.project_id=p_project and a.active and a.project_role='reviewer')
  then return 'unauthorized'; end if;
- perform 1 from public.works_handover_records
+ select prepared_by into prepared_by from public.works_handover_records
   where project_id=p_project and status='qa_ready' for update;
  if not found then return 'not_ready'; end if;
+ if prepared_by=caller then return 'self_review_denied'; end if;
  insert into public.works_handover_independent_reviews(project_id,reviewer_id,reason)
  values(p_project,caller,pg_catalog.btrim(p_reason)) on conflict do nothing;
  if not found then return 'already_reviewed'; end if;
@@ -349,6 +356,15 @@ begin
    where r.project_id=p_project and g.active and g.role='reviewer'
     and a.active and a.project_role='reviewer' and r.reviewer_id<>caller)
  then return 'independent_review_revoked'; end if;
+ if not exists(
+  select 1 from public.works_handover_records h
+  join public.works_project_artifacts file on file.id=h.handover_artifact_id
+  join public.works_artifact_scan_evidence scanner on scanner.artifact_id=file.id
+  where h.project_id=p_project and file.project_id=p_project
+   and file.kind='handover' and file.scan_status='clean'
+   and file.rights_confirmed and file.client_share_approved
+   and scanner.verdict='clean'
+ ) then return 'verified_handover_file_revoked'; end if;
  if exists(select 1 from public.works_invoice_drafts i
   where i.project_id=p_project and i.status in
   ('issued','partially_paid','disputed'))
