@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import ProposalWorksheet from "./proposal-worksheet";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -51,6 +52,7 @@ export default async function WorksProposals({searchParams}:{
       <span> Page {page+1} </span>
       {(proposals?.length??0)===20&&page<100&&<Link href={`/works/staff/proposals?page=${page+1}`}>Next page</Link>}
     </nav>
-    <p className="note">Creating, issuing, accepting, modifying or paying for proposals is disabled until verified client identity, written acceptance and operations approval are implemented.</p>
+    <ProposalWorksheet/>
+    <p className="note">Creating, issuing, accepting, modifying or paying for proposals in the database is disabled until verified client identity, written acceptance and operations approval are implemented.</p>
   </div>;
 }
