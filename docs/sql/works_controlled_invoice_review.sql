@@ -25,6 +25,18 @@ create table public.works_invoice_independent_reviews (
 alter table public.works_invoice_independent_reviews enable row level security;
 revoke all on public.works_invoice_independent_reviews from public,anon,authenticated;
 
+-- Financial reviewer may inspect only the invoices belonging to projects where
+-- they have a CURRENT independent reviewer membership and live staff grant.
+create policy works_invoice_active_project_reviewer_read
+ on public.works_invoice_drafts for select to authenticated
+ using(exists(
+  select 1 from public.works_project_access a
+  join public.works_staff_grants g on g.user_id=a.user_id
+  where a.project_id=works_invoice_drafts.project_id
+   and a.user_id=(select auth.uid()) and a.active and a.project_role='reviewer'
+   and g.active and g.role='reviewer'
+ ));
+
 create function public.works_invoice_amount_digest(
  p_subtotal bigint,p_tax bigint,p_third_party bigint,
  p_terms text,p_due date
