@@ -55,6 +55,10 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f docs/sql/project_competency_review_20261130.sql
       - name: Verify independent assessment and learner isolation
         run: psql -X -v ON_ERROR_STOP=1 -f scripts/learning/project-competency-rls-verify.sql
+      - name: Apply owner-only assessment appeal intake schema
+        run: psql -X -v ON_ERROR_STOP=1 -f docs/sql/project_assessment_appeals_review_20261130.sql
+      - name: Verify appeal ownership, immutability and authorized queue access
+        run: psql -X -v ON_ERROR_STOP=1 -f scripts/learning/project-appeals-rls-verify.sql
 
   project-review-ui:
     name: Validate gated project-history interface
@@ -114,6 +118,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 "$database" -f "$GITHUB_WORKSPACE/docs/sql/project_submissions_review_20261129.sql"
           psql -X -v ON_ERROR_STOP=1 "$database" -f "$GITHUB_WORKSPACE/docs/sql/mentor_operator_review_20261129.sql"
           psql -X -v ON_ERROR_STOP=1 "$database" -f "$GITHUB_WORKSPACE/docs/sql/project_competency_review_20261130.sql"
+          psql -X -v ON_ERROR_STOP=1 "$database" -f "$GITHUB_WORKSPACE/docs/sql/project_assessment_appeals_review_20261130.sql"
           psql -X -v ON_ERROR_STOP=1 "$database" -f "$GITHUB_WORKSPACE/docs/sql/project_evidence_private_storage_review_20261129.sql"
           psql -X -v ON_ERROR_STOP=1 "$database" -f "$GITHUB_WORKSPACE/docs/sql/project_evidence_deletion_request_review_20261129.sql"
           export UDA_LOCAL_ANON_KEY
@@ -122,6 +127,7 @@ jobs:
           export UDA_PROJECT_SUBMISSIONS_PILOT=1
           export UDA_MENTOR_OPERATOR_PILOT=1
           export UDA_COMPETENCY_REVIEW_PILOT=1
+          export UDA_ASSESSMENT_APPEALS_PILOT=1
           export UDA_PRIVATE_STORAGE_PILOT=1
           export UDA_EVIDENCE_REMOVAL_REQUEST_PILOT=1
           export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
