@@ -2,7 +2,7 @@ name: Validate UDA public Learn candidate
 
 on:
   pull_request:
-    branches: [main, feat/works-lifecycle-foundation-20261130, feat/works-w3-proposals-20261130, feat/works-w4-supervised-delivery-20261130, feat/works-w5-commerce-aftercare-20261130]
+    branches: [main, feat/works-lifecycle-foundation-20261130, feat/works-w3-proposals-20261130, feat/works-w4-supervised-delivery-20261130, feat/works-w5-commerce-aftercare-20261130, feat/works-w6-release-acceptance-20261130]
   workflow_dispatch:
 
 permissions:
@@ -102,3 +102,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f docs/sql/works_w5_finance_aftercare_review.sql
           psql -v ON_ERROR_STOP=1 -f scripts/works/works-w5-isolation-verify.sql
           psql -v ON_ERROR_STOP=1 -f scripts/works/works-w5-support-create-verify.sql
+      - name: Verify cross-stage quotation issue and independent approval
+        run: |
+          psql -v ON_ERROR_STOP=1 -f docs/sql/works_integration_quote_issue_review.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/works/works-integration-quote-verify.sql
