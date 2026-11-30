@@ -41,6 +41,9 @@ export async function applyStaffAction(request:NextRequest,opts:{
   const supabase=await createSupabaseServerClient();
   const {data:{user},error:authError}=await supabase.auth.getUser();
   if(authError||!user)return blocked(401);
+  const {data:assurance,error:mfaError}=
+   await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if(mfaError||assurance?.currentLevel!=="aal2")return blocked(403);
   const {data:grant,error:grantError}=await supabase.from("works_staff_grants")
    .select("role").eq("user_id",user.id).eq("active",true)
    .eq("role",opts.role).limit(1).maybeSingle();
