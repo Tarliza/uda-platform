@@ -16,7 +16,10 @@ export async function POST(request:NextRequest){
  if(!trustedOrigin||request.headers.get("origin")!==trustedOrigin)return fail(403);
  const projectId=request.headers.get("x-works-project-id");
  const kind=request.headers.get("x-works-file-kind");
- const title=request.headers.get("x-works-file-title");
+ const encodedTitle=request.headers.get("x-works-file-title");
+ let title:string|null=null;
+ try{title=encodedTitle?decodeURIComponent(encodedTitle):null;}
+ catch{return fail(400);}
  const mime=request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
  if(!projectId||!WORKS_UUID.test(projectId)||!kind||!kinds.has(kind)||
     !title||title.trim().length<5||title.trim().length>160||
