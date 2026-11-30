@@ -7,6 +7,9 @@ if(-not (Test-Path 'package.json')){
 }
 $runner=Join-Path $PSScriptRoot 'run-disposable-acceptance.ps1'
 if(-not (Test-Path $runner)){throw "Missing disposable SQL runner: $runner"}
+Write-Host 'Preflight: detect PL/pgSQL record-variable/table-alias collisions'
+node --test scripts/works/completion-plpgsql-collisions.test.mjs
+if($LASTEXITCODE -ne 0){throw 'PL/pgSQL preflight failed; database suite not started'}
 Write-Host '1/5: Run ALL disposable PostgreSQL tests (temporary network-isolated container)'
 & $runner
 if(-not $?){throw 'Disposable SQL verification failed'}
