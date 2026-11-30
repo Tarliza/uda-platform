@@ -77,7 +77,28 @@ BEGIN
  SELECT count(*) INTO n FROM public.learner_project_submissions;
  IF n<>1 THEN RAISE EXCEPTION 'Authorized independent operator cannot see evidence: %',n; END IF;
 END $$;
-DO $$ BEGIN
+-- Simulate a truthful incomplete rubric. Independent staff must not mark it
+-- sufficient, even if the submitted rationale and approval reference look valid.
+RESET ROLE;
+UPDATE public.uda_project_rubric_assessments SET testing=false
+ WHERE id='20000000-0000-4000-8000-000000000001';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000005',true);
+DO $ BEGIN
+ BEGIN
+  PERFORM public.check_uda_project_competency(
+   '20000000-0000-4000-8000-000000000001','evidence_sufficient',
+   'The rubric does not demonstrate adequate repeatable testing, so a sufficient decision must be rejected.',
+   'UDA-VERIFICATION-REJECT001');
+  RAISE EXCEPTION 'Incomplete rubric was incorrectly marked sufficient';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $;
+RESET ROLE;
+UPDATE public.uda_project_rubric_assessments SET testing=true
+ WHERE id='20000000-0000-4000-8000-000000000001';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000005',true);
+DO $ BEGIN
  IF NOT public.check_uda_project_competency(
   '20000000-0000-4000-8000-000000000001','evidence_sufficient',
   'The separate check confirms the rubric evidence is adequately explained and testable, pending final governance.',
