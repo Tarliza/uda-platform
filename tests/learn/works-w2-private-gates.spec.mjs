@@ -28,3 +28,25 @@ test("W2 public Works page still makes no client intake promise",async ({page})=
   await expect(page.getByText("UDA Works is not yet accepting client projects.",{exact:false})).toBeVisible();
   await expect(page.locator("main form[action]")).toHaveCount(0);
 });
+
+test("W2 staff triage is unreachable without the approved deployment gates",async ({request})=>{
+  const response=await request.post("/api/works/staff/enquiries/triage",{
+    headers:{origin:"https://example.invalid"},
+    data:{enquiryId:"00000000-0000-4000-8000-000000000001",
+      reason:"Synthetic discovery review from automated browser tests"}
+  });
+  expect(response.status()).toBe(503);
+  expect(response.headers()["cache-control"]).toContain("no-store");
+  expect((await response.json()).error).toContain("not available");
+});
+
+test("W2 cannot be triggered by posting client-controlled privilege fields",async ({request})=>{
+  const response=await request.post("/api/works/enquiries",{
+    data:{service:"business_site",goal:"A simple synthetic project request with a complete description.",
+      desiredPages:"Home, About, Contact", contactName:"Example",
+      contactEmail:"example@example.invalid", role:"admin", stage:"accepted",
+      privacyNoticeVersion:"pending_approval",privacyConsent:true}
+  });
+  expect(response.status()).toBe(503);
+  expect(response.headers()["cache-control"]).toContain("no-store");
+});
