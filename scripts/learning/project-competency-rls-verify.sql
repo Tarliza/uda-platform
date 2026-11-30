@@ -140,5 +140,25 @@ BEGIN
  SELECT count(*) INTO n FROM public.uda_project_rubric_assessments;
  IF n<>0 THEN RAISE EXCEPTION 'Revoked mentor retained rubric access'; END IF;
 END $$;
+-- A revoked independent operator must immediately lose the ability to
+-- re-verify or write to any assessment, even with the same authenticated JWT.
+RESET ROLE;
+UPDATE private.role_assignments SET revoked_at=now()
+ WHERE user_id='00000000-0000-4000-8000-000000000005'
+   AND role_key='leadership_admin';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000005',true);
+DO $ BEGIN
+ IF public.current_uda_mentor_operator() THEN
+  RAISE EXCEPTION 'Revoked operator still authorized';
+ END IF;
+ BEGIN
+  PERFORM public.check_uda_project_competency(
+   '20000000-0000-4000-8000-000000000001','further_work_required',
+   'A previously authorized operator must not retain verification privileges after revocation.',
+   'UDA-VERIFICATION-REVOKED');
+  RAISE EXCEPTION 'Revoked operator used competency verification RPC';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $;
 ROLLBACK;
 SELECT 'PASS independent rubric, verification, owner visibility and reviewer revocation' AS result;
