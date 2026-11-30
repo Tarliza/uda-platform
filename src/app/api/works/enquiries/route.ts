@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { validateEnquiryDraft } from "@/lib/works/enquiry-validation";
+import { readBoundedJSON } from "@/lib/works/request-body";
 import { persistVerifiedEnquiry, readIntakeConfig, verifyTurnstile } from "@/lib/works/server-intake";
 
 export const dynamic = "force-dynamic";
@@ -12,28 +13,6 @@ const rejected = (status: number) => NextResponse.json(
   { error: "Enquiry could not be accepted." }, { status, headers },
 );
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-/** Do not trust Content-Length alone; reject streamed oversized bodies too. */
-async function readBoundedJSON(request: NextRequest, limit: number): Promise<unknown> {
-  if (Number(request.headers.get("content-length")) > limit) throw new Error("oversize");
-  if (!request.body) throw new Error("missing_body");
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  try {
-    while (true) {
-      const next = await reader.read();
-      if (next.done) break;
-      size += next.value.byteLength;
-      if (size > limit) { await reader.cancel(); throw new Error("oversize"); }
-      chunks.push(next.value);
-    }
-  } finally { reader.releaseLock(); }
-  const bytes = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
-  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-}
 
 /**
  * A public endpoint is NOT authorization to collect real enquiries.
