@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+
+/**
+ * Static defense-in-depth: explicit OFF-by-default configuration names must
+ * remain on every unfinished, commercially sensitive entry point.
+ * Does not replace runtime E2E, SQL RLS, or real-account authorization tests.
+ */
+const routes=[
+ ["src/app/api/works/enquiries/route.ts",["WORKS_INTAKE_ENABLED","WORKS_APPROVED_PRIVACY_NOTICE_VERSION"]],
+ ["src/app/works/request/page.tsx",["WORKS_INTAKE_ENABLED","WORKS_W2_DB_READY"]],
+ ["src/app/api/works/staff/enquiries/route.ts",["WORKS_STAFF_QUEUE_ENABLED","WORKS_W2_DB_READY"]],
+ ["src/app/api/works/staff/enquiries/triage/route.ts",["WORKS_STAFF_QUEUE_ENABLED","WORKS_W2_DB_READY"]],
+ ["src/app/api/works/internal/notifications/route.ts",["WORKS_OUTBOX_PROCESSOR_ENABLED","WORKS_W2_DB_READY"]],
+ ["src/app/api/works/staff/proposals/drafts/route.ts",["WORKS_W3_WRITES_ENABLED","WORKS_W3_DB_READY"]],
+ ["src/app/works/staff/proposals/page.tsx",["WORKS_W3_PROPOSALS_ENABLED","WORKS_W3_DB_READY"]],
+ ["src/app/api/works/staff/projects/open/route.ts",["WORKS_W4_WRITES_ENABLED","WORKS_W4_DB_READY"]],
+ ["src/app/api/works/projects/milestones/transition/route.ts",["WORKS_W4_WRITES_ENABLED","WORKS_W4_DB_READY"]],
+ ["src/app/works/client/page.tsx",["WORKS_W4_CLIENT_PORTAL_ENABLED","WORKS_W4_DB_READY"]],
+ ["src/app/works/staff/finance/page.tsx",["WORKS_W5_FINANCE_ENABLED","WORKS_W5_DB_READY"]],
+ ["src/app/works/staff/aftercare/page.tsx",["WORKS_W5_AFTERCARE_ENABLED","WORKS_W5_DB_READY"]],
+ ["src/app/api/works/projects/support/route.ts",["WORKS_W5_SUPPORT_WRITES_ENABLED","WORKS_W5_DB_READY"]],
+];
+test("every unfinished Works route retains independent server-side gate",()=>{
+ for(const [path,flags] of routes){
+  const src=readFileSync(new URL(`../../${path}`,import.meta.url),"utf8");
+  for(const flag of flags){
+   assert.match(src,new RegExp(`process\\.env\\.${flag}\\s*!==\\s*["']true["']`),
+     `${path} missing explicit default-OFF ${flag}`);
+  }
+ }
+});
+test("W6 review itself must not activate hosted operations",()=>{
+ const source=readFileSync(new URL("../../docs/release/works-w6-readiness.json",import.meta.url),"utf8");
+ const manifest=JSON.parse(source);
+ assert.equal(manifest.status,"NO_GO");
+ assert.equal(manifest.releaseCommit,null);
+ assert.equal(manifest.reviewer,null);
+});
