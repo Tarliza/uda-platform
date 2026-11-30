@@ -48,22 +48,8 @@ CREATE POLICY "assigned_verified_mentor_adds_one_independent_rubric" ON public.u
    WHERE a.submission_id=submission_id AND a.mentor_id=(SELECT auth.uid())
     AND a.revoked_at IS NULL AND s.learner_id<>(SELECT auth.uid())
     AND reviewer.account_status='active' AND reviewer.is_minor=false
-   AND EXISTS (
-     SELECT 1 FROM private.role_assignments r
-     WHERE r.user_id=a.reviewer_id AND r.role_key='verified_mentor'
-       AND r.scope_type='global' AND r.scope_id IS NULL AND r.revoked_at IS NULL
-   )
-   AND EXISTS (
-     SELECT 1 FROM public.project_review_assignments assignment
-     WHERE assignment.submission_id=s.id AND assignment.mentor_id=a.reviewer_id
-       AND assignment.revoked_at IS NULL
-   )
-   AND (
-     p_decision<>'evidence_sufficient' OR
-     (a.correctness AND a.explanation AND a.testing AND a.accessibility)
-   )
   )
- );
+);
 -- An independent authorized operator needs sufficient context to inspect the
 -- evidence and rubric. The operator may not be the project owner or reviewer.
 CREATE POLICY "independent_operator_reads_rubric" ON public.uda_project_rubric_assessments
@@ -142,6 +128,18 @@ BEGIN
    AND a.reviewer_id<>actor AND s.learner_id<>actor
    AND owner.account_status='active' AND owner.is_minor=false
    AND reviewer.account_status='active' AND reviewer.is_minor=false
+   AND EXISTS(
+     SELECT 1 FROM private.role_assignments r
+     WHERE r.user_id=a.reviewer_id AND r.role_key='verified_mentor'
+       AND r.scope_type='global' AND r.scope_id IS NULL AND r.revoked_at IS NULL
+   )
+   AND EXISTS(
+     SELECT 1 FROM public.project_review_assignments assn
+     WHERE assn.submission_id=s.id AND assn.mentor_id=a.reviewer_id
+       AND assn.revoked_at IS NULL
+   )
+   AND (p_decision<>'evidence_sufficient' OR
+     (a.correctness AND a.explanation AND a.testing AND a.accessibility))
  ) THEN
   RAISE EXCEPTION 'A distinct eligible independent verifier is required' USING ERRCODE='42501';
  END IF;
