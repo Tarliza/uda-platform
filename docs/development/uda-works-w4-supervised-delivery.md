@@ -20,13 +20,15 @@
 - Authenticated-but-default-off staff board `/works/staff/projects`, detail `/works/staff/projects/[id]` and separate client shell `/works/client`. The client shell remains inaccessible without a verified active client grant, which the current review schema explicitly refuses to create.
 - `works_open_delivery_project`: database function requiring current active lead authority, matching W3 accepted proposal + verified digest acceptance evidence and W2 accepted enquiry, then atomically creating a planning project, lead membership and audit event. The API `/api/works/staff/projects/open` adds separate disabled write gates, verified Auth, strict request validation and an origin check.
 - `scripts/works/works-w4-open-delivery-verify.sql` covers authorized opening, unauthorized roles, duplicate attempts, event attribution and rejection of unaccepted W3 proposals.
+- `works_advance_milestone` enforces project membership, distinct lead/contributor/reviewer actions, current-status checks, independent QA evidence, and an audit event written in the same transaction. **Final client approval intentionally returns `client_signoff_not_implemented`.**
+- `/api/works/projects/milestones/transition` adds independent default-off write gates, bounded JSON, exact trusted origin, verified Auth and membership lookup before the database revalidates access. `scripts/works/works-w4-milestone-verify.sql` tests positive progression, wrong-project denial, stale replay and missing client signoff.
 - No W4 accounts or client portal features are activated or exposed.
 
 ## Next implementation and acceptance gates
 - [x] Review-only database schema for projects, participants, milestones and audit events, with RLS and least-privilege tests. This is **not** an approved hosted migration.
 - [ ] Verify **latest exact-head CI** for disposable SQL cross-project isolation, revocation and authorized delivery opening, then test real Auth in an approved non-production Supabase.
 - [x] Default-off read-only staff board, client-only portal shell and gated trusted project-opening API implemented; no unverified signups or unsupervised minors. Real portal activation still requires identity invitations and external tests.
-- [ ] Atomic role grants and milestone transitions, signed change-control and independent client signoff evidence; concurrency, replay and audit tests.
+- [ ] Milestone transitions are implemented behind default-off gates with disposable tests; **real grant administration, signed change control, client signoff and multi-session concurrency/security acceptance** remain.
 - [ ] Private file storage with expiry/revocation, content checks, signed links and retention policies.
 - [ ] Approved project leads, privacy retention, safeguarding, escalation, and support ownership; formal owner review before any production activation.
 
