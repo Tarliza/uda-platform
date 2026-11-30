@@ -81,6 +81,7 @@ begin
  if not exists(select 1 from public.works_staff_grants
    where user_id=caller and active=true and role='intake')
  then return 'unauthorized'; end if;
+ if caller=p_client then return 'independence_required'; end if;
  select exists (
   select 1 from auth.users u
   join public.works_enquiry_contacts c on
@@ -122,7 +123,7 @@ begin
   where l.enquiry_id=p_enquiry for update;
  if not found or link.client_id<>p_client or link.revoked_at is not null
  then return 'identity_link_missing'; end if;
- if link.intake_verified_by=caller then return 'independence_required'; end if;
+ if link.intake_verified_by=caller or caller=p_client then return 'independence_required'; end if;
  if not exists(select 1 from public.works_staff_grants g
     where g.user_id=link.intake_verified_by and g.active=true and g.role='intake')
  then return 'intake_verifier_inactive'; end if;
@@ -252,6 +253,9 @@ begin
  if not exists(select 1 from public.works_staff_grants
     where user_id=caller and active=true and role='reviewer')
  then return 'unauthorized'; end if;
+ if exists(select 1 from public.works_client_quote_acknowledgements a
+ where a.proposal_id=p_proposal and a.client_id=caller)
+ then return 'independence_required'; end if;
  if not exists(select 1 from public.works_proposals p
  join public.works_client_quote_acknowledgements a on
     a.proposal_id=p.id and a.scope_digest=p.scope_digest
@@ -291,7 +295,8 @@ begin
     p.valid_until<current_date then return 'stale_or_ineligible'; end if;
  select * into link from public.works_client_identity_links
   where enquiry_id=p.enquiry_id and active=true and revoked_at is null;
- if not found or not exists(select 1 from public.works_staff_grants
+ if not found or caller=link.client_id then return 'client_link_inactive'; end if;
+ if not exists(select 1 from public.works_staff_grants
     where user_id=link.intake_verified_by and active=true and role='intake')
     or not exists(select 1 from public.works_staff_grants
     where user_id=link.lead_authorized_by and active=true and role='lead')
@@ -310,7 +315,8 @@ begin
  select r.reviewer_id into reviewer from public.works_client_capacity_reviews r
  join public.works_staff_grants g on g.user_id=r.reviewer_id
  where r.proposal_id=p.id and r.scope_digest=p.scope_digest
- and g.active=true and g.role='reviewer' and r.reviewer_id<>caller;
+ and g.active=true and g.role='reviewer' and r.reviewer_id<>caller
+ and r.reviewer_id<>link.client_id;
  if not found then return 'independent_capacity_missing'; end if;
  if not exists (
   select 1 from public.works_client_release_controls c
