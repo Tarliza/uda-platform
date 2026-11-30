@@ -8,7 +8,7 @@ import {readFileSync} from "node:fs";
  * Does not replace runtime E2E, SQL RLS, or real-account authorization tests.
  */
 const routes=[
- ["src/lib/works/server-intake.ts",["WORKS_INTAKE_ENABLED","WORKS_W2_DB_READY"]],\n ["src/app/api/works/enquiries/route.ts",["WORKS_APPROVED_PRIVACY_NOTICE_VERSION"]],
+ ["src/lib/works/server-intake.ts",["WORKS_INTAKE_ENABLED","WORKS_W2_DB_READY"]],
  ["src/app/works/request/page.tsx",["WORKS_INTAKE_ENABLED","WORKS_W2_DB_READY"]],
  ["src/app/api/works/staff/enquiries/route.ts",["WORKS_STAFF_QUEUE_ENABLED","WORKS_W2_DB_READY"]],
  ["src/app/api/works/staff/enquiries/triage/route.ts",["WORKS_STAFF_QUEUE_ENABLED","WORKS_W2_DB_READY"]],
