@@ -59,7 +59,7 @@ if($LASTEXITCODE -ne 0){throw 'Could not reload local PostgREST schema'}
 Start-Sleep -Seconds 2
 Push-Location $folder
 try{
- $envLines=@(& npx --yes supabase status -o env)
+ $envLines=@(& npx --yes supabase@2.39.2 status -o env)
  if($LASTEXITCODE -ne 0){throw 'Could not read local staging Supabase status'}
  $values=@{}
  foreach($line in $envLines){
