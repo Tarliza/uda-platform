@@ -24,6 +24,7 @@ create table public.works_proposals (
   created_at timestamptz not null default now(),
   issued_at timestamptz,
   unique(enquiry_id,version),
+  unique(id,scope_digest),
   check(status='draft' or issued_at is not null)
 );
 -- Client acknowledgement is a separate immutable item bound to one exact
@@ -31,6 +32,7 @@ create table public.works_proposals (
 create table public.works_proposal_acceptance_evidence (
   proposal_id uuid primary key references public.works_proposals(id),
   scope_digest text not null check(scope_digest ~ '^[a-f0-9]{64}$'),
+  foreign key (proposal_id,scope_digest) references public.works_proposals(id,scope_digest),
   client_evidence_ref text not null check(length(client_evidence_ref) between 12 and 500),
   identity_verified_at timestamptz not null,
   client_accepted_at timestamptz not null,
