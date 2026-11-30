@@ -24,7 +24,13 @@ export default function MentorOperatorForm(){
     <option value="assigned">Assign vetted reviewer</option>
     <option value="revoked">Revoke reviewer access</option>
    </select>
-   <label htmlFor="uda-admin-reason">Approval reference and reason</label>
+   <label htmlFor="uda-admin-approval">Independently authorized decision reference</label>
+   <input id="uda-admin-approval" name="approvalReference" required
+    autoComplete="off" pattern="UDA-[A-Z0-9-]{6,74}" maxLength={78}
+    placeholder="UDA-APPROVAL-000001"
+    style={{padding:".7rem",minHeight:44}}/>
+   <p>Enter an existing approval record reference. Typing a reference does not grant approval.</p>
+   <label htmlFor="uda-admin-reason">Vetting, conflict check and decision reason</label>
    <textarea id="uda-admin-reason" name="reason" minLength={20} maxLength={500}
     required rows={4} style={{padding:".7rem"}}
     placeholder="Record the independently verified approval, vetting decision and conflict check."/>
