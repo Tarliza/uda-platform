@@ -106,3 +106,7 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f docs/sql/works_integration_quote_issue_review.sql
           psql -v ON_ERROR_STOP=1 -f scripts/works/works-integration-quote-verify.sql
+      - name: Verify audited independent contributor assignment
+        run: |
+          psql -v ON_ERROR_STOP=1 -f docs/sql/works_integration_supervised_assignments_review.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/works/works-integration-assignment-verify.sql
