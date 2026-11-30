@@ -101,3 +101,4 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f docs/sql/works_w5_finance_aftercare_review.sql
           psql -v ON_ERROR_STOP=1 -f scripts/works/works-w5-isolation-verify.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/works/works-w5-support-create-verify.sql
