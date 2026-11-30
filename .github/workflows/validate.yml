@@ -136,3 +136,7 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f docs/sql/works_controlled_invoice_review.sql
           psql -v ON_ERROR_STOP=1 -f scripts/works/works-controlled-invoice-verify.sql
+      - name: Verify exact-client milestone and independent handover completion
+        run: |
+          psql -v ON_ERROR_STOP=1 -f docs/sql/works_client_signoff_handover_review.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/works/works-client-signoff-handover-verify.sql
