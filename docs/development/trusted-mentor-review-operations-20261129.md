@@ -10,7 +10,7 @@ The current SQL review candidate validates an active `verified_mentor` grant bef
 
 ## Trusted operations workflow
 
-1. Obtain an approved staff decision, reason, target account, exact submission, reviewer identity, and conflict-of-interest check. Preserve evidence of the approval **outside** public member data.
+1. Obtain an independently authorized staff decision with a separate `UDA-...` approval reference, reason, target account, exact submission, reviewer identity, and conflict-of-interest check. Preserve evidence of the approval **outside** public member data.
 2. Verify current `member_profiles` eligibility and `private.role_assignments` in a trusted, explicitly approved environment. Never accept a mentor role or assignment directly from a client form.
 3. Provision an approved global verified mentor grant through a dedicated trusted operator process. Assign the mentor to a specific submission through the authorized database/administrative path. Do not grant client INSERT/UPDATE access on assignment or role tables.
 4. Verify the assigned mentor sees only their approved submission. Check a second adult and an unapproved reviewer cannot read the work or private attachment.
@@ -19,9 +19,9 @@ The current SQL review candidate validates an active `verified_mentor` grant bef
 
 ## Audit and retention
 
-The SQL review candidate appends `assigned` and `revoked` events to `private.uda_project_review_assignment_events`, and file slot `reserved`/`confirmed` events to `private.uda_project_file_events`. Neither audit table is directly readable or writable by the authenticated REST role. These records capture technical transitions but **not** complete human approval evidence, operator accountability or full immutable retention.
+The protected operator action separately requires an external approval reference and a reason, and denies operations where the operator is the submission owner or the nominated reviewer. **A syntactically valid reference is not proof of approval:** staff must verify the referenced approval record outside the application. The SQL review candidate appends `assigned` and `revoked` events to `private.uda_project_review_assignment_events`, and file slot `reserved`/`confirmed` events to `private.uda_project_file_events`. Neither audit table is directly readable or writable by the authenticated REST role. These records capture technical transitions but **not** complete human approval evidence, operator accountability or full immutable retention.
 
-Before release: capture authorized operator ID, approval reference, reason, decision timestamp, separation-of-duties checks and revocation reason in a signed/append-only governance workflow. Restrict and monitor administrative credentials; specify retention and deletion/legal-hold procedures. Prohibit use with real learner submissions until independently reviewed.
+Before release: bind approval references to an independently verified, signed/append-only governance record; implement a second-person approval check, vetting attestation and conflict-declaration records. The draft audit captures operator ID, approval reference, reason and timestamp but cannot prove that a real human authorization exists. Restrict and monitor administrative credentials; specify retention and deletion/legal-hold procedures. Prohibit use with real learner submissions until independently reviewed.
 
 ## Acceptance and rollout
 
