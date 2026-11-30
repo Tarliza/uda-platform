@@ -15,6 +15,12 @@ values('invoice_issuance',false);
 alter table public.works_finance_release_controls enable row level security;
 revoke all on public.works_finance_release_controls from public,anon,authenticated;
 
+-- A controlled draft freezes the approved legal issuer and tax policy
+-- version. Existing W5 test-only drafts remain unapproved/null.
+alter table public.works_invoice_drafts
+ add column legal_issuer text,
+ add column tax_policy_version text;
+
 create table public.works_invoice_independent_reviews (
  invoice_id uuid primary key references public.works_invoice_drafts(id),
  reviewer_id uuid not null references auth.users(id),
@@ -97,10 +103,11 @@ begin
  then return query select null::uuid,'reference_conflict'::text; return; end if;
  insert into public.works_invoice_drafts(
   project_id,proposal_id,invoice_ref,description,currency,
-  subtotal_cents,tax_cents,third_party_cents,terms_version,due_on,created_by)
+  subtotal_cents,tax_cents,third_party_cents,terms_version,due_on,created_by,
+  legal_issuer,tax_policy_version)
  values(p_project,project.proposal_id,p_reference,pg_catalog.btrim(p_description),
   'ZAR',project.price_cents,p_tax,project.third_party_cents,
-  project.terms_version,p_due,caller)
+  project.terms_version,p_due,caller,issuer.legal_issuer,issuer.approved_tax_policy)
  returning id into inserted_id;
  insert into public.works_w5_events(project_id,actor_id,event_type,reason)
  values(p_project,caller,'invoice_drafted',pg_catalog.btrim(p_reason));
@@ -125,6 +132,12 @@ begin
  select * into invoice from public.works_invoice_drafts where id=p_invoice for update;
  if not found or invoice.status<>'draft' then return 'not_draft'; end if;
  if caller=invoice.created_by then return 'self_review_denied'; end if;
+ if not exists(select 1 from public.works_finance_release_controls
+   where operation='invoice_issuance' and enabled
+    and legal_issuer=invoice.legal_issuer
+    and approved_tax_policy=invoice.tax_policy_version
+    and approved_terms_version=invoice.terms_version)
+ then return 'policy_changed'; end if;
  if not exists(select 1 from public.works_staff_grants g
   join public.works_project_access a on a.user_id=g.user_id
   where g.user_id=caller and g.active and g.role='reviewer'
@@ -163,7 +176,15 @@ begin
  select * into invoice from public.works_invoice_drafts where id=p_invoice for update;
  if not found or invoice.status<>'approved_for_issue' then return 'not_approved'; end if;
  if invoice.terms_version<>issuer.approved_terms_version
+  or invoice.legal_issuer<>issuer.legal_issuer
+  or invoice.tax_policy_version<>issuer.approved_tax_policy
  then return 'terms_changed'; end if;
+ if not exists(select 1 from public.works_proposals q
+ where q.id=invoice.proposal_id and q.status='accepted'
+ and q.price_cents=invoice.subtotal_cents
+ and q.third_party_cents=invoice.third_party_cents
+ and q.terms_version=invoice.terms_version)
+ then return 'accepted_quote_changed'; end if;
  if not exists(select 1 from public.works_staff_grants g
   join public.works_project_access a on a.user_id=g.user_id
   where g.user_id=caller and g.active and g.role='lead'
