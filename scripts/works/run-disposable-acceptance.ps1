@@ -34,7 +34,9 @@ $files=@(
 'docs/sql/works_client_identity_acceptance_review.sql',
 'scripts/works/works-client-identity-acceptance-verify.sql',
 'docs/sql/works_client_project_portal_access_review.sql',
-'scripts/works/works-client-project-portal-verify.sql'
+'scripts/works/works-client-project-portal-verify.sql',
+'docs/sql/works_private_upload_workflow_review.sql',
+'scripts/works/works-private-upload-verify.sql'
 )
 $repo=(Get-Location).Path
 if(-not(Test-Path(Join-Path $repo 'package.json'))) {throw 'Run from uda-platform repository root'}
