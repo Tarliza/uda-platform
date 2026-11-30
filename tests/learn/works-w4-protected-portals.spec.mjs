@@ -17,3 +17,13 @@ test("W4 client portal is independently disabled and never exposes project data"
  expect(browser?.status()).toBe(404);
  await expect(page.getByRole("heading",{name:"Your project updates"})).toHaveCount(0);
 });
+
+test("W4 cannot open a delivery project while approval gates are disabled",async ({request})=>{
+ const response=await request.post("/api/works/staff/projects/open",{
+  headers:{origin:"https://example.invalid"},
+  data:{proposalId:"00000000-0000-4000-8000-000000000001",
+   projectCode:"SYN-W4-CHECK",reason:"Synthetic release denial test only"}
+ });
+ expect(response.status()).toBe(503);
+ expect(response.headers()["cache-control"]).toContain("no-store");
+});
