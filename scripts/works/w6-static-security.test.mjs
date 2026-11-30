@@ -36,6 +36,7 @@ const routes=[
  ["src/app/api/works/staff/files/approve/route.ts",["WORKS_PRIVATE_RIGHTS_APPROVAL_ENABLED","WORKS_PRIVATE_STORAGE_DB_READY"]],
  ["src/lib/works/finance-server.ts",["WORKS_CONTROLLED_FINANCE_ENABLED","WORKS_FINANCE_DB_READY"]],
  ["src/lib/works/completion-server.ts",["WORKS_CLIENT_HANDOVER_ENABLED","WORKS_COMPLETION_DB_READY"]],
+ ["src/app/api/works/staff/finance/paystack-sandbox/verify/route.ts",["WORKS_PAYSTACK_SANDBOX_ENABLED","WORKS_FINANCE_DB_READY"]],
 
 ];
 test("every unfinished Works route retains independent server-side gate",()=>{
