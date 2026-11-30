@@ -2,7 +2,7 @@ name: Validate UDA public Learn candidate
 
 on:
   pull_request:
-    branches: [main, feat/works-lifecycle-foundation-20261130, feat/works-w3-proposals-20261130, feat/works-w4-supervised-delivery-20261130, feat/works-w5-commerce-aftercare-20261130, feat/works-w6-release-acceptance-20261130, feat/works-private-uploads-20261130, feat/works-finance-issuance-20261130]
+    branches: [main, feat/works-lifecycle-foundation-20261130, feat/works-w3-proposals-20261130, feat/works-w4-supervised-delivery-20261130, feat/works-w5-commerce-aftercare-20261130, feat/works-w6-release-acceptance-20261130, feat/works-private-uploads-20261130, feat/works-finance-issuance-20261130, feat/works-client-signoff-handover-20261130]
   workflow_dispatch:
 
 permissions:
