@@ -26,7 +26,7 @@ test("public launch pages load without accounts and keep working at 320px",async
 test("public Works describes its limits; no checkout, account signup or client intake",async({page})=>{
  await page.goto("/works");
  await expect(page.getByText(/not yet accepting client projects/i)).toBeVisible();
- await expect(page.getByText(/no client contact details are collected here/i)).toHaveCount(0);
+ await expect(page.locator("form[action]")).toHaveCount(0);
  await expect(page.getByText(/nothing is sent to UDA/i)).toBeVisible();
  await expect(page.locator('input[type="password"],input[type="email"]')).toHaveCount(0);
  await expect(page.getByRole("button",{name:/pay|checkout|submit enquiry|create account/i})).toHaveCount(0);
