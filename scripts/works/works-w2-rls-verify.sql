@@ -20,7 +20,8 @@ end $audit$;
 
 insert into public.works_staff_grants(user_id,role,active)
   values ('00000000-0000-4000-8000-000000000001','intake',true),
-         ('00000000-0000-4000-8000-000000000003','reviewer',false);
+         ('00000000-0000-4000-8000-000000000003','reviewer',false),
+         ('00000000-0000-4000-8000-000000000004','lead',true);
 with added as (
   insert into public.works_enquiries(service,goal,desired_pages,consent_version)
     values ('business_site','A fictional client requires a brochure website for training.',
@@ -83,4 +84,18 @@ begin
  then raise exception 'Anonymous can read enquiries'; end if;
  raise notice 'PASS: anonymous role has no enquiry access';
 end $deny$;
+rollback;
+
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',true);
+do $restricted$
+declare n integer;
+begin
+ select count(*) into n from public.works_enquiries;
+ if n <> 1 then raise exception 'Active lead could not read general queue'; end if;
+ select count(*) into n from public.works_enquiry_contacts;
+ if n <> 0 then raise exception 'Active lead improperly accessed intake-only contact PII'; end if;
+ raise notice 'PASS: active non-intake staff may see summary, not contact PII';
+end $restricted$;
 rollback;
