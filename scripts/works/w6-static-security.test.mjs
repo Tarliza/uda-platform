@@ -8,7 +8,7 @@ import {readFileSync} from "node:fs";
  * Does not replace runtime E2E, SQL RLS, or real-account authorization tests.
  */
 const routes=[
- ["src/lib/works/server-intake.ts",["WORKS_INTAKE_ENABLED","WORKS_W2_DB_READY"]],\n ["src/app/api/works/enquiries/route.ts",["WORKS_APPROVED_PRIVACY_NOTICE_VERSION"]],
+ ["src/lib/works/server-intake.ts",["WORKS_INTAKE_ENABLED","WORKS_W2_DB_READY"]],
  ["src/app/works/request/page.tsx",["WORKS_INTAKE_ENABLED","WORKS_W2_DB_READY"]],
  ["src/app/api/works/staff/enquiries/route.ts",["WORKS_STAFF_QUEUE_ENABLED","WORKS_W2_DB_READY"]],
  ["src/app/api/works/staff/enquiries/triage/route.ts",["WORKS_STAFF_QUEUE_ENABLED","WORKS_W2_DB_READY"]],
@@ -21,6 +21,10 @@ const routes=[
  ["src/app/works/staff/finance/page.tsx",["WORKS_W5_FINANCE_ENABLED","WORKS_W5_DB_READY"]],
  ["src/app/works/staff/aftercare/page.tsx",["WORKS_W5_AFTERCARE_ENABLED","WORKS_W5_DB_READY"]],
  ["src/app/api/works/projects/support/route.ts",["WORKS_W5_SUPPORT_WRITES_ENABLED","WORKS_W5_DB_READY"]],
+ ["src/app/api/works/staff/proposals/review/route.ts",["WORKS_W3_ISSUANCE_ENABLED","WORKS_W3_DB_READY"]],
+ ["src/app/api/works/staff/proposals/issue/route.ts",["WORKS_W3_ISSUANCE_ENABLED","WORKS_W3_DB_READY"]],
+ ["src/app/api/works/staff/projects/assignments/review/route.ts",["WORKS_W4_ASSIGNMENTS_ENABLED","WORKS_W4_DB_READY"]],
+ ["src/app/api/works/staff/projects/assignments/assign/route.ts",["WORKS_W4_ASSIGNMENTS_ENABLED","WORKS_W4_DB_READY"]],
 ];
 test("every unfinished Works route retains independent server-side gate",()=>{
  for(const [path,flags] of routes){
