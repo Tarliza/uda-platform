@@ -1,0 +1,118 @@
+-- REVIEW-ONLY COMPETENCY EVIDENCE CANDIDATE. NOT a hosted migration.
+-- Adult-only pilot; no certificates, credential issuance, or progression unlocks.
+BEGIN;
+CREATE TABLE public.uda_project_rubric_assessments(
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  submission_id uuid NOT NULL UNIQUE REFERENCES public.learner_project_submissions(id) ON DELETE CASCADE,
+  reviewer_id uuid NOT NULL REFERENCES auth.users(id),
+  correctness boolean NOT NULL,
+  explanation boolean NOT NULL,
+  testing boolean NOT NULL,
+  accessibility boolean NOT NULL,
+  observations text NOT NULL CHECK (length(trim(observations)) BETWEEN 40 AND 2000
+    AND observations !~ '[[:cntrl:]]'),
+  recommendation text NOT NULL DEFAULT 'independent_check_requested'
+    CHECK (recommendation='independent_check_requested'),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.uda_project_rubric_assessments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.uda_project_rubric_assessments FORCE ROW LEVEL SECURITY;
+REVOKE ALL ON public.uda_project_rubric_assessments FROM PUBLIC,anon,authenticated,service_role;
+GRANT SELECT,INSERT ON public.uda_project_rubric_assessments TO authenticated;
+CREATE POLICY "eligible_learner_reads_own_rubric" ON public.uda_project_rubric_assessments
+ FOR SELECT TO authenticated USING (
+  EXISTS(
+   SELECT 1 FROM public.learner_project_submissions s
+   JOIN public.member_profiles p ON p.user_id=s.learner_id
+   WHERE s.id=submission_id AND s.learner_id=(SELECT auth.uid())
+    AND p.account_status='active' AND p.is_minor=false
+  )
+ );
+CREATE POLICY "currently_assigned_mentor_reads_rubric" ON public.uda_project_rubric_assessments
+ FOR SELECT TO authenticated USING (
+  reviewer_id=(SELECT auth.uid()) AND (SELECT private.current_uda_verified_mentor())
+  AND EXISTS(
+   SELECT 1 FROM public.project_review_assignments a
+   JOIN public.member_profiles p ON p.user_id=a.mentor_id
+   WHERE a.submission_id=submission_id AND a.mentor_id=(SELECT auth.uid())
+    AND a.revoked_at IS NULL AND p.account_status='active' AND p.is_minor=false
+  )
+ );
+CREATE POLICY "assigned_verified_mentor_adds_one_independent_rubric" ON public.uda_project_rubric_assessments
+ FOR INSERT TO authenticated WITH CHECK (
+  reviewer_id=(SELECT auth.uid()) AND (SELECT private.current_uda_verified_mentor())
+  AND EXISTS(
+   SELECT 1 FROM public.project_review_assignments a
+   JOIN public.learner_project_submissions s ON s.id=a.submission_id
+   JOIN public.member_profiles reviewer ON reviewer.user_id=a.mentor_id
+   WHERE a.submission_id=submission_id AND a.mentor_id=(SELECT auth.uid())
+    AND a.revoked_at IS NULL AND s.learner_id<>(SELECT auth.uid())
+    AND reviewer.account_status='active' AND reviewer.is_minor=false
+  )
+ );
+-- Immutable by design: neither authenticated nor browser roles can UPDATE/DELETE.
+CREATE TABLE public.uda_project_independent_checks(
+ assessment_id uuid PRIMARY KEY REFERENCES public.uda_project_rubric_assessments(id),
+ verifier_id uuid NOT NULL REFERENCES auth.users(id),
+ decision text NOT NULL CHECK (decision IN ('evidence_sufficient','further_work_required')),
+ rationale text NOT NULL CHECK (length(trim(rationale)) BETWEEN 40 AND 2000
+   AND rationale !~ '[[:cntrl:]]'),
+ approval_reference text NOT NULL CHECK(approval_reference ~ '^UDA-[A-Z0-9-]{6,74}$'),
+ decided_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.uda_project_independent_checks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.uda_project_independent_checks FORCE ROW LEVEL SECURITY;
+REVOKE ALL ON public.uda_project_independent_checks FROM PUBLIC,anon,authenticated,service_role;
+GRANT SELECT ON public.uda_project_independent_checks TO authenticated;
+CREATE POLICY "owner_can_read_own_independent_check" ON public.uda_project_independent_checks
+ FOR SELECT TO authenticated USING (
+  EXISTS(
+   SELECT 1 FROM public.uda_project_rubric_assessments a
+   JOIN public.learner_project_submissions s ON s.id=a.submission_id
+   JOIN public.member_profiles p ON p.user_id=s.learner_id
+   WHERE a.id=assessment_id AND s.learner_id=(SELECT auth.uid())
+    AND p.account_status='active' AND p.is_minor=false
+  )
+ );
+-- A distinct leadership operator must verify current evidence. This operation
+-- is not proof of real approval; the reference must be checked outside the app.
+CREATE FUNCTION public.check_uda_project_competency(
+ p_assessment_id uuid, p_decision text, p_rationale text, p_approval_reference text
+) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $independent$
+DECLARE actor uuid := auth.uid();
+BEGIN
+ IF actor IS NULL OR NOT public.current_uda_mentor_operator() THEN
+  RAISE EXCEPTION 'Not authorized to verify review evidence' USING ERRCODE='42501';
+ END IF;
+ IF p_assessment_id IS NULL OR p_decision IS NULL
+    OR p_decision NOT IN ('evidence_sufficient','further_work_required')
+    OR p_rationale IS NULL OR length(trim(p_rationale)) NOT BETWEEN 40 AND 2000
+    OR p_rationale ~ '[[:cntrl:]]'
+    OR p_approval_reference IS NULL
+    OR p_approval_reference !~ '^UDA-[A-Z0-9-]{6,74}$' THEN
+  RAISE EXCEPTION 'Invalid independent verification' USING ERRCODE='22023';
+ END IF;
+ IF NOT EXISTS(
+  SELECT 1 FROM public.uda_project_rubric_assessments a
+  JOIN public.learner_project_submissions s ON s.id=a.submission_id
+  JOIN public.member_profiles owner ON owner.user_id=s.learner_id
+  JOIN public.member_profiles reviewer ON reviewer.user_id=a.reviewer_id
+  WHERE a.id=p_assessment_id
+   AND a.reviewer_id<>actor AND s.learner_id<>actor
+   AND owner.account_status='active' AND owner.is_minor=false
+   AND reviewer.account_status='active' AND reviewer.is_minor=false
+ ) THEN
+  RAISE EXCEPTION 'A distinct eligible independent verifier is required' USING ERRCODE='42501';
+ END IF;
+ INSERT INTO public.uda_project_independent_checks(
+  assessment_id,verifier_id,decision,rationale,approval_reference)
+ VALUES(p_assessment_id,actor,p_decision,trim(p_rationale),p_approval_reference);
+ RETURN true;
+END;
+$independent$;
+REVOKE ALL ON FUNCTION public.check_uda_project_competency(uuid,text,text,text)
+ FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.check_uda_project_competency(uuid,text,text,text)
+ TO authenticated;
+COMMIT;
