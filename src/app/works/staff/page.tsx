@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import TriageEnquiry from "./triage-enquiry";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -13,7 +14,8 @@ export const metadata: Metadata = {
  * Do not use a client-side role claim or user-editable metadata.
  */
 export default async function WorksStaffQueue() {
-  if (process.env.WORKS_STAFF_QUEUE_ENABLED !== "true") notFound();
+  if (process.env.WORKS_STAFF_QUEUE_ENABLED !== "true" ||
+      process.env.WORKS_W2_DB_READY !== "true") notFound();
   let supabase;
   try { supabase = await createSupabaseServerClient(); }
   catch { notFound(); }
@@ -30,14 +32,16 @@ export default async function WorksStaffQueue() {
   return <div className="container content">
     <div className="eyebrow">UDA Works · Restricted operations</div>
     <h1>Private enquiry queue</h1>
-    <p>Read-only overview for approved, currently authorized team members. No client contact details or attachments appear here. All changes require an audited operator workflow.</p>
+    <p>Restricted overview for approved, currently authorized team members. No client contact details or attachments appear here. Intake operators may initiate a logged discovery review; other project changes are unavailable.</p>
     {enquiries?.length ? <ul>
       {enquiries.map(item=><li key={item.id}>
         <strong>{String(item.service)}</strong> · {String(item.stage)}
         <p>{String(item.goal)}</p>
         <p><small>Requested pages: {String(item.desired_pages)}</small></p>
+        {grant.role === "intake" && item.stage === "enquiry" &&
+          <TriageEnquiry enquiryId={String(item.id)}/>}
       </li>)}
     </ul> : <p>No enquiries to review.</p>}
-    <p className="note">This queue does not accept or assign projects, issue quotations, change stages or initiate payments.</p>
+    <p className="note">This queue does not accept client submissions, assign developers, issue quotations or initiate payments. Starting discovery requires a verified operator and an atomic audit record.</p>
   </div>;
 }
