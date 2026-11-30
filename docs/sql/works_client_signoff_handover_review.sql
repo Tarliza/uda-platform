@@ -84,6 +84,8 @@ begin
    and intake.active and intake.role='intake'
    and approving_lead.active and approving_lead.role='lead')
  then return 'verified_client_missing'; end if;
+ insert into public.works_handover_records(project_id)
+ values(p_project) on conflict(project_id) do nothing;
  update public.works_projects set stage='delivery' where id=p_project;
  insert into public.works_project_events(project_id,actor_id,event_type,reason)
  values(p_project,caller,'delivery_started',pg_catalog.btrim(p_reason));
