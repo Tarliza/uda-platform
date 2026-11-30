@@ -7,7 +7,10 @@ begin;
 -- bypassing Next.js feature flags. Only privileged migrations may change it.
 create table public.works_client_release_controls (
  operation text primary key check(operation='client_workflow'),
- enabled boolean not null default false
+ enabled boolean not null default false,
+ approved_terms_version text check(approved_terms_version is null or length(approved_terms_version) between 3 and 64),
+ approved_terms_url text check(approved_terms_url is null or approved_terms_url like 'https://%'),
+ check(not enabled or (approved_terms_version is not null and approved_terms_url is not null))
 );
 insert into public.works_client_release_controls(operation,enabled)
  values('client_workflow',false);
@@ -213,6 +216,12 @@ begin
  if not exists(select 1 from public.works_client_release_controls
     where operation='client_workflow' and enabled=true)
  then return 'disabled'; end if;
+ if not exists (
+  select 1 from public.works_client_release_controls c
+  where c.operation='client_workflow' and c.enabled
+    and c.approved_terms_version=p_terms
+    and c.approved_terms_url like 'https://%'
+ ) then return 'unapproved_terms'; end if;
  select count(*) into match_count from public.works_read_client_quote(p_proposal) q
  where q.scope_digest=p_digest and q.terms_version=p_terms;
  if match_count<>1 then return 'quote_not_authorized'; end if;
@@ -303,6 +312,12 @@ begin
  where r.proposal_id=p.id and r.scope_digest=p.scope_digest
  and g.active=true and g.role='reviewer' and r.reviewer_id<>caller;
  if not found then return 'independent_capacity_missing'; end if;
+ if not exists (
+  select 1 from public.works_client_release_controls c
+  where c.operation='client_workflow' and c.enabled
+    and c.approved_terms_version=p.terms_version
+    and c.approved_terms_url like 'https://%'
+ ) then return 'unapproved_terms'; end if;
  if not exists(select 1 from public.works_enquiries
    where id=p.enquiry_id and stage in ('feasibility','proposal'))
  then return 'invalid_enquiry_stage'; end if;
