@@ -15,12 +15,17 @@
 ## Current first increment
 - `scripts/works/w4-delivery-contract.mjs` provides *pure advisory* assignment and milestone transition validation. It does not grant project permissions, collect personal data, assign work or confirm a real signature.
 - `scripts/works/w4-delivery-contract.test.mjs` asserts conflict, qualification, independent supervision, minor restrictions, blocker handling, QA and client-signoff gates.
-- No W4 account, client portal or project APIs are activated or exposed.
+- Review-only W4 database schema in `docs/sql/works_w4_delivery_review.sql`: project summaries, scoped memberships, milestones, and private audit events with RLS. Default browser sessions cannot write records. A strict temporary database check blocks **all active client grants** until independently verified client invitations exist.
+- `scripts/works/works-w4-rls-verify.sql` runs anonymous, unrelated-project, revoked membership, direct-write denial and staff-without-project-access checks using synthetic identities.
+- Authenticated-but-default-off staff board `/works/staff/projects`, detail `/works/staff/projects/[id]` and separate client shell `/works/client`. The client shell remains inaccessible without a verified active client grant, which the current review schema explicitly refuses to create.
+- `works_open_delivery_project`: database function requiring current active lead authority, matching W3 accepted proposal + verified digest acceptance evidence and W2 accepted enquiry, then atomically creating a planning project, lead membership and audit event. The API `/api/works/staff/projects/open` adds separate disabled write gates, verified Auth, strict request validation and an origin check.
+- `scripts/works/works-w4-open-delivery-verify.sql` covers authorized opening, unauthorized roles, duplicate attempts, event attribution and rejection of unaccepted W3 proposals.
+- No W4 accounts or client portal features are activated or exposed.
 
 ## Next implementation and acceptance gates
-- [ ] Review-only W4 proposal for project, participants, milestones, evidence, assignment and append-only audit schema, all RLS and least-privilege scoped.
-- [ ] Disposable SQL tests proving cross-project isolation, revocation and wrong-role denial; real Auth integration only in approved non-production Supabase.
-- [ ] Private staff project board, client-only read-only portal, independently gated service APIs, no unverified signups or unsupervised minors.
+- [x] Review-only database schema for projects, participants, milestones and audit events, with RLS and least-privilege tests. This is **not** an approved hosted migration.
+- [ ] Verify **latest exact-head CI** for disposable SQL cross-project isolation, revocation and authorized delivery opening, then test real Auth in an approved non-production Supabase.
+- [x] Default-off read-only staff board, client-only portal shell and gated trusted project-opening API implemented; no unverified signups or unsupervised minors. Real portal activation still requires identity invitations and external tests.
 - [ ] Atomic role grants and milestone transitions, signed change-control and independent client signoff evidence; concurrency, replay and audit tests.
 - [ ] Private file storage with expiry/revocation, content checks, signed links and retention policies.
 - [ ] Approved project leads, privacy retention, safeguarding, escalation, and support ownership; formal owner review before any production activation.
