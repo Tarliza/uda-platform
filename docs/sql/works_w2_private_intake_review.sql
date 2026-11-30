@@ -52,6 +52,18 @@ grant select (id,service,goal,desired_pages,stage,created_at) on public.works_en
 create policy works_grants_self_read on public.works_staff_grants
   for select to authenticated
   using ((select auth.uid()) = user_id);
+-- Only actively authorized intake operators may access client contact details.
+-- Other staff roles receive no contact rows, even when they can see queue summaries.
+grant select (enquiry_id,contact_name,contact_email)
+  on public.works_enquiry_contacts to authenticated;
+create policy works_contacts_intake_read on public.works_enquiry_contacts
+  for select to authenticated
+  using (exists (
+    select 1 from public.works_staff_grants g
+    where g.user_id = (select auth.uid()) and g.active is true
+      and g.role = 'intake'
+  ));
+
 create policy works_enquiries_staff_read on public.works_enquiries
   for select to authenticated
   using (exists (
