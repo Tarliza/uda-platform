@@ -30,7 +30,9 @@ jobs:
         run: node --test scripts/learning/*.test.mjs
       - name: Verify UDA Works lifecycle approval gates
         run: node --test scripts/works/*.test.mjs
-      - name: Verify W6 no-go release decision and evidence checklist\n        run: node scripts/works/w6-verify-no-go.mjs\n      - name: Verify approved original logo integrity
+      - name: Verify W6 no-go release decision and evidence checklist
+        run: node scripts/works/w6-verify-no-go.mjs
+      - name: Verify approved original logo integrity
         run: node --test scripts/brand/*.test.mjs
       - name: Typecheck
         run: npm run typecheck
@@ -118,3 +120,11 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f docs/sql/works_integration_support_triage_review.sql
           psql -v ON_ERROR_STOP=1 -f scripts/works/works-integration-support-triage-verify.sql
+      - name: Verify genuine Auth-linked client quotation and revocation flow (disposable)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f docs/sql/works_client_identity_acceptance_review.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/works/works-client-identity-acceptance-verify.sql
+      - name: Verify W4 client project isolation and instant revocation (disposable)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f docs/sql/works_client_project_portal_access_review.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/works/works-client-project-portal-verify.sql

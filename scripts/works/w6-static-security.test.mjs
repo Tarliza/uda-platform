@@ -17,7 +17,7 @@ const routes=[
  ["src/app/works/staff/proposals/page.tsx",["WORKS_W3_PROPOSALS_ENABLED","WORKS_W3_DB_READY"]],
  ["src/app/api/works/staff/projects/open/route.ts",["WORKS_W4_WRITES_ENABLED","WORKS_W4_DB_READY"]],
  ["src/app/api/works/projects/milestones/transition/route.ts",["WORKS_W4_WRITES_ENABLED","WORKS_W4_DB_READY"]],
- ["src/app/works/client/page.tsx",["WORKS_W4_CLIENT_PORTAL_ENABLED","WORKS_W4_DB_READY"]],
+ ["src/app/works/client/page.tsx",["WORKS_W4_CLIENT_PORTAL_ENABLED","WORKS_CLIENT_IDENTITY_DB_READY","WORKS_W4_DB_READY"]],
  ["src/app/works/staff/finance/page.tsx",["WORKS_W5_FINANCE_ENABLED","WORKS_W5_DB_READY"]],
  ["src/app/works/staff/aftercare/page.tsx",["WORKS_W5_AFTERCARE_ENABLED","WORKS_W5_DB_READY"]],
  ["src/app/api/works/projects/support/route.ts",["WORKS_W5_SUPPORT_WRITES_ENABLED","WORKS_W5_DB_READY"]],
@@ -26,6 +26,12 @@ const routes=[
  ["src/app/api/works/staff/projects/assignments/review/route.ts",["WORKS_W4_ASSIGNMENTS_ENABLED","WORKS_W4_DB_READY"]],
  ["src/app/api/works/staff/projects/assignments/assign/route.ts",["WORKS_W4_ASSIGNMENTS_ENABLED","WORKS_W4_DB_READY"]],
  ["src/app/api/works/staff/support/transition/route.ts",["WORKS_W5_SUPPORT_TRIAGE_ENABLED","WORKS_W5_DB_READY"]],
+ ["src/lib/works/client-approval-server.ts",["WORKS_CLIENT_APPROVALS_ENABLED","WORKS_CLIENT_IDENTITY_DB_READY"]],
+ ["src/app/api/works/client/quotes/[id]/route.ts",["WORKS_CLIENT_QUOTES_ENABLED","WORKS_CLIENT_IDENTITY_DB_READY"]],
+ ["src/app/api/works/client/quotes/[id]/acknowledge/route.ts",["WORKS_CLIENT_ACCEPTANCE_ENABLED","WORKS_CLIENT_IDENTITY_DB_READY"]],
+ ["src/app/works/client/quotes/[id]/page.tsx",["WORKS_CLIENT_QUOTES_ENABLED","WORKS_CLIENT_IDENTITY_DB_READY"]],
+ ["src/app/api/works/staff/projects/client-access/grant/route.ts",["WORKS_W4_CLIENT_GRANTS_ENABLED","WORKS_CLIENT_IDENTITY_DB_READY"]],
+
 ];
 test("every unfinished Works route retains independent server-side gate",()=>{
  for(const [path,flags] of routes){
