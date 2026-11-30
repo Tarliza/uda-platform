@@ -10,6 +10,11 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{id:stri
    process.env.WORKS_CLIENT_QUOTES_ENABLED!=="true"||
    process.env.WORKS_CLIENT_IDENTITY_DB_READY!=="true"||
    process.env.WORKS_W3_DB_READY!=="true")return fail(503);
+ const approvedTerms=process.env.WORKS_APPROVED_COMMERCIAL_TERMS_URL;
+ const approvedVersion=process.env.WORKS_APPROVED_COMMERCIAL_TERMS_VERSION;
+ if(!approvedTerms||!approvedVersion)return fail(503);
+ try{if(new URL(approvedTerms).protocol!=="https:")return fail(503);}
+ catch{return fail(503);}
  const origin=process.env.WORKS_CLIENT_TRUSTED_ORIGIN;
  if(!origin||request.headers.get("origin")!==origin)return fail(403);
  if(!request.headers.get("content-type")?.startsWith("application/json"))return fail(415);
@@ -24,6 +29,7 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{id:stri
   !/^[a-f0-9]{64}$/.test(item.scopeDigest)||
   typeof item.termsVersion!=="string"||
   item.termsVersion.length<3||item.termsVersion.length>64)return fail(400);
+ if(item.termsVersion!==approvedVersion)return fail(409);
  try{
   const client=await createSupabaseServerClient();
   const {data:{user},error:authError}=await client.auth.getUser();
