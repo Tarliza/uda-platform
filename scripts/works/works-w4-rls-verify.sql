@@ -27,7 +27,7 @@ with base as (
   'Synthetic separate project to test strict cross-project isolation.',
   '{"deliverables":["Responsive page"],"exclusions":["No payments"],"dependencies":["Copy provided"],"milestones":[{"sequence":1,"label":"Preview","acceptanceCriteria":"Review accessible preview"}],"revisionsIncluded":1,"supportDays":5}'::jsonb,
   'ZAR',10000,0,'test-terms','test-privacy','2027-01-31',
-  '00000000-0000-4000-8000-000000000004'::uuid from base returning id
+  '00000000-0000-4000-8000-000000000004'::uuid from base b returning id
 )
 insert into public.works_projects(proposal_id,code,title)
 select proposal_id,'SYN-W4-ONE','Synthetic client delivery alpha' from base
