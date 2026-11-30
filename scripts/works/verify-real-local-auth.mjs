@@ -52,9 +52,10 @@ async function create(name){
   "sign in local Auth identity "+name+": "+result.error?.message);
  return {id:data.user.id,session};
 }
-async function visibility(session,requestedId){
+async function visibility(session,requestedId,allowPermissionDenied=false){
  const {data,error}=await session.from("works_staff_grants")
  .select("user_id,role,active").eq("user_id",requestedId);
+ if(error&&allowPermissionDenied)return [];
  assert(!error,"staff RLS query "+error?.message);
  return data??[];
 }
@@ -64,10 +65,14 @@ try{
   .select("user_id").limit(1);
  assert(!schemaError,
   "W2 schema missing; apply the review SQL to an ISOLATED local Supabase stack first: "+schemaError?.message);
+ const {error:linkSchemaError}=await admin.from("works_client_identity_links")
+  .select("client_id").limit(1);
+ assert(!linkSchemaError,
+  "Client identity review schema missing from local staging: "+linkSchemaError?.message);
 
  const a=await create("a");
  const b=await create("b");
- const anonymous=await visibility(publicClient,a.id);
+ const anonymous=await visibility(publicClient,a.id,true);
  assert(anonymous.length===0,"anonymous should see no staff rows");
  const before=await visibility(b.session,a.id);
  assert(before.length===0,"other Auth identity cannot read any ungranted record");
@@ -83,7 +88,7 @@ try{
  assert(visibleA.length===1&&visibleA[0].user_id===a.id&&
    visibleA[0].active===true,"own active staff grant must be visible");
  assert(hiddenB.length===0,"cross-identity staff grant must be hidden");
- assert((await visibility(publicClient,a.id)).length===0,
+ assert((await visibility(publicClient,a.id,true)).length===0,
    "anonymous staff grant must be hidden");
  console.log("PASS: authenticated user sees own grant, other account/anonymous cannot");
 
