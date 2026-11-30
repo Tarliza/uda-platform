@@ -128,4 +128,64 @@ revoke all on function public.works_open_delivery_project(uuid,text,text)
 grant execute on function public.works_open_delivery_project(uuid,text,text)
  to authenticated;
 
+
+-- W4 controlled milestone progression: verified current project membership,
+-- optimistic status matching and atomic event. No client sign-off, milestone
+-- approval, payments, uploads or public messaging are authorized here.
+create function public.works_advance_milestone(
+ p_id uuid,p_expected_status text,p_next_status text,
+ p_reason text,p_review_evidence text default null
+) returns text
+language plpgsql security definer set search_path = ''
+as $advance$
+declare
+ caller uuid;
+ current_status text;
+ owning_project uuid;
+ member_role text;
+ updated_id uuid;
+begin
+ caller:=auth.uid();
+ if caller is null or p_id is null or p_expected_status is null or
+   p_next_status is null or p_reason is null or
+   length(pg_catalog.btrim(p_reason)) not between 12 and 500
+ then return 'invalid'; end if;
+ select m.status,m.project_id into current_status,owning_project
+  from public.works_project_milestones m
+  join public.works_projects p on p.id=m.project_id
+  where m.id=p_id and p.stage='delivery'
+  for update of m;
+ if not found then return 'not_in_delivery'; end if;
+ select a.project_role into member_role
+  from public.works_project_access a
+  where a.project_id=owning_project and a.user_id=caller and a.active is true;
+ if member_role is null or member_role='client' then return 'unauthorized'; end if;
+ if current_status<>p_expected_status then return 'stale_status'; end if;
+ if p_next_status='approved' then return 'client_signoff_not_implemented'; end if;
+ if not (
+  (current_status='planned' and p_next_status='in_progress' and member_role='lead') or
+  (current_status='in_progress' and p_next_status='internal_review' and member_role='contributor') or
+  (current_status='internal_review' and p_next_status='in_progress' and member_role='lead') or
+  (current_status='internal_review' and p_next_status='client_review' and member_role='reviewer' and
+   p_review_evidence is not null and length(pg_catalog.btrim(p_review_evidence)) between 12 and 500) or
+  (current_status='client_review' and p_next_status='in_progress' and member_role='lead') or
+  (current_status in ('planned','in_progress','internal_review','client_review') and
+   p_next_status='blocked' and member_role in ('lead','contributor','reviewer')) or
+  (current_status='blocked' and p_next_status='in_progress' and member_role='lead')
+ ) then return 'transition_denied'; end if;
+ update public.works_project_milestones
+  set status=p_next_status,updated_at=pg_catalog.now()
+  where id=p_id and status=current_status returning id into updated_id;
+ if updated_id is null then return 'stale_status'; end if;
+ insert into public.works_project_events(project_id,actor_id,event_type,reason)
+ values(owning_project,caller,'milestone_'||p_next_status,
+  'Milestone '||p_id::text||': '||pg_catalog.btrim(p_reason));
+ return 'transition_recorded';
+end
+$advance$;
+revoke all on function public.works_advance_milestone(uuid,text,text,text,text)
+ from public,anon,authenticated;
+grant execute on function public.works_advance_milestone(uuid,text,text,text,text)
+ to authenticated;
+
 commit;
