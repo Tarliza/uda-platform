@@ -9,7 +9,9 @@ test("UDA Learn presents complete production courses without claiming unavailabl
   await page.goto("/learn");
   await expect(page.getByRole("heading",{level:1,name:"Learn by building."})).toBeVisible();
   await expect(page.getByRole("navigation",{name:"Learning pathways"}).locator("article.card")).toHaveCount(3);
-  await expect(page.getByText("cloud-saved progress, mentor assessment and certificates are not yet available",{exact:false})).toBeVisible();
+  await expect(page.getByText("Account-based progress is undergoing controlled acceptance testing and is not generally available.",{exact:false})).toBeVisible();
+  await expect(page.getByRole("link",{name:"Open your member workspace"})).toHaveAttribute("href","/member");
+  await expect(page.getByText("Mentor assessment and verified certificates are not yet available",{exact:false})).toBeVisible();
   for(const [slug,name] of pathways){
     const card=page.locator("article.card").filter({hasText:name});
     await expect(card.getByRole("link",{name:"Explore the full four-unit course"})).toHaveAttribute("href",`/learn/${slug}/course`);
