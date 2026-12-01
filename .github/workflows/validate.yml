@@ -28,6 +28,8 @@ jobs:
         run: node --test scripts/lib/provisioning-validation.test.mjs
       - name: Test isolated learning workflow and competency review contracts
         run: node --test scripts/learning/*.test.mjs
+      - name: Verify member profile validation against existing schema contract
+        run: node --test scripts/member/*.test.mjs
       - name: Verify approved original logo integrity
         run: node --test scripts/brand/*.test.mjs
       - name: Typecheck
@@ -76,3 +78,39 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f docs/sql/learning_foundation_review.sql
       - name: Verify private table permissions and cross-learner integrity
         run: psql -v ON_ERROR_STOP=1 -f scripts/learning/learning-foundation-verify.sql
+
+  member-username-rls:
+    name: Disposable PostgreSQL member username authorization
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: synthetic_ci_only_password
+          POSTGRES_DB: uda_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d uda_ci_only"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 6
+    env:
+      PGPASSWORD: synthetic_ci_only_password
+      PGHOST: localhost
+      PGUSER: postgres
+      PGDATABASE: uda_ci_only
+    steps:
+      - name: Checkout test branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Create synthetic roles, users and real reviewed identity policies
+        run: |
+          psql -v ON_ERROR_STOP=1 -f scripts/member/username-rls-bootstrap.sql
+          psql -v ON_ERROR_STOP=1 -f docs/sql/identity_foundation_review.sql
+      - name: Verify own-row update, no role escalation and anonymous deny
+        run: psql -v ON_ERROR_STOP=1 -f scripts/member/username-rls-verify.sql
