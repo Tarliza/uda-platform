@@ -28,6 +28,8 @@ jobs:
         run: node --test scripts/lib/provisioning-validation.test.mjs
       - name: Test isolated learning workflow and competency review contracts
         run: node --test scripts/learning/*.test.mjs
+      - name: Verify UDA Works lifecycle approval gates
+        run: node --test scripts/works/*.test.mjs
       - name: Verify approved original logo integrity
         run: node --test scripts/brand/*.test.mjs
       - name: Typecheck
@@ -76,3 +78,11 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f docs/sql/learning_foundation_review.sql
       - name: Verify private table permissions and cross-learner integrity
         run: psql -v ON_ERROR_STOP=1 -f scripts/learning/learning-foundation-verify.sql
+      - name: Verify W2 private enquiry queue isolation (disposable database only)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f scripts/works/db-auth-test-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f docs/sql/works_w2_private_intake_review.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/works/works-w2-rls-verify.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/works/works-w2-intake-verify.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/works/works-w2-triage-verify.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/works/works-w2-outbox-verify.sql
