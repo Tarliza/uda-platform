@@ -1,9 +1,19 @@
 import type { Metadata, Viewport } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
+  openGraph: {
+    type: "website",
+    siteName: "Unified Digital Alliance",
+    title: "Unified Digital Alliance",
+    description: "Uniting Talent. Building Futures. Technology education, community collaboration and digital services.",
+    images: [{ url: "/brand/uda-icon-512.png", width: 512, height: 512, alt: "Unified Digital Alliance" }],
+  },
+  twitter: { card: "summary", title: "Unified Digital Alliance" },
   title: { default: "Unified Digital Alliance", template: "%s | UDA" },
   description: "Uniting Talent. Building Futures. Technology education, community collaboration and digital services.",
   applicationName: "Unified Digital Alliance",
@@ -44,6 +54,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="container">
             <Brand />
             <p>Uniting Talent. Building Futures.</p>
+            <p><Link href="/privacy" style={{ color: "white", textDecoration: "underline", textUnderlineOffset: ".2em" }}>Privacy</Link></p>
             <p>UDA is in development. Services, partnerships and programmes described here are planned and are not yet operational.</p>
           </div>
         </footer>
