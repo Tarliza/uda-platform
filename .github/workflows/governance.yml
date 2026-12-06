@@ -123,9 +123,10 @@ jobs:
           set -euo pipefail
           mkdir "$RUNNER_TEMP/uda-totp-ci"
           cd "$RUNNER_TEMP/uda-totp-ci"
-          cli=(npx --yes supabase@3.4.0)
+          cli=(npx --yes supabase@2.39.2)
           export SUPABASE_INTERNAL_IMAGE_REGISTRY=ghcr.io
           "${cli[@]}" init
+          test -f supabase/config.toml || { echo "Disposable Supabase config missing after init"; exit 1; }
           # Local Supabase ships with TOTP enrollment/verification DISABLED. Enabling it is required;
           # a missing or disabled [auth.mfa.totp] block is the most likely cause of an MFA enrollment
           # failure on a disposable stack. This step fails loudly if the setting cannot be applied.
