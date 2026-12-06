@@ -11,7 +11,6 @@ const PATHWAYS = Object.freeze({
   "python-programming": Object.freeze(["start-from-zero","strings-and-input","conditions","functions"]),
   "data-analysis": Object.freeze(["start-from-zero","clean-tables","averages-and-comparisons","charts-and-reporting"]),
 });
-const progress = Object.freeze(["not_started","in_progress","completed"]);
 const validKey = value => typeof value === "string" && /^[A-Za-z0-9_-]{16,128}$/.test(value);
 const validRevision = value => Number.isSafeInteger(value) && value >= 0;
 const frozenError = reason => Object.freeze({ok:false,reason,wrote:false});

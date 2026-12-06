@@ -1,0 +1,146 @@
+name: Validate UDA governance, appeals and certificates
+on:
+  pull_request:
+    branches: [main, 'integrate/**']
+  push:
+    branches: ['integrate/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: uda-governance-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  governance-database:
+    name: Disposable PostgreSQL governance, certificate and rollback tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: synthetic_ci_only_password
+          POSTGRES_DB: uda_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d uda_ci_only"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 6
+    env:
+      PGPASSWORD: synthetic_ci_only_password
+      PGHOST: localhost
+      PGUSER: postgres
+      PGDATABASE: uda_ci_only
+    steps:
+      - name: Checkout proposed changes
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - name: Install PostgreSQL 16 client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: TOTP generator matches RFC 6238 vectors
+        run: node --test scripts/governance/totp.test.mjs
+      - name: Staff-action validation and safe-error unit tests
+        run: node --test src/lib/uda-rpc.test.mjs
+      - name: Establish disposable synthetic Auth and identity foundation
+        run: |
+          set -euo pipefail
+          for f in scripts/learning/db-test-fixture.sql scripts/learning/learning-progress-auth-fixture.sql \
+                   docs/sql/identity_foundation_review.sql docs/sql/project_submissions_review_20261129.sql \
+                   docs/sql/mentor_operator_review_20261129.sql docs/sql/project_competency_review_20261130.sql \
+                   docs/sql/project_assessment_appeals_review_20261130.sql; do
+            psql -X -v ON_ERROR_STOP=1 -f "$f"
+          done
+      - name: Apply governance controls
+        run: psql -X -v ON_ERROR_STOP=1 -f docs/sql/governance_controls_review_20261202.sql
+      - name: Apply appeal adjudication and certificate schema
+        run: psql -X -v ON_ERROR_STOP=1 -f docs/sql/appeals_and_certificates_review_20261202.sql
+      - name: Verify governance (MFA freshness, two-person approvals, audit, roles)
+        run: psql -X -v ON_ERROR_STOP=1 -f scripts/governance/governance-rls-verify.sql
+      - name: Verify appeals, controlled reassessment and certificates
+        run: psql -X -v ON_ERROR_STOP=1 -f scripts/governance/appeals-certificates-rls-verify.sql
+      - name: Verify approvals cannot be replayed by concurrent requests
+        run: scripts/governance/approval-concurrency-test.sh
+  governance-migration-rehearsal:
+    name: Atomic migration and rollback rehearsal
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: synthetic_ci_only_password
+          POSTGRES_DB: uda_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d uda_ci_only"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 6
+    env:
+      PGPASSWORD: synthetic_ci_only_password
+      PGHOST: localhost
+      PGUSER: postgres
+      PGDATABASE: uda_ci_only
+    steps:
+      - name: Checkout proposed changes
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL 16 client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Rehearse forward migration, refused unsafe rollback, exact restore and re-apply
+        run: scripts/governance/migration-rehearsal.sh
+  governance-real-totp:
+    name: Real local GoTrue TOTP enrollment, aal2 claims, two-person flow and recovery
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout proposed changes
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Unit-test the TOTP config helper
+        run: python3 scripts/governance/enable-local-totp.test.py
+      - name: Run real TOTP integration against a disposable Supabase stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/uda-totp-ci"
+          cd "$RUNNER_TEMP/uda-totp-ci"
+          cli=(npx --yes supabase@3.4.0)
+          export SUPABASE_INTERNAL_IMAGE_REGISTRY=ghcr.io
+          "${cli[@]}" init
+          # Local Supabase ships with TOTP enrollment/verification DISABLED. Enabling it is required;
+          # a missing or disabled [auth.mfa.totp] block is the most likely cause of an MFA enrollment
+          # failure on a disposable stack. This step fails loudly if the setting cannot be applied.
+          python3 "$GITHUB_WORKSPACE/scripts/governance/enable-local-totp.py" supabase/config.toml
+          trap '"${cli[@]}" stop --no-backup >/dev/null' EXIT
+          "${cli[@]}" start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit >/dev/null
+          database=postgres://postgres:postgres@127.0.0.1:54322/postgres
+          for f in identity_foundation_review learner_unit_progress_review project_submissions_review_20261129 \
+                   mentor_operator_review_20261129 project_competency_review_20261130 \
+                   project_assessment_appeals_review_20261130 governance_controls_review_20261202 \
+                   appeals_and_certificates_review_20261202; do
+            psql -X -v ON_ERROR_STOP=1 "$database" -f "$GITHUB_WORKSPACE/docs/sql/$f.sql"
+          done
+          export UDA_DISPOSABLE_SUPABASE_AUTH=1 UDA_LOCAL_ANON_KEY UDA_LOCAL_SERVICE_KEY
+          UDA_LOCAL_ANON_KEY=$("${cli[@]}" status -o json | jq -er '.ANON_KEY')
+          UDA_LOCAL_SERVICE_KEY=$("${cli[@]}" status -o json | jq -er '.SERVICE_ROLE_KEY')
+          cd "$GITHUB_WORKSPACE"
+          node --test scripts/governance/totp-mfa.integration.mjs

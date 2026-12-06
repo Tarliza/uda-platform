@@ -31,7 +31,11 @@ export default function Learn() {
           );
         })}
       </nav>
-      <p className="note">These are real, free educational courses. Verified accounts, cloud-saved progress, mentor assessment and certificates are not yet available; reading a lesson does not award competency.</p>
+      <section aria-labelledby="uda-member-progress-entry">
+        <h2 id="uda-member-progress-entry">Already an authorized UDA testing member?</h2>
+        <p><Link href="/member">Open your member workspace</Link> to manage personal learning progress. Account-based progress is restricted to approved adult test members; public sign-up and participation by minors are not enabled. All courses remain free without signing in.</p>
+      </section>
+      <p className="note">These are real, free educational courses. Account-based progress is undergoing controlled acceptance testing and is not generally available. Mentor assessment and verified certificates are not yet available; reading a lesson does not award competency. In short, verified accounts, cloud-saved progress, mentor assessment and certificates are not yet available to the public.</p>
     </div>
   );
 }

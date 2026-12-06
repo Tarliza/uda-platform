@@ -14,3 +14,15 @@ The user approved temporarily using the hosted UDA Supabase database as a **deve
 **Still unimplemented:** account creation, registration and age/guardian verification, profile directory access, activity-based viewer checks, email verification, MFA, role delegation/revocation authorization, confidential Works audit and security responses, institutional/club data. No real users or public enrollment until these are ready.
 
 After SQL application, verify via `identity_foundation_verify.sql`, Supabase security advisors, inspection of Data API settings, and actual distinct authenticated-JWT negative/positive tests. Passing schema/permission metadata checks does **not** prove all RLS behavior.
+
+## Governance, appeals and certificates (added 2026-12-02)
+
+Apply **after** the six files above, in this order, only to a disposable database until the owner approves a hosted migration:
+
+7. `governance_controls_review_20261202.sql` — feature flags (all OFF), TOTP freshness, two-person single-use approvals, append-only audit, staff and account lifecycle.
+8. `appeals_and_certificates_review_20261202.sql` — independent appeal decisions, one controlled reassessment, certificates, disputes, revocation, public verification.
+
+Verification (disposable `uda_ci_only` database): `scripts/governance/governance-rls-verify.sql`, `scripts/governance/appeals-certificates-rls-verify.sql`,
+`scripts/governance/approval-concurrency-test.sh`, `scripts/governance/migration-rehearsal.sh`.
+Rollback: `rollback_governance_and_certificates_20261202.sql` (refuses to destroy records without `SET uda.confirm_destroy_records = 'yes'`).
+Runbook: `docs/release/uda-learn-activation-runbook.md`.

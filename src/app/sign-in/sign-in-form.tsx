@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
-export default function SignInForm() {
+export default function SignInForm({ notice }: { notice: "reset-done" | "link-invalid" | null }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -53,6 +54,9 @@ export default function SignInForm() {
         {busy ? "Signing in…" : "Sign in"}
       </button>
       {message && <p role="alert">{message}</p>}
+      {notice === "reset-done" ? <p role="status">Your password was changed and all sessions were ended. Sign in with the new password.</p> : null}
+      {notice === "link-invalid" ? <p role="alert">That link is invalid or has expired. Request a new one.</p> : null}
+      <p><Link href="/sign-in/forgot">Forgot your password?</Link></p>
       <p>New account creation is not available yet.</p>
     </form>
   );

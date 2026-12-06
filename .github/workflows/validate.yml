@@ -78,3 +78,161 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f docs/sql/learning_foundation_review.sql
       - name: Verify private table permissions and cross-learner integrity
         run: psql -v ON_ERROR_STOP=1 -f scripts/learning/learning-foundation-verify.sql
+
+  adult-course-progress-rls:
+    name: Disposable PostgreSQL authenticated course progress
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: synthetic_ci_only_password
+          POSTGRES_DB: uda_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d uda_ci_only"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 6
+    env:
+      PGPASSWORD: synthetic_ci_only_password
+      PGHOST: localhost
+      PGUSER: postgres
+      PGDATABASE: uda_ci_only
+    steps:
+      - name: Checkout candidate branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Create isolated user fixtures and learning progress policy
+        run: |
+          psql -v ON_ERROR_STOP=1 -f scripts/learning/db-test-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/learning/learning-progress-auth-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f docs/sql/identity_foundation_review.sql
+          psql -v ON_ERROR_STOP=1 -f docs/sql/learner_unit_progress_review.sql
+      - name: Verify adult owner, minor, pending, revoked and cross-account authorization
+        run: psql -v ON_ERROR_STOP=1 -f scripts/learning/learning-progress-rls-verify.sql
+
+  authenticated-progress-api:
+    name: Disposable JWT and PostgREST progress end-to-end
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: synthetic_ci_only_password
+          POSTGRES_DB: uda_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d uda_ci_only"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 6
+    env:
+      PGPASSWORD: synthetic_ci_only_password
+      PGHOST: 127.0.0.1
+      PGUSER: postgres
+      PGDATABASE: uda_ci_only
+    steps:
+      - name: Checkout candidate branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Set up disposable foundation, Auth and progress policies
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f scripts/learning/db-test-fixture.sql
+          psql -X -v ON_ERROR_STOP=1 -f scripts/learning/learning-progress-auth-fixture.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/sql/identity_foundation_review.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/sql/learner_unit_progress_review.sql
+          psql -X -v ON_ERROR_STOP=1 -f scripts/learning/api-progress-fixture.sql
+      - name: Verify valid JWT ownership and immediate revocation over HTTP
+        shell: bash
+        run: |
+          set -euo pipefail
+          export UDA_DISPOSABLE_PROGRESS_API=1
+          export UDA_CI_JWT_SECRET="$(openssl rand -hex 32)"
+          docker run --detach --name uda-ci-progress-api --network host \
+            -e PGRST_DB_URI=postgres://uda_ci_progress_api:disposable_progress_only@127.0.0.1:5432/uda_ci_only \
+            -e PGRST_DB_SCHEMAS=public \
+            -e PGRST_DB_ANON_ROLE=anon \
+            -e PGRST_JWT_SECRET="$UDA_CI_JWT_SECRET" \
+            -e PGRST_SERVER_HOST=127.0.0.1 -e PGRST_SERVER_PORT=35431 \
+            postgrest/postgrest:v12.2.12
+          trap 'docker rm -f uda-ci-progress-api >/dev/null' EXIT
+          curl --silent --show-error --fail --retry 15 --retry-connrefused \
+            --retry-delay 1 --max-time 3 http://127.0.0.1:35431/ >/dev/null
+          node --test scripts/learning/api-progress-auth.integration.mjs
+
+  local-supabase-auth-progress:
+    name: Real disposable Supabase Auth session and progress integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout candidate branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Run local Supabase Auth, Data API and progress tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/uda-auth-progress-ci"
+          cd "$RUNNER_TEMP/uda-auth-progress-ci"
+          cli=(npx --yes supabase@2.39.2)
+          "${cli[@]}" init
+          trap '"${cli[@]}" stop --no-backup >/dev/null' EXIT
+          "${cli[@]}" start -x studio,storage-api,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta,inbucket >/dev/null
+          database=postgres://postgres:postgres@127.0.0.1:54322/postgres
+          psql -X -v ON_ERROR_STOP=1 "$database" -f "$GITHUB_WORKSPACE/docs/sql/identity_foundation_review.sql"
+          psql -X -v ON_ERROR_STOP=1 "$database" -f "$GITHUB_WORKSPACE/docs/sql/learner_unit_progress_review.sql"
+          export UDA_LOCAL_ANON_KEY
+          UDA_LOCAL_ANON_KEY=$("${cli[@]}" status -o json | jq -er '.ANON_KEY')
+          export UDA_DISPOSABLE_SUPABASE_AUTH=1
+          node --test "$GITHUB_WORKSPACE/scripts/learning/local-supabase-auth-progress.integration.mjs"
+
+  local-member-browser-e2e:
+    name: Real UDA member browser saves with disposable Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout candidate branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install Chromium for browser acceptance
+        run: npx playwright install --with-deps chromium --only-shell
+      - name: Exercise actual Next.js member UI against local Supabase Auth
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/uda-member-browser-ci"
+          cd "$RUNNER_TEMP/uda-member-browser-ci"
+          cli=(npx --yes supabase@2.39.2)
+          "${cli[@]}" init
+          trap '"${cli[@]}" stop --no-backup >/dev/null' EXIT
+          "${cli[@]}" start -x studio,storage-api,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta,inbucket >/dev/null
+          database=postgres://postgres:postgres@127.0.0.1:54322/postgres
+          psql -X -v ON_ERROR_STOP=1 "$database" -f "$GITHUB_WORKSPACE/docs/sql/identity_foundation_review.sql"
+          psql -X -v ON_ERROR_STOP=1 "$database" -f "$GITHUB_WORKSPACE/docs/sql/learner_unit_progress_review.sql"
+          export UDA_LOCAL_ANON_KEY
+          UDA_LOCAL_ANON_KEY=$("${cli[@]}" status -o json | jq -er '.ANON_KEY')
+          export UDA_DISPOSABLE_SUPABASE_BROWSER=1
+          export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$UDA_LOCAL_ANON_KEY"
+          cd "$GITHUB_WORKSPACE"
+          npm run build
+          npx playwright test --config tests/integration/playwright.config.mjs
