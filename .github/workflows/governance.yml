@@ -35,7 +35,7 @@ jobs:
       PGDATABASE: uda_ci_only
     steps:
       - name: Checkout proposed changes
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Set up Node
@@ -93,7 +93,7 @@ jobs:
       PGDATABASE: uda_ci_only
     steps:
       - name: Checkout proposed changes
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Install PostgreSQL 16 client
@@ -106,7 +106,7 @@ jobs:
     timeout-minutes: 35
     steps:
       - name: Checkout proposed changes
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Set up Node
