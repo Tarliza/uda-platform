@@ -8,6 +8,7 @@ export default defineConfig({
   use: { baseURL, reducedMotion: "reduce" },
   projects: [
     { name: "small-screen-no-js", use: { viewport: { width: 320, height: 640 }, javaScriptEnabled: false } },
+    { name: "small-screen-js", use: { viewport: { width: 320, height: 640 } } },
     { name: "desktop", use: { viewport: { width: 1280, height: 800 } } },
   ],
   webServer: {

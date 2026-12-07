@@ -23,7 +23,6 @@ const transitions = Object.freeze({
 
 const goodKey = (s) => typeof s === "string" && s.length >= 1 && s.length <= 128 &&
   s.trim() === s && !/[\u0000-\u001f\u007f]/.test(s);
-const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
 
 export function inspectSyntheticLearningTransition(input = {}) {
   if (input === null || typeof input !== "object" || Array.isArray(input)) input = {};
