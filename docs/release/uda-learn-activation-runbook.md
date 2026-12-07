@@ -39,10 +39,10 @@ Vercel → Project → Settings → Environment Variables (Production):
 | `NEXT_PUBLIC_SUPABASE_URL` | project URL | public |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | publishable key | public by design |
 | `NEXT_PUBLIC_SITE_URL` | `https://uda-platform-eight.vercel.app` | no trailing slash |
-| `NEXT_PUBLIC_CONTACT_EMAIL` | a monitored UDA mailbox | shown in footer and privacy page |
+| Approved privacy contact | owner-designated monitored channel | publish in the privacy notice before admitting learners; no Resend integration |
 | `UDA_*_PILOT` | **leave unset** | existing pilot gates stay off until each feature is approved |
 
-**Never** set a service-role/secret key, database password or JWT secret in Vercel or in GitHub.
+**Never** expose a service-role/secret key, database password or JWT secret to browser bundles or commit them to GitHub. Existing integration-managed server credentials must not be used by this candidate; review their necessity separately before removal.
 Operator tools use a secret only in the operator's own shell session.
 
 ## 4. Supabase dashboard checklist (do before any flag is enabled)
@@ -67,8 +67,7 @@ raised without custom SMTP; no point-in-time recovery or downloadable daily back
 ## 5. Migration sequence (hosted, only after owner approval)
 
 Each file is a single transaction (`BEGIN … COMMIT`) so a failure changes nothing. Apply in this order, in the
-Supabase SQL editor or `psql`, **after the backup in §6**. Files 1–6 are already applied to the hosted development
-project; confirm with `docs/sql/identity_foundation_verify.sql` before adding 7–8.
+Supabase SQL editor or `psql`, **after the backup in §6**. Do not assume files 1–6 are already applied to the hosted project. Inspect the actual schema, functions, grants, policies and migration history read-only; reconcile each reviewed migration against that inventory. The earlier hosted inventory showed identity and progress tables only. Apply only confirmed missing migrations, in dependency order, after an approved backup and restore rehearsal.
 
 1. `identity_foundation_review.sql`
 2. `learner_unit_progress_review.sql`
