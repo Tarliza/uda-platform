@@ -40,13 +40,17 @@ async function session(label) {
  assert.match(signed.payload.access_token,/^[\w.-]+$/);
  return {...signed.payload,user:created.payload};
 }
-function provision(user,username,status,isMinor=false) {
+function provision(user,username,status,isMinor=false,verifiedAdult=status==="active"&&!isMinor) {
  // UUIDs are produced by local GoTrue, never accepted from HTTP user input.
  assert.match(user.id,/^[0-9a-f-]{36}$/i);
  assert.match(username,/^[a-z][a-z0-9_]{2,29}$/);
  assert.ok(["pending","active"].includes(status));
  sql("INSERT INTO public.member_profiles(user_id,username,account_status,is_minor) "+
   "VALUES ('"+user.id+"','"+username+"','"+status+"',"+isMinor+")");
+ if(verifiedAdult){
+  sql("INSERT INTO private.member_identity(user_id,date_of_birth,adult_verified_at,identity_verified_at) "+
+   "VALUES ('"+user.id+"','1980-01-01',now(),now())");
+ }
 }
 const table="/rest/v1/learner_unit_progress";
 const row=(id,unit="intro",status="in_progress",revision=0)=>({
@@ -61,10 +65,12 @@ test("real local GoTrue issued and refreshed sessions obey protected progress RL
  const b=await session("progress-b");
  const p=await session("progress-pending");
  const m=await session("progress-minor");
+ const u=await session("progress-unverified");
  provision(a.user,"auth_alex","active");
  provision(b.user,"auth_bella","active");
  provision(p.user,"auth_pending","pending");
  provision(m.user,"auth_minor","active",true);
+ provision(u.user,"auth_unverified","active",false,false);
 
  const who=await req("/auth/v1/user",a.access_token);
  assert.equal(who.status,200);
@@ -80,7 +86,7 @@ test("real local GoTrue issued and refreshed sessions obey protected progress RL
  assert.equal(aRead.payload.length,1);
  assert.equal((await get(b.access_token)).payload.length,0);
 
- for(const blocked of [p,m]){
+ for(const blocked of [p,m,u]){
   assert.deepEqual((await get(blocked.access_token)).payload,[]);
   const denied=await req(table,blocked.access_token,"POST",row(blocked.user.id),"return=representation");
   assert.ok([401,403].includes(denied.status),JSON.stringify(denied));

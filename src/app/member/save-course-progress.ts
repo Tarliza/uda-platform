@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { hasVerifiedAdultEligibility } from "@/lib/learning-eligibility";
 import { getCourse } from "@/app/learn/course-units";
 
 export type ProgressSaveState = { status:"idle"|"success"|"error"; message:string };
@@ -38,11 +39,7 @@ export async function saveOwnCourseProgress(
     if (authError || !user || user.is_anonymous) {
       return {status:"error",message:"Sign in again to save progress."};
     }
-    const {data:profile,error:profileError}=await supabase
-      .from("member_profiles")
-      .select("account_status,is_minor")
-      .eq("user_id",user.id).maybeSingle();
-    if(profileError || profile?.account_status!=="active" || profile.is_minor!==false) {
+    if(!await hasVerifiedAdultEligibility(supabase)) {
       return {status:"error",message:"Saved progress is not enabled for this account."};
     }
 

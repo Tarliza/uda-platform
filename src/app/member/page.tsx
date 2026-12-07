@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { hasVerifiedAdultEligibility } from "@/lib/learning-eligibility";
 import { signOut } from "./actions";
 import OwnCourseProgress from "./own-course-progress";
 import OwnProjectSubmissions from "./own-project-submissions";
@@ -31,6 +32,7 @@ export default async function MemberPage() {
     .select("username,account_status,is_minor")
     .eq("user_id", user.id)
     .maybeSingle();
+  const verifiedAdult = await hasVerifiedAdultEligibility(supabase);
 
   // Fail closed on an RLS miss, missing provisioning or database/API error.
   // Only diagnostic error codes are logged; never log JWTs, emails, cookies,
@@ -54,7 +56,7 @@ export default async function MemberPage() {
       {allowed ? (
         <>
           <p>Signed in as {profile.username}.</p>
-          {profile.is_minor === false ? (
+          {profile.is_minor === false && verifiedAdult ? (
             <>
               <OwnCourseProgress userId={user.id} />
               <p><a href="/member/certificates">My certificates</a> · <a href="/staff">Staff tools</a> (authorized staff only)</p>
@@ -69,7 +71,9 @@ export default async function MemberPage() {
               ) : null}
             </>
           ) : (
-            <p role="status">Account-saved progress is unavailable for younger members until approved safeguards are active. All free courses remain available without an account.</p>
+            <p role="status">{profile.is_minor === false
+              ? "Account-saved learning is available only to currently verified adults. All free courses remain available without an account."
+              : "Account-saved progress is unavailable for younger members until approved safeguards are active. All free courses remain available without an account."}</p>
           )}
         </>
       ) : (

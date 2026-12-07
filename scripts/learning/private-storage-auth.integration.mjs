@@ -10,7 +10,7 @@ assert.ok(key?.length>20,"Missing disposable local anon key");
 const bucket="uda-project-evidence-private";
 const db="postgres://postgres:postgres@127.0.0.1:54322/postgres";
 const sql=(statement)=>execFileSync("psql",["-X","-v","ON_ERROR_STOP=1",db,"-c",statement],{encoding:"utf8"});
-async function account(label,status="active",minor=false){
+async function account(label,status="active",minor=false,verifiedAdult=status==="active"&&!minor){
  const client=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
  const email=label+"@example.test", password=randomBytes(20).toString("hex");
  const {data:signup,error:signupError}=await client.auth.signUp({email,password});
@@ -21,6 +21,10 @@ async function account(label,status="active",minor=false){
  assert.ok(login.session?.access_token);
  sql("INSERT INTO public.member_profiles(user_id,username,account_status,is_minor) VALUES ('"+
    login.user.id+"','"+label+"','"+status+"',"+minor+")");
+ if(verifiedAdult){
+  sql("INSERT INTO private.member_identity(user_id,date_of_birth,adult_verified_at,identity_verified_at) VALUES ('"+
+   login.user.id+"','1980-01-01',now(),now())");
+ }
  return {client,id:login.user.id,token:login.session.access_token};
 }
 const content="UDA test project notes: This is a plain-text file with examples and no secrets.\n";
@@ -41,6 +45,7 @@ const mentor=await account("storage_mentor");
 const otherMentor=await account("storage_othermentor");
 const pending=await account("storage_pending","pending");
 const minor=await account("storage_minor","active",true);
+const unverified=await account("storage_unverified","active",false,false);
 const submission=randomUUID();
 sql("INSERT INTO public.learner_project_submissions(id,learner_id,pathway_key,project_key,evidence_text,attempt_number) "+
  "VALUES ('"+submission+"','"+learner.id+"','web-development','first-web-page',"+
@@ -59,6 +64,9 @@ denied(await upload(learner,path(submission)),"second owner path bypasses atomic
 denied(await upload(stranger,object),"nonowner forged object path");
 denied(await upload(pending,path(submission)),"pending account upload");
 denied(await upload(minor,path(submission)),"minor account upload");
+denied(await upload(unverified,path(submission)),"unverified adult upload");
+denied(await unverified.client.rpc("reserve_uda_project_file",{p_submission_id:submission}),
+ "unverified adult file reservation");
 denied(await upload(learner,"../"+randomUUID()+".txt"),"path traversal");
 denied(await upload(learner,submission+"/"+randomUUID()+".html"),"HTML extension");
 denied(await learner.client.storage.from(bucket).upload(path(submission),
@@ -137,6 +145,7 @@ assert.equal(await ownerRead.data.text(),content);
 denied(await download(stranger,object),"stranger read");
 denied(await download(pending,object),"pending read");
 denied(await download(minor,object),"minor read");
+denied(await download(unverified,object),"unverified adult read");
 denied(await download(mentor,object),"unassigned mentor read");
 denied(await stranger.client.storage.from(bucket).createSignedUrl(object,3600),
   "unassigned member must never mint signed download links");

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { hasVerifiedAdultEligibility } from "@/lib/learning-eligibility";
 import { PATHWAY_TITLES } from "@/lib/uda-rpc";
 import { raiseOwnCertificateDispute } from "./actions";
 
@@ -21,6 +22,7 @@ export default async function MyCertificates({ searchParams }: { searchParams: P
   }
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user || user.is_anonymous) redirect("/sign-in");
+  if (!await hasVerifiedAdultEligibility(supabase)) redirect("/member");
 
   // Row level security returns only this adult learner's own certificates.
   const { data, error: listError } = await supabase

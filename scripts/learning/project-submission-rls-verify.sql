@@ -5,6 +5,11 @@ DO $$ BEGIN
  END IF;
 END $$;
 BEGIN;
+INSERT INTO auth.users(id) VALUES ('00000000-0000-4000-8000-000000000005')
+ON CONFLICT DO NOTHING;
+INSERT INTO auth.sessions(id,user_id) VALUES
+('00000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000005')
+ON CONFLICT DO NOTHING;
 CREATE FUNCTION pg_temp.act(uid uuid) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
  PERFORM set_config('request.jwt.claim.sub','',true);
@@ -16,7 +21,12 @@ INSERT INTO public.member_profiles(user_id,username,account_status,is_minor) VAL
 ('00000000-0000-4000-8000-000000000001','pending_review','pending',false),
 ('00000000-0000-4000-8000-000000000002','adult_learner','active',false),
 ('00000000-0000-4000-8000-000000000003','minor_review','active',true),
-('00000000-0000-4000-8000-000000000004','assigned_mentor','active',false);
+('00000000-0000-4000-8000-000000000004','assigned_mentor','active',false),
+('00000000-0000-4000-8000-000000000005','unverified_submitter','active',false);
+INSERT INTO private.member_identity(user_id,date_of_birth,adult_verified_at,identity_verified_at)
+VALUES
+('00000000-0000-4000-8000-000000000002','1980-01-01',now(),now()),
+('00000000-0000-4000-8000-000000000004','1980-01-01',now(),now());
 
 DO $$ BEGIN
  IF NOT (SELECT relrowsecurity AND relforcerowsecurity FROM pg_class
@@ -45,6 +55,18 @@ DO $$ BEGIN
   INSERT INTO public.learner_project_submissions(learner_id,pathway_key,project_key,evidence_text,attempt_number)
   VALUES('00000000-0000-4000-8000-000000000003','web-development','first-web-page','This is a disposable learner code snippet prepared for testing the safe text-only project submission workflow.',1);
   RAISE EXCEPTION 'Minor inserted submission';
+ EXCEPTION WHEN insufficient_privilege OR check_violation THEN NULL; END;
+END $$;
+
+SELECT pg_temp.act('00000000-0000-4000-8000-000000000005');
+DO $$ DECLARE n integer;
+BEGIN
+ SELECT count(*) INTO n FROM public.learner_project_submissions;
+ IF n<>0 THEN RAISE EXCEPTION 'Unverified adult read private project evidence'; END IF;
+ BEGIN
+  INSERT INTO public.learner_project_submissions(learner_id,pathway_key,project_key,evidence_text,attempt_number)
+  VALUES('00000000-0000-4000-8000-000000000005','web-development','first-web-page','This unverified adult must not submit private project evidence, even when active.',1);
+  RAISE EXCEPTION 'Unverified adult inserted submission';
  EXCEPTION WHEN insufficient_privilege OR check_violation THEN NULL; END;
 END $$;
 

@@ -29,6 +29,7 @@ CREATE POLICY "uda_project_slot_owner_read" ON public.uda_project_file_slots
      SELECT 1 FROM public.member_profiles p WHERE p.user_id=(SELECT auth.uid())
        AND p.account_status='active' AND p.is_minor=false
    )
+   AND (SELECT public.uda_current_user_is_verified_adult())
  );
 
 -- Append-only operational events. Stored outside the exposed public schema:
@@ -82,7 +83,7 @@ BEGIN
  IF actor IS NULL OR NOT public.uda_session_is_current() OR NOT EXISTS(
    SELECT 1 FROM public.member_profiles p WHERE p.user_id=actor
      AND p.account_status='active' AND p.is_minor=false
- ) OR NOT EXISTS(
+ ) OR NOT public.uda_current_user_is_verified_adult() OR NOT EXISTS(
    SELECT 1 FROM public.learner_project_submissions s
    WHERE s.id=p_submission_id AND s.learner_id=actor
  ) THEN
@@ -113,7 +114,7 @@ BEGIN
  IF actor IS NULL OR NOT public.uda_session_is_current() OR NOT EXISTS(
    SELECT 1 FROM public.member_profiles p WHERE p.user_id=actor
      AND p.account_status='active' AND p.is_minor=false
- ) THEN RETURN false; END IF;
+ ) OR NOT public.uda_current_user_is_verified_adult() THEN RETURN false; END IF;
  UPDATE public.uda_project_file_slots slot
  SET confirmed_at=COALESCE(slot.confirmed_at,now())
  WHERE slot.submission_id=p_submission_id AND slot.owner_id=actor
@@ -152,6 +153,7 @@ WITH CHECK (
        SELECT 1 FROM public.member_profiles p
        WHERE p.user_id=(SELECT auth.uid()) AND p.account_status='active' AND p.is_minor=false
      )
+     AND (SELECT public.uda_current_user_is_verified_adult())
  )
 );
 CREATE POLICY "uda_private_project_evidence_authenticated_read"
@@ -169,6 +171,7 @@ USING (
        SELECT 1 FROM public.member_profiles p
        WHERE p.user_id=(SELECT auth.uid()) AND p.account_status='active' AND p.is_minor=false
      )
+     AND (SELECT public.uda_current_user_is_verified_adult())
      AND (
        s.learner_id=(SELECT auth.uid())
        OR (

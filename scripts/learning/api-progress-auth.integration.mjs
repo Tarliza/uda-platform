@@ -12,6 +12,7 @@ const ids = [
  "00000000-0000-4000-8000-000000000002",
  "00000000-0000-4000-8000-000000000003",
  "00000000-0000-4000-8000-000000000004",
+ "00000000-0000-4000-8000-000000000005",
 ];
 function jwt(sub, expiryOffset=120) {
  const b64=value=>Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -63,12 +64,12 @@ test("signed JWT PostgREST: own insert/read, other user isolation, optimistic wr
  const bInsert=await query({sub:bella,method:"POST",body:own(alex,"html-content")});
  assert.ok([401,403].includes(bInsert.status),JSON.stringify(bInsert));
 
- for(const sub of [pending,minor]){
+ for(const sub of [pending,minor,ids[4]]){
   const read=await query({sub});
   assert.equal(read.status,200);
   assert.deepEqual(read.payload,[]);
   const insert=await query({sub,method:"POST",body:own(sub)});
-  assert.ok([401,403].includes(insert.status),"pending or minor insert rejected: "+JSON.stringify(insert));
+  assert.ok([401,403].includes(insert.status),"pending, minor or unverified insert rejected: "+JSON.stringify(insert));
  }
  const noProfile=await query({sub:"00000000-0000-4000-8000-000000000099"});
  assert.deepEqual(noProfile.payload,[]);

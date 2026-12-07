@@ -6,6 +6,11 @@ DO $$ BEGIN
   END IF;
 END $$;
 BEGIN;
+INSERT INTO auth.users(id) VALUES ('00000000-0000-4000-8000-000000000005')
+ON CONFLICT DO NOTHING;
+INSERT INTO auth.sessions(id,user_id) VALUES
+('00000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000005')
+ON CONFLICT DO NOTHING;
 CREATE FUNCTION pg_temp.act(uid uuid) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
  PERFORM set_config('request.jwt.claim.sub','',true);
@@ -18,7 +23,12 @@ VALUES
 ('00000000-0000-4000-8000-000000000001','pending_learner','pending',false),
 ('00000000-0000-4000-8000-000000000002','active_adult','active',false),
 ('00000000-0000-4000-8000-000000000003','active_minor','active',true),
-('00000000-0000-4000-8000-000000000004','another_adult','active',false);
+('00000000-0000-4000-8000-000000000004','another_adult','active',false),
+('00000000-0000-4000-8000-000000000005','unverified_adult','active',false);
+INSERT INTO private.member_identity(user_id,date_of_birth,adult_verified_at,identity_verified_at)
+VALUES
+('00000000-0000-4000-8000-000000000002','1980-01-01',now(),now()),
+('00000000-0000-4000-8000-000000000004','1980-01-01',now(),now());
 
 DO $$ BEGIN
  IF NOT (SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid='public.learner_unit_progress'::regclass)
@@ -51,6 +61,22 @@ DO $$ BEGIN
  VALUES ('00000000-0000-4000-8000-000000000003','web-development','intro','completed');
  RAISE EXCEPTION 'Unapproved minor was allowed to save progress';
 EXCEPTION WHEN insufficient_privilege THEN NULL; WHEN check_violation THEN NULL;
+END $$;
+
+SELECT pg_temp.act('00000000-0000-4000-8000-000000000005');
+DO $$ DECLARE n integer;
+BEGIN
+ IF public.uda_current_user_is_verified_adult() THEN
+   RAISE EXCEPTION 'Unverified adult passed eligibility probe';
+ END IF;
+ SELECT count(*) INTO n FROM public.learner_unit_progress;
+ IF n<>0 THEN RAISE EXCEPTION 'Unverified adult read private progress'; END IF;
+ BEGIN
+  INSERT INTO public.learner_unit_progress (user_id,pathway_key,unit_key,status)
+  VALUES ('00000000-0000-4000-8000-000000000005','web-development','intro','completed');
+  RAISE EXCEPTION 'Unverified adult was allowed to save progress';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; WHEN check_violation THEN NULL;
+ END;
 END $$;
 
 SELECT pg_temp.act('00000000-0000-4000-8000-000000000002');

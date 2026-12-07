@@ -13,7 +13,7 @@ function sql(statement) {
     "postgres://postgres:postgres@127.0.0.1:54322/postgres", "-c", statement],
     { stdio: "pipe" });
 }
-async function makeUser(label,status,isMinor=false) {
+async function makeUser(label,status,isMinor=false,verifiedAdult=status==="active"&&!isMinor) {
   const email = label+"@example.test";
   const password = randomBytes(20).toString("hex");
   const response = await fetch(api+"/auth/v1/signup", {
@@ -26,6 +26,10 @@ async function makeUser(label,status,isMinor=false) {
   expect(user.id).toMatch(/^[a-f0-9-]{36}$/i);
   sql("INSERT INTO public.member_profiles(user_id,username,account_status,is_minor) VALUES (" +
     "'"+user.id+"','"+label+"','"+status+"',"+isMinor+")");
+  if(verifiedAdult) {
+    sql("INSERT INTO private.member_identity(user_id,date_of_birth,adult_verified_at,identity_verified_at) VALUES ("+
+      "'"+user.id+"','1980-01-01',now(),now())");
+  }
   return { id: user.id,email,password };
 }
 async function login(page,user) {
@@ -47,6 +51,7 @@ test("active adult submits first text project, persists, isolated and denied for
   const operator=await makeUser("project_operator","active");
   const pending=await makeUser("project_pending","pending");
   const minor=await makeUser("project_minor","active",true);
+  const unverified=await makeUser("project_unverified","active",false,false);
   const context=await browser.newContext({viewport:{width:320,height:700}});
   const page=await context.newPage();
 
@@ -214,6 +219,9 @@ test("active adult submits first text project, persists, isolated and denied for
   await expect(page.getByRole("heading",{name:"Submit your first practical project"})).toHaveCount(0);
   await logout(page);
   await login(page,minor);
+  await expect(page.getByRole("heading",{name:"Submit your first practical project"})).toHaveCount(0);
+  await logout(page);
+  await login(page,unverified);
   await expect(page.getByRole("heading",{name:"Submit your first practical project"})).toHaveCount(0);
   await context.close();
 });

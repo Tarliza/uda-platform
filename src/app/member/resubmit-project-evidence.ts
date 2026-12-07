@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { hasVerifiedAdultEligibility } from "@/lib/learning-eligibility";
 import type { SubmissionState } from "./submit-project-evidence";
 
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -32,9 +33,7 @@ export async function resubmitOwnProjectEvidence(
     if(authError || !user || user.is_anonymous){
       return {status:"error",message:"Sign in to resubmit your project."};
     }
-    const {data:profile,error:profileError}=await supabase.from("member_profiles")
-      .select("account_status,is_minor").eq("user_id",user.id).maybeSingle();
-    if(profileError || profile?.account_status!=="active" || profile.is_minor!==false){
+    if(!await hasVerifiedAdultEligibility(supabase)){
       return {status:"error",message:"Resubmissions are not enabled for this account."};
     }
     const {data:original,error:originalError}=await supabase

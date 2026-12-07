@@ -31,6 +31,7 @@ CREATE POLICY "owner_reads_own_evidence_removal_request"
    WHERE p.user_id=(SELECT auth.uid()) AND p.account_status='active'
     AND p.is_minor=false
   )
+  AND (SELECT public.uda_current_user_is_verified_adult())
  );
 CREATE POLICY "owner_requests_human_review_of_own_confirmed_file"
  ON public.uda_project_evidence_deletion_requests FOR INSERT TO authenticated
@@ -42,6 +43,7 @@ CREATE POLICY "owner_requests_human_review_of_own_confirmed_file"
    WHERE p.user_id=(SELECT auth.uid()) AND p.account_status='active'
     AND p.is_minor=false
   )
+  AND (SELECT public.uda_current_user_is_verified_adult())
   AND EXISTS(
    SELECT 1 FROM public.uda_project_file_slots slot
    WHERE slot.submission_id=public.uda_project_evidence_deletion_requests.submission_id

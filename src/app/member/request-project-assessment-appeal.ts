@@ -1,6 +1,7 @@
 "use server";
 import {revalidatePath} from "next/cache";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
+import {hasVerifiedAdultEligibility} from "@/lib/learning-eligibility";
 
 export type ProjectAppealState={status:"idle"|"success"|"error";message:string};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -27,6 +28,7 @@ export async function requestProjectAssessmentAppeal(
   const supabase=await createSupabaseServerClient();
   const {data:{user},error:authError}=await supabase.auth.getUser();
   if(authError||!user||user.is_anonymous)return {status:"error",message:"Sign in to submit your appeal."};
+  if(!await hasVerifiedAdultEligibility(supabase))return {status:"error",message:"Appeals are not enabled for this account."};
   const {error}=await supabase.from("uda_project_assessment_appeals").insert({
    assessment_id:id,owner_id:user.id,reason:reason.trim(),status:"awaiting_independent_review",
   });

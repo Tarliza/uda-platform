@@ -1,6 +1,7 @@
 "use server";
 import {revalidatePath} from "next/cache";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
+import {hasVerifiedAdultEligibility} from "@/lib/learning-eligibility";
 
 export type CompetencyCheckState={status:"idle"|"success"|"error";message:string};
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -32,6 +33,9 @@ export async function submitIndependentCompetencyCheck(
   const {data:{user},error:authError}=await supabase.auth.getUser();
   if(authError||!user||user.is_anonymous){
    return {status:"error",message:"Sign in as an approved independent operator."};
+  }
+  if(!await hasVerifiedAdultEligibility(supabase)){
+   return {status:"error",message:"Independent verification is not enabled for this account."};
   }
   const {data,error}=await supabase.rpc("check_uda_project_competency",{
     p_assessment_id:id,p_decision:decision,p_rationale:rationale.trim(),p_approval_reference:ref,

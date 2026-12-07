@@ -29,12 +29,14 @@ CREATE POLICY "eligible_learner_reads_own_rubric" ON public.uda_project_rubric_a
    WHERE s.id=submission_id AND s.learner_id=(SELECT auth.uid())
     AND p.account_status='active' AND p.is_minor=false
   )
+  AND (SELECT public.uda_current_user_is_verified_adult())
  );
 CREATE POLICY "currently_assigned_mentor_reads_rubric" ON public.uda_project_rubric_assessments
  FOR SELECT TO authenticated USING (
   (SELECT public.uda_session_is_current())
   AND
   reviewer_id=(SELECT auth.uid()) AND (SELECT private.current_uda_verified_mentor())
+  AND (SELECT public.uda_current_user_is_verified_adult())
   AND EXISTS(
    SELECT 1 FROM public.project_review_assignments a
    JOIN public.member_profiles p ON p.user_id=a.mentor_id
@@ -47,6 +49,7 @@ CREATE POLICY "assigned_verified_mentor_adds_one_independent_rubric" ON public.u
   (SELECT public.uda_session_is_current())
   AND
   reviewer_id=(SELECT auth.uid()) AND (SELECT private.current_uda_verified_mentor())
+  AND (SELECT public.uda_current_user_is_verified_adult())
   AND EXISTS(
    SELECT 1 FROM public.project_review_assignments a
    JOIN public.learner_project_submissions s ON s.id=a.submission_id
@@ -67,8 +70,10 @@ AS $operator_scope$
  AND EXISTS(
    SELECT 1 FROM public.learner_project_submissions s
    JOIN public.member_profiles owner_profile ON owner_profile.user_id=s.learner_id
+   JOIN private.member_identity owner_identity ON owner_identity.user_id=s.learner_id
    WHERE s.id=p_submission_id AND s.learner_id<>(SELECT auth.uid())
      AND owner_profile.account_status='active' AND owner_profile.is_minor=false
+     AND owner_identity.adult_verified_at IS NOT NULL
  );
 $operator_scope$;
 REVOKE ALL ON FUNCTION private.uda_operator_can_review_submission(uuid)
@@ -114,6 +119,7 @@ CREATE POLICY "owner_can_read_own_independent_check" ON public.uda_project_indep
    WHERE a.id=assessment_id AND s.learner_id=(SELECT auth.uid())
     AND p.account_status='active' AND p.is_minor=false
   )
+  AND (SELECT public.uda_current_user_is_verified_adult())
  );
 CREATE POLICY "independent_operator_reads_check" ON public.uda_project_independent_checks
  FOR SELECT TO authenticated USING (
@@ -145,10 +151,14 @@ BEGIN
   JOIN public.learner_project_submissions s ON s.id=a.submission_id
   JOIN public.member_profiles owner ON owner.user_id=s.learner_id
   JOIN public.member_profiles reviewer ON reviewer.user_id=a.reviewer_id
+  JOIN private.member_identity owner_identity ON owner_identity.user_id=owner.user_id
+  JOIN private.member_identity reviewer_identity ON reviewer_identity.user_id=reviewer.user_id
   WHERE a.id=p_assessment_id
    AND a.reviewer_id<>actor AND s.learner_id<>actor
    AND owner.account_status='active' AND owner.is_minor=false
    AND reviewer.account_status='active' AND reviewer.is_minor=false
+   AND owner_identity.adult_verified_at IS NOT NULL
+   AND reviewer_identity.adult_verified_at IS NOT NULL
    AND EXISTS(
      SELECT 1 FROM private.role_assignments r
      WHERE r.user_id=a.reviewer_id AND r.role_key='verified_mentor'

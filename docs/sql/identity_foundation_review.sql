@@ -94,6 +94,28 @@ alter table private.member_identity enable row level security;
 revoke all on private.member_identity from public, anon, authenticated;
 grant select, insert, update, delete on private.member_identity to service_role;
 
+-- A caller-scoped probe exposes no identity fields and cannot check another
+-- account. Private learning routes and RLS use the same current-state rule.
+create function public.uda_current_user_is_verified_adult() returns boolean
+language sql stable security definer set search_path = ''
+as $verified_adult$
+  select auth.uid() is not null
+    and public.uda_session_is_current()
+    and exists (
+      select 1
+      from public.member_profiles p
+      join private.member_identity i on i.user_id = p.user_id
+      where p.user_id = auth.uid()
+        and p.account_status = 'active'
+        and p.is_minor = false
+        and i.adult_verified_at is not null
+    );
+$verified_adult$;
+revoke all on function public.uda_current_user_is_verified_adult()
+  from public, anon, authenticated, service_role;
+grant execute on function public.uda_current_user_is_verified_adult()
+  to authenticated;
+
 -- Scoped authorization grants; no unscoped user editing.
 -- Role keys are proposed implementation identifiers, not founder assignments.
 create table private.role_assignments (

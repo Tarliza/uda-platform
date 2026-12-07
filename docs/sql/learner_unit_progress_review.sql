@@ -37,6 +37,7 @@ USING (
     WHERE p.user_id = (select auth.uid())
       AND p.account_status='active' AND p.is_minor=false
   )
+  AND (select public.uda_current_user_is_verified_adult())
 );
 CREATE POLICY "active_adult_insert_own_course_progress"
 ON public.learner_unit_progress FOR INSERT TO authenticated
@@ -48,6 +49,7 @@ WITH CHECK (
     WHERE p.user_id=(select auth.uid())
       AND p.account_status='active' AND p.is_minor=false
   )
+  AND (select public.uda_current_user_is_verified_adult())
 );
 CREATE POLICY "active_adult_update_own_course_progress"
 ON public.learner_unit_progress FOR UPDATE TO authenticated
@@ -58,6 +60,7 @@ USING (
     WHERE p.user_id=(select auth.uid())
       AND p.account_status='active' AND p.is_minor=false
   )
+  AND (select public.uda_current_user_is_verified_adult())
 )
 WITH CHECK (
   user_id=(select auth.uid())
@@ -66,6 +69,7 @@ WITH CHECK (
     WHERE p.user_id=(select auth.uid())
       AND p.account_status='active' AND p.is_minor=false
   )
+  AND (select public.uda_current_user_is_verified_adult())
 );
 
 -- Reject direct Data API attempts to jump revisions, rewrite owner/course
