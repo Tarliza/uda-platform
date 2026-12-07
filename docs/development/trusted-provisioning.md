@@ -1,50 +1,53 @@
-# Trusted *synthetic* member provisioning — phase 1
+# Trusted account provisioning and adult verification
 
-**Status: PR review, not production onboarding.** This deliberately narrow administrator-only utility links an already-created, verified Supabase Auth user to an initial `public.member_profiles` record.
+**Status:** Controlled operator procedure; no public registration or unattended account activation. Review-only SQL in this repository is not a hosted migration.
 
-The operation is available only as a **manual Node CLI**. It is **not** a server action, public endpoint, middleware route, signup form, background trigger, or role delegation workflow.
+## Provisioning a pending account
 
-## Trust model
+1. Confirm a named operator has authority to create the account and use the project's approved Auth process. Public self-registration stays disabled. Create the Auth user in Supabase Dashboard → Authentication → Users; do not use a client signup endpoint.
+2. Verify the Auth UID directly in the dashboard and ensure the Auth account has a confirmed email and is not anonymous. Do not copy the email or UID into tickets, chat, or logs. In PowerShell, use `Read-Host` rather than pasting the UID into a command so it is not saved in command history.
+3. Use a protected operator terminal with `UDA_SUPABASE_URL` and `UDA_SUPABASE_ADMIN_KEY` supplied by the approved secret manager. The elevated key must never be in a browser, `NEXT_PUBLIC_*` setting, command-line argument, CI output, tracked file, or Vercel runtime solely for provisioning.
+4. Run a dry run. Test identities remain the default:
 
-- A trusted operator first creates a **fictional, email-confirmed test identity** using Supabase Dashboard → Authentication → Users (not public self-registration).
-- The operator verifies the Auth UID mapping. A previous test incident accidentally swapped UIDs, so the utility refuses an existing UID or username instead of overwriting it.
-- The script uses a server-only elevated Supabase key **in the operator's environment** to read the Auth identity and insert a profile. It must never be placed in a browser, a `NEXT_PUBLIC_*` setting, client bundle, CI log, committed file, or Vercel Preview/Production runtime just for this operation.
-- The utility refuses users that are missing, anonymous or not email-confirmed.
-- Profile is created with `account_status = 'pending'` and `is_minor = true` as conservative, unverified status **regardless of the operator's belief that the test account is an adult**. It does not verify age and does not decide guardian consent.
-- **No activation**, role grants, writes to `private.member_identity`, legal names, birth dates, or user metadata.
-- The existing `/member` server check denies pending, restricted and suspended accounts.
-- This is intentionally test-only: the requested username must begin with `uda_test_` and match the schema's length and character rules.
-
-## Operator procedure (no Docker)
-
-1. Confirm the UDA Supabase project is `hgemgzzywqzbydqhpjct`. Keep signup disabled. Obtain a **server-only elevated key** from the project's Supabase dashboard in a secure secret manager. Do not share the key with ChatGPT or commit it. Never use `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` as an admin key.
-2. Install repo dependencies with `npm ci` if not already installed; no Docker is needed.
-3. Set **local environment** `UDA_SUPABASE_URL=https://hgemgzzywqzbydqhpjct.supabase.co` and `UDA_SUPABASE_ADMIN_KEY` using your private secret manager/session. Never print the key, place it in a command-line argument, or save it in a tracked file.
-4. Create a fictional Auth test user in **Authentication → Users**, optionally using the project's manual admin-user creation dialog. Confirm its email and copy its User UID directly from Supabase.
-5. Run a read-only dry run, substituting the generated UUID:
-
-   ```sh
-   node scripts/provision-test-member.mjs --uid <AUTH_USER_UUID> --username uda_test_newmember
+   ```powershell
+   $uid = Read-Host "Verified Auth UID"
+   node scripts/provision-member.mjs --uid $uid --username uda_test_newmember
    ```
 
-6. Inspect the expected dry-run result, verify you have the intended Auth UID and that the email maps to the correct fictional test identity.
-7. Run the write **only for that verified test account**:
+   For an authorized real account, explicitly pass `--production` and use a non-test username:
 
-   ```sh
-   node scripts/provision-test-member.mjs --uid <AUTH_USER_UUID> --username uda_test_newmember --apply
+   ```powershell
+   $uid = Read-Host "Verified Auth UID"
+   node scripts/provision-member.mjs --uid $uid --username newmember --production
    ```
 
-8. Verify with a read-only SQL query in the hosted Supabase SQL Editor:
+5. Confirm the dry-run result and UID mapping. Only then repeat the exact command with `--apply`. Run `Remove-Variable uid` when finished.
+6. The script creates only a `pending`, `is_minor=true` profile. It does not create Auth users, collect identity information, grant roles, or activate accounts. A failed, duplicate, or ambiguous lookup stops without writing.
+7. Verify the profile using an authorized, read-only database view. Do not promote it manually with SQL or through the member client.
 
-   ```sql
-   select p.username, p.account_status, p.is_minor
-   from public.member_profiles p
-   where p.username = 'uda_test_newmember';
-   ```
+The script defaults to synthetic-only mode. It rejects mismatched Auth UIDs, anonymous/unconfirmed Auth users, existing profiles, and usernames already in use. The production flag does not weaken any of those checks.
 
-   Expected: one profile, `pending`, `true`. A valid login must **not** access the protected member workspace until a future *separately authorized* activation workflow exists. Do not activate via this script.
+## Recording manually verified adult identity and age
 
-## Repeatable non-network tests
+Identity and age entry is a separate, restricted operation. A pending profile remains pending until evidence is checked and the subsequent adult-verification decision is separately authorized.
+
+1. Stop unless the applicable privacy notice/legal basis, accepted proof and alternatives, trained verifier appointment, secure handling channel, correction/appeal route, and retention/deletion rules have been approved. The PR #5 procedure is draft material, not permission to process real identity data.
+2. Do not accept a self-declared DOB, email confirmation, profile flag, or UID supplied by the applicant as identity/age proof. Inspect only evidence permitted by the approved procedure. Do not copy ID images, ID numbers, biometrics, or documents into the application, logs, or personal storage.
+3. In the staff dashboard, request `identity_recording` approval for the exact pending member UID. A different authorized staff member must approve it. The recorder must have a current staff appointment and fresh TOTP MFA.
+4. With the `trusted_identity_recording` database feature flag and `UDA_TRUSTED_IDENTITY_RECORDING_PILOT=1` server gate explicitly enabled after separate release approval, enter the verified legal name and DOB in the staff-only identity form using the approved secure session. The database accepts adults only and writes to `private.member_identity`; it does not change `member_profiles`, mark the identity verified, or activate the account. Raw values are not included in application audit details.
+5. Request a separate `adult_verification` approval for that same UID. A different staff member approves it. A leadership administrator with fresh TOTP MFA consumes it through the staff dashboard. The database checks the recorded DOB is at least 18, the profile is still pending/unverified, and the feature is enabled. Only then does the existing verified-adult transition mark identity/age verified and activate the profile.
+6. If the person is under 18, the age is uncertain, records conflict, identity cannot be matched, or an account is restricted/suspended, stop; do not run the adult workflow. Suspension/restriction is not undone by identity verification. Reactivation uses the separate two-person account-reactivation process and still enforces verified-adult eligibility.
+
+`trusted_identity_recording` defaults to disabled, and the staff form is hidden unless `UDA_TRUSTED_IDENTITY_RECORDING_PILOT=1`. Do not enable either gate or apply review SQL to hosted Supabase as part of this task. Feature enablement, policy approval, schema reconciliation, and any production rollout require separate authorization.
+
+## Security boundaries
+
+- The staff RPC requires a current active, verified adult leadership administrator, TOTP verification no older than 15 minutes, an exact single-use approval from a second staff member, and an append-only audit event.
+- Identity entry and adult verification use distinct approval actions. Entry never changes account status. Verification can activate only a pending account; restricted/suspended accounts require the established reactivation route.
+- `private.member_identity` remains outside member-readable profile data. The provisioning CLI never writes to it. Do not enable public self-registration, minor private access, or any disabled v1 feature.
+- Account suspension/restriction immediately revokes sessions through the existing governance transition. Do not bypass it with direct status or session-table writes.
+
+## Local checks
 
 ```sh
 node --test scripts/lib/provisioning-validation.test.mjs
@@ -53,12 +56,4 @@ npm run lint
 npm run build
 ```
 
-Negative and integration test cases for controlled synthetic accounts: invalid UUID, illegal username, non-test username, duplicate UID, taken username, missing/unconfirmed/anonymous Auth user, missing elevated secret, accidental public key, retry of existing profile, and API login into a still-pending account. Run with distinct authenticated JWT identities for end-to-end access-control evidence.
-
-## Constraints and unresolved design decisions
-
-- **Existing hosted schema is drifted from Supabase migration history**: the identity foundation was applied via SQL Editor, so do not replay it as an ordinary new migration until reconciled.
-- No account creation in this script, invitation email flow, approved account activation authority, verification of age, guardian consent, audited elevated operation trail, MFA enforcement, real member support, retention policy, or production lifecycle yet.
-- The interim script itself is not appropriate for general account onboarding or a public launch; it provides an auditable code-reviewed setup procedure for only fake test identities.
-- A future privileged onboarding API should be threat-modeled, authenticated independently, restricted to specifically delegated personnel, MFA-protected and audited before enabling it.
-- Supabase GitHub integration **Deploy to production stays OFF**; Vercel authentication protection and the public signup ban remain intact.
+The SQL and hosted integration review scripts use synthetic users only and must be run only against their guarded disposable database.

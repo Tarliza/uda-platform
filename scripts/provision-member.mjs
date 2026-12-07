@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * Manual, administrator-operated setup for pre-existing *synthetic* Auth users.
- * Does not create Auth users; never activates accounts; never grants roles;
- * never collects birth dates, real names or guardian information.
+ * Manual, administrator-operated setup for pre-existing Auth users.
+ * Defaults to synthetic-only. --production permits a real pending profile
+ * after explicit account and UID verification; it never activates accounts,
+ * grants roles, or records identity/age information.
  *
  * Requires a server-only elevated key supplied through the operator's local
  * environment; do not use in Next.js, Vercel Preview, or a public API route.
@@ -14,7 +15,7 @@ import {
 } from "./lib/provisioning-validation.mjs";
 
 async function main() {
-  const { uid, username, apply } = parseProvisioningArgs(process.argv.slice(2));
+  const { uid, username, apply, production } = parseProvisioningArgs(process.argv.slice(2));
   const url = process.env.UDA_SUPABASE_URL;
   const key = process.env.UDA_SUPABASE_ADMIN_KEY;
 
@@ -33,7 +34,7 @@ async function main() {
   if (userError) {
     throw new Error(`Auth lookup failed (code: ${userError.status ?? "unknown"}).`);
   }
-  if (!candidateIsEligible(authData?.user)) {
+  if (!candidateIsEligible(authData?.user, uid)) {
     throw new Error("User must be an existing, non-anonymous, email-confirmed Auth account.");
   }
 
@@ -85,8 +86,8 @@ async function main() {
   if (created.account_status !== "pending" || created.is_minor !== true) {
     throw new Error("Unexpected result; stop and inspect the database manually.");
   }
-  console.log(`Created pending synthetic profile: ${created.username}.`);
-  console.log("No account activation or age verification was performed.");
+  console.log(`Created pending ${production ? "member" : "synthetic"} profile: ${created.username}.`);
+  console.log("No account activation, role grant, identity verification, or age verification was performed.");
 }
 
 main().catch((error) => {

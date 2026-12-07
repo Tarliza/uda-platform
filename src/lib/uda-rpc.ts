@@ -15,6 +15,7 @@ const KNOWN: ReadonlyArray<readonly [RegExp, string]> = [
   [/not enabled|is disabled|Private access for minors/i, "This feature is not enabled."],
   [/independent|Independent|different/i, "This action must be performed by someone independent of the original work and decisions."],
   [/already exists|already decided|already has/i, "That record already exists or has already been decided."],
+  [/unresolved appeal|retention|safeguarding|legal hold|private Storage object/i, "The required evidence-removal checks are incomplete or the request is not eligible."],
   [/does not currently qualify|eligib/i, "The documented competency evidence does not currently qualify for this action."],
   [/Invalid|required|rationale|reason/i, "Check the details you entered and try again."],
 ];
@@ -64,4 +65,12 @@ export type FlagRow = { flag_key: string; enabled: boolean; updated_at: string }
 export type AuditRow = { id: number; actor_id: string; action: string; target_type: string; target_id: string; details: unknown; recorded_at: string };
 export type CertificateRow = { id: string; certificate_code: string; username: string; pathway_key: string; status: string; issued_at: string; open_dispute: string | null };
 export type CandidateRow = { assessment_id: string; username: string; pathway_key: string };
+export type EvidenceRemovalRequestRow = {
+  request_id: string;
+  submission_id: string;
+  owner_id: string;
+  reason: string;
+  status: "pending_review" | "approved";
+  requested_at: string;
+};
 export type OwnCertificate = { certificate_code: string; pathway_key: string; issued_at: string; status: string; holder_name: string | null; username: string };

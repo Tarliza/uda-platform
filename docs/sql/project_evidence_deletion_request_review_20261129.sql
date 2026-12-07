@@ -1,4 +1,5 @@
--- REVIEW ONLY — no delete is performed by this schema or app.
+-- REVIEW ONLY — this file implements request intake only; physical disposition
+-- is separately defined in project_evidence_removal_operations_review_20261207.sql.
 -- An owner's request is NOT permission to delete evidence, audit logs,
 -- appeals or legal-hold data. Human review is mandatory before any action.
 BEGIN;
@@ -51,6 +52,6 @@ CREATE POLICY "owner_requests_human_review_of_own_confirmed_file"
   )
  );
 -- No UPDATE or DELETE policies. No Storage DELETE grants.
--- A future staffed process needs independent authority, legal-hold checks,
--- retention schedule, verified requester and audited disposition decisions.
+-- No client UPDATE/DELETE or Storage DELETE is granted here. The subsequent
+-- operations review adds the separately gated, two-person disposition path.
 COMMIT;

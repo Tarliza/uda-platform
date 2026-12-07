@@ -46,7 +46,7 @@ INSERT INTO auth.users(id) VALUES
  ('00000000-0000-4000-8000-0000000000a3'), ('00000000-0000-4000-8000-0000000000b1'),
  ('00000000-0000-4000-8000-0000000000c1'), ('00000000-0000-4000-8000-0000000000c2'),
  ('00000000-0000-4000-8000-0000000000c3'), ('00000000-0000-4000-8000-0000000000c4'),
- ('00000000-0000-4000-8000-0000000000c5');
+ ('00000000-0000-4000-8000-0000000000c5'), ('00000000-0000-4000-8000-0000000000c6');
 INSERT INTO auth.sessions(id, user_id) SELECT id, id FROM auth.users;
 INSERT INTO public.member_profiles(user_id, username, is_minor, account_status) VALUES
  ('00000000-0000-4000-8000-0000000000a1', 'gov_admin_a',   false, 'active'),
@@ -57,7 +57,8 @@ INSERT INTO public.member_profiles(user_id, username, is_minor, account_status) 
  ('00000000-0000-4000-8000-0000000000c2', 'gov_learner',   false, 'active'),
  ('00000000-0000-4000-8000-0000000000c3', 'gov_minor',     true,  'active'),
  ('00000000-0000-4000-8000-0000000000c4', 'gov_underage',  true,  'pending'),
- ('00000000-0000-4000-8000-0000000000c5', 'gov_unverified',false, 'active');
+ ('00000000-0000-4000-8000-0000000000c5', 'gov_unverified',false, 'active'),
+ ('00000000-0000-4000-8000-0000000000c6', 'gov_identity_pending',true, 'pending');
 INSERT INTO private.member_identity(user_id, legal_name, date_of_birth, adult_verified_at, identity_verified_at) VALUES
  ('00000000-0000-4000-8000-0000000000a1', 'Synthetic Admin A',   '1980-01-01', now(), now()),
  ('00000000-0000-4000-8000-0000000000a2', 'Synthetic Admin B',   '1981-01-01', now(), now()),
@@ -83,6 +84,7 @@ INSERT INTO private.role_assignments(user_id, role_key, scope_type) VALUES
 \set MINOR '00000000-0000-4000-8000-0000000000c3'
 \set UNDERAGE '00000000-0000-4000-8000-0000000000c4'
 \set UNVERIFIED '00000000-0000-4000-8000-0000000000c5'
+\set ID_PENDING '00000000-0000-4000-8000-0000000000c6'
 INSERT INTO auth.sessions(id, user_id) VALUES
  ('00000000-0000-4000-8000-0000000000c9', :'LEARNER');
 
@@ -91,8 +93,12 @@ DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM private.uda_feature_flags WHERE enabled) THEN
     RAISE EXCEPTION 'A feature flag is enabled by default';
   END IF;
-  IF (SELECT count(*) FROM private.uda_feature_flags) < 9 THEN
+  IF (SELECT count(*) FROM private.uda_feature_flags) < 11 THEN
     RAISE EXCEPTION 'Expected feature flags are missing';
+  END IF;
+  IF public.uda_feature_enabled('trusted_identity_recording')
+     OR public.uda_feature_enabled('evidence_removal_disposition') THEN
+    RAISE EXCEPTION 'Sensitive identity/removal operations must default off';
   END IF;
 END $$;
 SELECT pg_temp.must_fail($q$UPDATE private.uda_feature_flags SET enabled=true WHERE flag_key='minor_private_access'$q$,
@@ -223,7 +229,88 @@ RESET ROLE;
 UPDATE private.role_assignments SET revoked_at = NULL WHERE user_id = :'A2' AND role_key = 'leadership_admin';
 SET LOCAL ROLE authenticated;
 
--- ---- 7. adult verification ----------------------------------------------------------
+-- ---- 7. manual identity recording and adult verification ---------------------------
+SELECT pg_temp.act(:'A1', 60);
+SELECT public.request_uda_approval('feature_flag_change', 'trusted_identity_recording:true') AS identity_flag_approval \gset
+SELECT pg_temp.act(:'A2', 60);
+SELECT public.approve_uda_approval(:'identity_flag_approval'::uuid) AS identity_flag_approved \gset
+SELECT pg_temp.act(:'A1', 60);
+SELECT public.set_uda_feature_flag('trusted_identity_recording', true, :'identity_flag_approval'::uuid);
+
+SELECT public.request_uda_approval('identity_recording', :'ID_PENDING') AS identity_approval \gset
+SELECT pg_temp.must_fail(format(
+  $q$SELECT public.record_uda_member_identity(%L,'Synthetic Pending Adult','1980-01-01',%L)$q$,
+  :'ID_PENDING', :'identity_approval'),
+  'identity record needs a second approver', '42501');
+SELECT pg_temp.act(:'A2', 60);
+SELECT public.approve_uda_approval(:'identity_approval'::uuid) AS identity_approved \gset
+SELECT pg_temp.act(:'A1', 60);
+SELECT pg_temp.must_fail(format(
+  $q$SELECT public.record_uda_member_identity(%L,'Synthetic Pending Adult','2015-01-01',%L)$q$,
+  :'ID_PENDING', :'identity_approval'),
+  'underage identity cannot be recorded through adult workflow', '22023');
+SELECT pg_temp.act(:'A1', 60);
+SELECT public.record_uda_member_identity(
+  :'ID_PENDING'::uuid, 'Synthetic Pending Adult', '1980-01-01'::date, :'identity_approval'::uuid
+);
+RESET ROLE;
+DO $$ BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.member_profiles p
+    JOIN private.member_identity i USING (user_id)
+    WHERE p.user_id = '00000000-0000-4000-8000-0000000000c6'
+      AND p.account_status = 'pending' AND p.is_minor = true
+      AND i.legal_name = 'Synthetic Pending Adult'
+      AND i.date_of_birth = '1980-01-01'
+      AND i.identity_verified_at IS NULL AND i.adult_verified_at IS NULL
+  ) THEN RAISE EXCEPTION 'Identity recording must not verify or activate an account'; END IF;
+END $$;
+
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.act(:'A1', 60);
+SELECT public.request_uda_approval('adult_verification', :'ID_PENDING') AS adult_verification_approval \gset
+SELECT pg_temp.act(:'A2', 60);
+SELECT public.approve_uda_approval(:'adult_verification_approval'::uuid) AS adult_verification_approved \gset
+SELECT pg_temp.act(:'A1', 60);
+SELECT public.verify_uda_member_adult(:'ID_PENDING'::uuid, :'adult_verification_approval'::uuid);
+RESET ROLE;
+DO $$ BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.member_profiles p
+    JOIN private.member_identity i USING (user_id)
+    WHERE p.user_id = '00000000-0000-4000-8000-0000000000c6'
+      AND p.account_status = 'active' AND p.is_minor = false
+      AND i.adult_verified_at IS NOT NULL AND i.identity_verified_at IS NOT NULL
+  ) THEN RAISE EXCEPTION 'Separately approved adult verification did not activate account'; END IF;
+END $$;
+
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.act(:'SG', 60);
+SELECT public.set_uda_account_status(
+  :'ID_PENDING'::uuid, 'suspended',
+  'Synthetic suspension proves identity review cannot restore account access.', NULL
+);
+SELECT pg_temp.act(:'A1', 60);
+SELECT public.request_uda_approval('adult_verification', :'ID_PENDING') AS suspended_adult_approval \gset
+SELECT pg_temp.act(:'A2', 60);
+SELECT public.approve_uda_approval(:'suspended_adult_approval'::uuid) AS suspended_adult_approved \gset
+SELECT pg_temp.act(:'A1', 60);
+SELECT pg_temp.must_fail(format(
+  $q$SELECT public.verify_uda_member_adult(%L, %L)$q$,
+  :'ID_PENDING', :'suspended_adult_approval'),
+  'adult verification cannot reactivate a suspended account', '42501');
+RESET ROLE;
+DO $$ BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.member_profiles
+    WHERE user_id = '00000000-0000-4000-8000-0000000000c6'
+      AND account_status = 'suspended' AND is_minor = false
+  ) OR EXISTS (
+    SELECT 1 FROM auth.sessions WHERE user_id = '00000000-0000-4000-8000-0000000000c6'
+  ) THEN RAISE EXCEPTION 'Adult verification changed suspension or restored sessions'; END IF;
+END $$;
+
+SET LOCAL ROLE authenticated;
 SELECT pg_temp.act(:'A1', 60);
 SELECT public.request_uda_approval('adult_verification', :'PENDING') AS ap5 \gset
 SELECT pg_temp.must_fail(format($q$SELECT public.verify_uda_member_adult(%L, %L)$q$, :'PENDING', :'ap5'), 'adult verification needs a second person', '42501');
@@ -385,8 +472,13 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.act(:'A1', 60);
 SELECT public.complete_uda_mfa_recovery(:'UNVERIFIED'::uuid, :'ap15'::uuid);
 DO $$ DECLARE n integer; BEGIN
-  SELECT count(*) INTO n FROM public.list_uda_audit(500) WHERE action = 'feature_flag.changed' AND actor_id = '00000000-0000-4000-8000-0000000000a1';
-  IF n <> 1 THEN RAISE EXCEPTION 'Flag change not audited exactly once (%)', n; END IF;
+  SELECT count(*) INTO n FROM public.list_uda_audit(500)
+  WHERE action = 'feature_flag.changed' AND actor_id = '00000000-0000-4000-8000-0000000000a1';
+  IF n <> 2 THEN RAISE EXCEPTION 'Expected both approved flag changes in the audit (%)', n; END IF;
+  SELECT count(*) INTO n FROM public.list_uda_audit(500)
+  WHERE action = 'feature_flag.changed' AND target_id = 'trusted_identity_recording'
+    AND actor_id = '00000000-0000-4000-8000-0000000000a1';
+  IF n <> 1 THEN RAISE EXCEPTION 'Trusted identity flag change is not audited exactly once (%)', n; END IF;
   SELECT count(*) INTO n FROM public.list_uda_audit(500) WHERE action IN ('staff.appointed','staff.revoked','account.adult_verified','account.status_changed','approval.requested','approval.granted');
   IF n < 10 THEN RAISE EXCEPTION 'Privileged actions missing from audit (%)', n; END IF;
   SELECT count(*) INTO n FROM public.list_uda_audit(500)

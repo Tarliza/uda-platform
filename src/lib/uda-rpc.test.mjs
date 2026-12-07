@@ -52,6 +52,8 @@ test("database text is never echoed to users", () => {
   const leak = "ERROR: relation private.uda_trusted_approvals violates constraint secret_detail_123";
   assert.equal(safeMessage(leak), "That action could not be completed.");
   assert.match(safeMessage("Recent TOTP verification required"), /15 minutes/);
+  assert.match(safeMessage("All retention, appeal, safeguarding and legal-hold checks are required"), /evidence-removal checks/);
+  assert.match(safeMessage("An unresolved appeal prevents evidence removal"), /evidence-removal checks/);
   assert.doesNotMatch(safeMessage("Not authorized to decide appeals; role leadership_admin missing"), /leadership_admin/);
   assert.equal(safeMessage(undefined), "That action could not be completed.");
 });

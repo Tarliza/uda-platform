@@ -4,12 +4,18 @@ import {execFileSync} from "node:child_process";
 import {createClient} from "@supabase/supabase-js";
 
 assert.equal(process.env.UDA_DISPOSABLE_PROJECT_STORAGE,"1","Disposable-only guard required");
-const url="http://127.0.0.1:54321";
+const url=process.env.UDA_LOCAL_SUPABASE_URL??"http://127.0.0.1:54321";
 const key=process.env.UDA_LOCAL_ANON_KEY;
 assert.ok(key?.length>20,"Missing disposable local anon key");
 const bucket="uda-project-evidence-private";
-const db="postgres://postgres:postgres@127.0.0.1:54322/postgres";
-const sql=(statement)=>execFileSync("psql",["-X","-v","ON_ERROR_STOP=1",db,"-c",statement],{encoding:"utf8"});
+const db=process.env.UDA_LOCAL_SUPABASE_DATABASE_URL??"postgres://postgres:postgres@127.0.0.1:54322/postgres";
+const sql=(statement)=>{
+ const container=process.env.UDA_LOCAL_PSQL_CONTAINER;
+ const args=container
+  ?["exec",container,"psql","-X","-v","ON_ERROR_STOP=1","-U","postgres","-d","postgres","-c",statement]
+  :["-X","-v","ON_ERROR_STOP=1",db,"-c",statement];
+ return execFileSync(container?"docker":"psql",args,{encoding:"utf8"});
+};
 async function account(label,status="active",minor=false,verifiedAdult=status==="active"&&!minor){
  const client=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
  const email=label+"@example.test", password=randomBytes(20).toString("hex");

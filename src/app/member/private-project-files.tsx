@@ -16,12 +16,13 @@ export default async function PrivateProjectFiles({
     const match=filename.exec(item.name);
     return match ? [{id:match[1],name:item.name}]:[];
   });
-  const removalEnabled=owner&&files.length>0&&
-    process.env.UDA_EVIDENCE_REMOVAL_REQUEST_PILOT==="1";
+  const removalEnabled=owner&&process.env.UDA_EVIDENCE_REMOVAL_REQUEST_PILOT==="1";
   const {data:requests,error:requestError}=removalEnabled
     ? await supabase.from("uda_project_evidence_deletion_requests")
-      .select("status").eq("submission_id",submissionId).limit(1)
+      .select("status,requested_at").eq("submission_id",submissionId)
+      .order("requested_at",{ascending:false}).limit(1)
     : {data:null,error:null};
+  const latestRequest=requests?.[0];
   return (
     <section aria-label="Private evidence attachments">
       <h4>Private evidence files</h4>
@@ -34,11 +35,24 @@ export default async function PrivateProjectFiles({
           </li>)}
         </ul>
       ):<p>No private files attached to this attempt.</p>}
-      {owner&&!files.length?<ProjectFileUploadForm submissionId={submissionId}/>:null}
-      {removalEnabled && !requestError ? (
-        requests?.length ? <p role="status">Removal request pending human review. Your file remains stored.</p>
-        : <EvidenceRemovalRequestForm submissionId={submissionId}/>
-      ):null}
+      {owner&&!files.length&&(!removalEnabled||!requestError)&&!latestRequest
+        ?<ProjectFileUploadForm submissionId={submissionId}/>:null}
+      {removalEnabled && !requestError && latestRequest?.status === "pending_review"
+        ? <p role="status">Removal request pending human review. Your file remains stored.</p>
+        : null}
+      {removalEnabled && !requestError && latestRequest?.status === "approved"
+        ? <p role="status">Removal is approved and awaiting secure processing. Do not upload another file for this attempt.</p>
+        : null}
+      {removalEnabled && !requestError && latestRequest?.status === "completed"
+        ? <p role="status">The private attachment was removed. The project record and audit history remain.</p>
+        : null}
+      {removalEnabled && !requestError && latestRequest?.status === "rejected"
+        ? <p role="status">The removal request was declined; the attachment remains stored. You may request another review.</p>
+        : null}
+      {removalEnabled && !requestError && files.length>0&&
+        (!latestRequest||latestRequest.status==="rejected")
+        ? <EvidenceRemovalRequestForm submissionId={submissionId}/>
+        : null}
     </section>
   );
 }
