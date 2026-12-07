@@ -42,15 +42,21 @@ REVOKE ALL ON public.uda_project_appeal_decisions FROM PUBLIC, anon, authenticat
 GRANT SELECT ON public.uda_project_appeal_decisions TO authenticated;
 CREATE POLICY "owner_reads_own_appeal_decision" ON public.uda_project_appeal_decisions
   FOR SELECT TO authenticated USING (
+    (SELECT public.uda_session_is_current())
+    AND
     EXISTS (
       SELECT 1 FROM public.uda_project_assessment_appeals ap
       JOIN public.member_profiles p ON p.user_id = ap.owner_id
       WHERE ap.id = appeal_id AND ap.owner_id = (SELECT auth.uid())
         AND p.account_status = 'active' AND p.is_minor = false
     )
+    AND (SELECT public.uda_current_user_is_verified_adult())
   );
 CREATE POLICY "staff_read_appeal_decisions" ON public.uda_project_appeal_decisions
-  FOR SELECT TO authenticated USING ((SELECT public.current_uda_mentor_operator()));
+  FOR SELECT TO authenticated USING (
+    (SELECT public.uda_session_is_current())
+    AND (SELECT public.current_uda_mentor_operator())
+  );
 
 CREATE TABLE public.uda_project_reassessments (
   appeal_id uuid PRIMARY KEY REFERENCES public.uda_project_appeal_decisions(appeal_id),
@@ -65,9 +71,15 @@ REVOKE ALL ON public.uda_project_reassessments FROM PUBLIC, anon, authenticated,
 GRANT SELECT ON public.uda_project_reassessments TO authenticated;
 CREATE POLICY "owner_or_staff_reads_reassessment" ON public.uda_project_reassessments
   FOR SELECT TO authenticated USING (
-    (SELECT public.current_uda_mentor_operator())
-    OR EXISTS (SELECT 1 FROM public.learner_project_submissions s
-               WHERE s.id = submission_id AND s.learner_id = (SELECT auth.uid()))
+    (SELECT public.uda_session_is_current())
+    AND (
+      (SELECT public.current_uda_mentor_operator())
+      OR EXISTS (
+        SELECT 1 FROM public.learner_project_submissions s
+        WHERE s.id = submission_id AND s.learner_id = (SELECT auth.uid())
+          AND (SELECT public.uda_current_user_is_verified_adult())
+      )
+    )
   );
 
 -- A second assessment is possible only when an upheld appeal authorized it, and never by
@@ -206,8 +218,10 @@ GRANT SELECT ON public.uda_certificates TO authenticated;
 CREATE POLICY "adult_owner_reads_own_certificates" ON public.uda_certificates
   FOR SELECT TO authenticated USING (
     learner_id = (SELECT auth.uid())
+    AND (SELECT public.uda_session_is_current())
     AND EXISTS (SELECT 1 FROM public.member_profiles p WHERE p.user_id = (SELECT auth.uid())
                 AND p.account_status = 'active' AND p.is_minor = false)
+    AND (SELECT public.uda_current_user_is_verified_adult())
   );
 
 CREATE FUNCTION private.uda_certificate_is_tamper_proof() RETURNS trigger
@@ -252,6 +266,8 @@ REVOKE ALL ON public.uda_certificate_disputes FROM PUBLIC, anon, authenticated, 
 GRANT SELECT ON public.uda_certificate_disputes TO authenticated;
 CREATE POLICY "owner_reads_disputes_on_own_certificates" ON public.uda_certificate_disputes
   FOR SELECT TO authenticated USING (
+    (SELECT public.uda_session_is_current())
+    AND
     EXISTS (SELECT 1 FROM public.uda_certificates c
             WHERE c.id = certificate_id AND c.learner_id = (SELECT auth.uid()))
   );
@@ -269,10 +285,14 @@ AS $eligible$
   JOIN public.learner_project_submissions s ON s.id = a.submission_id
   JOIN public.member_profiles p ON p.user_id = s.learner_id
   JOIN private.member_identity i ON i.user_id = s.learner_id
+  JOIN public.member_profiles reviewer_profile ON reviewer_profile.user_id = a.reviewer_id
+  JOIN private.member_identity reviewer_identity ON reviewer_identity.user_id = a.reviewer_id
   WHERE c.assessment_id = p_assessment
     AND c.decision = 'evidence_sufficient'
     AND a.correctness AND a.explanation AND a.testing AND a.accessibility
     AND p.account_status = 'active' AND p.is_minor = false AND i.adult_verified_at IS NOT NULL
+    AND reviewer_profile.account_status = 'active' AND reviewer_profile.is_minor = false
+    AND reviewer_identity.adult_verified_at IS NOT NULL
     AND a.assessment_round = (SELECT max(x.assessment_round)
                               FROM public.uda_project_rubric_assessments x WHERE x.submission_id = s.id)
     AND NOT EXISTS (SELECT 1 FROM public.uda_project_assessment_appeals ap
@@ -380,8 +400,10 @@ BEGIN
   -- Only the holder or authorized MFA-verified staff may open a dispute. Third parties
   -- (employers, institutions) report through staff, so nobody can publicly flag a stranger's certificate.
   IF owner IS NULL OR NOT (
-       (actor = owner AND EXISTS (SELECT 1 FROM public.member_profiles p WHERE p.user_id = actor
-                                  AND p.account_status = 'active' AND p.is_minor = false))
+       (actor = owner AND public.uda_session_is_current()
+        AND EXISTS (SELECT 1 FROM public.member_profiles p WHERE p.user_id = actor
+                                  AND p.account_status = 'active' AND p.is_minor = false)
+        AND public.uda_current_user_is_verified_adult())
        OR (private.uda_is_staff(actor, ARRAY['leadership_admin', 'safeguarding_officer'])
            AND private.uda_mfa_fresh())) THEN
     RAISE EXCEPTION 'Certificate not found or not permitted' USING ERRCODE = '42501';
@@ -461,7 +483,9 @@ AS $own$
   JOIN public.member_profiles p ON p.user_id = c.learner_id
   JOIN private.member_identity i ON i.user_id = c.learner_id
   WHERE c.learner_id = auth.uid() AND c.certificate_code = p_code
-    AND p.account_status = 'active' AND p.is_minor = false;
+    AND p.account_status = 'active' AND p.is_minor = false
+    AND i.adult_verified_at IS NOT NULL
+    AND public.uda_session_is_current();
 $own$;
 
 -- Staff oversight list. Usernames only; MFA-fresh; role-scoped.

@@ -31,37 +31,45 @@ GRANT UPDATE (status,revision) ON public.learner_unit_progress TO authenticated;
 CREATE POLICY "active_adult_read_own_course_progress"
 ON public.learner_unit_progress FOR SELECT TO authenticated
 USING (
-  user_id = (select auth.uid()) AND EXISTS (
+  user_id = (select auth.uid())
+  AND (select public.uda_session_is_current()) AND EXISTS (
     SELECT 1 FROM public.member_profiles p
     WHERE p.user_id = (select auth.uid())
       AND p.account_status='active' AND p.is_minor=false
   )
+  AND (select public.uda_current_user_is_verified_adult())
 );
 CREATE POLICY "active_adult_insert_own_course_progress"
 ON public.learner_unit_progress FOR INSERT TO authenticated
 WITH CHECK (
   user_id = (select auth.uid()) AND revision=0
+  AND (select public.uda_session_is_current())
   AND EXISTS (
     SELECT 1 FROM public.member_profiles p
     WHERE p.user_id=(select auth.uid())
       AND p.account_status='active' AND p.is_minor=false
   )
+  AND (select public.uda_current_user_is_verified_adult())
 );
 CREATE POLICY "active_adult_update_own_course_progress"
 ON public.learner_unit_progress FOR UPDATE TO authenticated
 USING (
-  user_id=(select auth.uid()) AND EXISTS (
+  user_id=(select auth.uid())
+  AND (select public.uda_session_is_current()) AND EXISTS (
     SELECT 1 FROM public.member_profiles p
     WHERE p.user_id=(select auth.uid())
       AND p.account_status='active' AND p.is_minor=false
   )
+  AND (select public.uda_current_user_is_verified_adult())
 )
 WITH CHECK (
-  user_id=(select auth.uid()) AND EXISTS (
+  user_id=(select auth.uid())
+  AND (select public.uda_session_is_current()) AND EXISTS (
     SELECT 1 FROM public.member_profiles p
     WHERE p.user_id=(select auth.uid())
       AND p.account_status='active' AND p.is_minor=false
   )
+  AND (select public.uda_current_user_is_verified_adult())
 );
 
 -- Reject direct Data API attempts to jump revisions, rewrite owner/course

@@ -24,10 +24,12 @@ REVOKE ALL ON public.uda_project_file_slots FROM PUBLIC,anon,authenticated,servi
 GRANT SELECT ON public.uda_project_file_slots TO authenticated;
 CREATE POLICY "uda_project_slot_owner_read" ON public.uda_project_file_slots
  FOR SELECT TO authenticated USING (
-   owner_id=(SELECT auth.uid()) AND EXISTS(
+   owner_id=(SELECT auth.uid())
+   AND (SELECT public.uda_session_is_current()) AND EXISTS(
      SELECT 1 FROM public.member_profiles p WHERE p.user_id=(SELECT auth.uid())
        AND p.account_status='active' AND p.is_minor=false
    )
+   AND (SELECT public.uda_current_user_is_verified_adult())
  );
 
 -- Append-only operational events. Stored outside the exposed public schema:
@@ -78,10 +80,10 @@ DECLARE
  actor uuid := auth.uid();
  slot_key text;
 BEGIN
- IF actor IS NULL OR NOT EXISTS(
+ IF actor IS NULL OR NOT public.uda_session_is_current() OR NOT EXISTS(
    SELECT 1 FROM public.member_profiles p WHERE p.user_id=actor
      AND p.account_status='active' AND p.is_minor=false
- ) OR NOT EXISTS(
+ ) OR NOT public.uda_current_user_is_verified_adult() OR NOT EXISTS(
    SELECT 1 FROM public.learner_project_submissions s
    WHERE s.id=p_submission_id AND s.learner_id=actor
  ) THEN
@@ -109,10 +111,10 @@ DECLARE
  actor uuid := auth.uid();
  updated_count integer;
 BEGIN
- IF actor IS NULL OR NOT EXISTS(
+ IF actor IS NULL OR NOT public.uda_session_is_current() OR NOT EXISTS(
    SELECT 1 FROM public.member_profiles p WHERE p.user_id=actor
      AND p.account_status='active' AND p.is_minor=false
- ) THEN RETURN false; END IF;
+ ) OR NOT public.uda_current_user_is_verified_adult() THEN RETURN false; END IF;
  UPDATE public.uda_project_file_slots slot
  SET confirmed_at=COALESCE(slot.confirmed_at,now())
  WHERE slot.submission_id=p_submission_id AND slot.owner_id=actor
@@ -134,6 +136,8 @@ GRANT EXECUTE ON FUNCTION public.confirm_uda_project_file(uuid) TO authenticated
 CREATE POLICY "uda_private_own_project_text_insert"
 ON storage.objects FOR INSERT TO authenticated
 WITH CHECK (
+ (SELECT public.uda_session_is_current())
+ AND
  bucket_id='uda-project-evidence-private'
  AND name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.txt$'
  AND EXISTS (
@@ -149,11 +153,14 @@ WITH CHECK (
        SELECT 1 FROM public.member_profiles p
        WHERE p.user_id=(SELECT auth.uid()) AND p.account_status='active' AND p.is_minor=false
      )
+     AND (SELECT public.uda_current_user_is_verified_adult())
  )
 );
 CREATE POLICY "uda_private_project_evidence_authenticated_read"
 ON storage.objects FOR SELECT TO authenticated
 USING (
+ (SELECT public.uda_session_is_current())
+ AND
  bucket_id='uda-project-evidence-private'
  AND storage.allow_any_operation(ARRAY['object.get_authenticated','object.list'])
  AND name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.txt$'
@@ -164,6 +171,7 @@ USING (
        SELECT 1 FROM public.member_profiles p
        WHERE p.user_id=(SELECT auth.uid()) AND p.account_status='active' AND p.is_minor=false
      )
+     AND (SELECT public.uda_current_user_is_verified_adult())
      AND (
        s.learner_id=(SELECT auth.uid())
        OR (

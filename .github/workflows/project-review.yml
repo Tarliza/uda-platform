@@ -59,6 +59,18 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f docs/sql/project_assessment_appeals_review_20261130.sql
       - name: Verify appeal ownership, immutability and authorized queue access
         run: psql -X -v ON_ERROR_STOP=1 -f scripts/learning/project-appeals-rls-verify.sql
+      - name: Install disposable Storage schema stand-in and trusted governance
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f scripts/learning/private-storage-test-fixture.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/sql/governance_controls_review_20261202.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/sql/appeals_and_certificates_review_20261202.sql
+      - name: Apply private evidence and removal review SQL
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f docs/sql/project_evidence_private_storage_review_20261129.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/sql/project_evidence_deletion_request_review_20261129.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/sql/project_evidence_removal_operations_review_20261207.sql
+      - name: Verify authorized evidence removal lifecycle and retained audit
+        run: psql -X -v ON_ERROR_STOP=1 -f scripts/learning/evidence-removal-operations-verify.sql
 
   project-review-ui:
     name: Validate gated project-history interface

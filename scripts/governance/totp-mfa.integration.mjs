@@ -7,8 +7,10 @@ import test from "node:test";
 import { jwtClaims, totp } from "./totp.mjs";
 
 assert.equal(process.env.UDA_DISPOSABLE_SUPABASE_AUTH, "1", "Never run with hosted Supabase");
-const origin = "http://127.0.0.1:54321";
-const database = "postgres://postgres:postgres@127.0.0.1:54322/postgres";
+const origin = process.env.UDA_LOCAL_SUPABASE_URL || "http://127.0.0.1:54321";
+const database = process.env.UDA_LOCAL_SUPABASE_DB_URL || "postgres://postgres:postgres@127.0.0.1:54322/postgres";
+assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/, "local loopback Supabase URL required");
+assert.match(database, /^postgres:\/\/postgres:postgres@127\.0\.0\.1:\d+\/postgres$/, "local loopback database URL required");
 const anon = process.env.UDA_LOCAL_ANON_KEY;
 const service = process.env.UDA_LOCAL_SERVICE_KEY;
 assert.ok(anon && anon.length > 20, "local anon key required");
@@ -28,10 +30,14 @@ async function req(path, { token, method = "GET", body, key = anon } = {}) {
 const rpc = (name, args, token) => req("/rest/v1/rpc/" + name, { token, method: "POST", body: args });
 async function signUpAndIn(label) {
   const creds = { email: label + "@example.test", password: randomBytes(20).toString("hex") };
-  assert.equal((await req("/auth/v1/signup", { method: "POST", body: creds })).status, 200, "signup " + label);
+  const created = await req("/auth/v1/admin/users", {
+    token: service, key: service, method: "POST",
+    body: { ...creds, email_confirm: true },
+  });
+  assert.equal(created.status, 200, "create disposable test user " + label);
   const s = await req("/auth/v1/token?grant_type=password", { method: "POST", body: creds });
   assert.equal(s.status, 200, "sign in " + label);
-  return { creds, ...s.payload };
+  return { creds, user: created.payload, ...s.payload };
 }
 async function enrollAndVerify(session) {
   const enrolled = await req("/auth/v1/factors", { token: session.access_token, method: "POST", body: { factor_type: "totp", friendly_name: "ci-" + randomBytes(3).toString("hex") } });
@@ -105,23 +111,89 @@ test("real GoTrue TOTP sessions drive two-person governance end to end", async (
 });
 
 test("MFA recovery revokes sessions and removes privileged access", async () => {
+  const a = await signUpAndIn("gov-recovery-admin-a");
+  const b = await signUpAndIn("gov-recovery-admin-b");
   const c = await signUpAndIn("gov-admin-c");
+  makeStaff(a.user, "ci_recovery_admin_a", "Synthetic Recovery Admin A");
+  makeStaff(b.user, "ci_recovery_admin_b", "Synthetic Recovery Admin B");
   makeStaff(c.user, "ci_admin_c", "Synthetic CI Admin C");
+  const aMfa = await enrollAndVerify(a);
+  const bMfa = await enrollAndVerify(b);
   const mfa = await enrollAndVerify(c);
+  const secondSession = await req("/auth/v1/token?grant_type=password", {
+    method: "POST", body: c.creds,
+  });
+  assert.equal(secondSession.status, 200, "second device session");
   const ok = await rpc("request_uda_approval", { p_action: "feature_flag_change", p_target: "appeals:true" }, mfa.session.access_token);
   assert.equal(ok.status, 200, "baseline privileged access with fresh TOTP");
 
-  // Recovery (after INDEPENDENT human identity verification, which is a procedure not code):
-  // delete the lost factor and revoke every session for the account.
+  // Suspension ends every GoTrue session. Reactivation must not revive the old JWT.
+  const suspended = await rpc("set_uda_account_status", {
+    p_target: c.user.id, p_status: "suspended",
+    p_reason: "Synthetic suspension test for session invalidation",
+  }, aMfa.session.access_token);
+  assert.equal(suspended.status, 200, JSON.stringify(suspended.payload));
+  assert.deepEqual((await rpc("uda_session_is_current", {}, mfa.session.access_token)).payload, false);
+  assert.deepEqual((await rpc("uda_session_is_current", {}, secondSession.payload.access_token)).payload, false);
+  const oldRefresh = await req("/auth/v1/token?grant_type=refresh_token", {
+    method: "POST", body: { refresh_token: mfa.session.refresh_token },
+  });
+  assert.ok(oldRefresh.status >= 400, "suspension must revoke refresh tokens");
+  const secondRefresh = await req("/auth/v1/token?grant_type=refresh_token", {
+    method: "POST", body: { refresh_token: secondSession.payload.refresh_token },
+  });
+  assert.ok(secondRefresh.status >= 400, "suspension must revoke every device refresh token");
+
+  const reactivate = await rpc("request_uda_approval", {
+    p_action: "account_reactivation", p_target: c.user.id,
+  }, aMfa.session.access_token);
+  assert.equal(reactivate.status, 200);
+  assert.equal((await rpc("approve_uda_approval", { p_id: reactivate.payload }, bMfa.session.access_token)).status, 200);
+  const reactivated = await rpc("set_uda_account_status", {
+    p_target: c.user.id, p_status: "active",
+    p_reason: "Synthetic reactivation after session invalidation",
+    p_approval: reactivate.payload,
+  }, aMfa.session.access_token);
+  assert.equal(reactivated.status, 200, JSON.stringify(reactivated.payload));
+  assert.deepEqual((await rpc("uda_session_is_current", {}, mfa.session.access_token)).payload, false);
+  const stalePrivileged = await rpc("request_uda_approval", {
+    p_action: "feature_flag_change", p_target: "appeals:true",
+  }, mfa.session.access_token);
+  assert.ok(stalePrivileged.status >= 400, "the revoked session must stay unauthorized after reactivation");
+
+  const recoveryApproval = await rpc("request_uda_approval", {
+    p_action: "mfa_recovery", p_target: c.user.id,
+  }, aMfa.session.access_token);
+  assert.equal(recoveryApproval.status, 200);
+  assert.equal((await rpc("approve_uda_approval", { p_id: recoveryApproval.payload }, bMfa.session.access_token)).status, 200);
+
+  // Recovery follows independent human identity verification. Remove the factor,
+  // globally sign out the new password-only session, then record completion.
+  const recoveryLogin = await req("/auth/v1/token?grant_type=password", {
+    method: "POST", body: c.creds,
+  });
+  assert.equal(recoveryLogin.status, 200);
+  assert.equal(jwtClaims(recoveryLogin.payload.access_token).aal, "aal1");
   const removed = await req(`/auth/v1/admin/users/${c.user.id}/factors/${mfa.factorId}`, { method: "DELETE", key: service, token: service });
   assert.ok([200, 204].includes(removed.status), "admin factor removal: " + removed.status);
-  const revoked = await req(`/auth/v1/logout?scope=global`, { method: "POST", token: mfa.session.access_token });
+  const revoked = await req(`/auth/v1/logout?scope=global`, { method: "POST", token: recoveryLogin.payload.access_token });
   assert.ok([200, 204].includes(revoked.status), "global sign out: " + revoked.status);
 
-  const stale = await req("/auth/v1/user", { token: mfa.session.access_token });
+  const stale = await req("/auth/v1/user", { token: recoveryLogin.payload.access_token });
   assert.ok(stale.status >= 400, "revoked session must stop working");
-  const refresh = await req("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: mfa.session.refresh_token } });
+  const refresh = await req("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: recoveryLogin.payload.refresh_token } });
   assert.ok(refresh.status >= 400, "revoked refresh token must stop working");
+  const recorded = await rpc("complete_uda_mfa_recovery", {
+    p_target: c.user.id, p_approval: recoveryApproval.payload,
+  }, aMfa.session.access_token);
+  assert.equal(recorded.status, 200, JSON.stringify(recorded.payload));
+  const audit = sql(`SELECT actor_id::text || '|' || target_id || '|' ||
+      (details->>'performed_by') || '|' || (details->>'approved_by') || '|' ||
+      (recorded_at IS NOT NULL)::text
+    FROM private.uda_admin_audit
+    WHERE action='mfa.recovery_completed' AND target_id='${c.user.id}'
+    ORDER BY id DESC LIMIT 1`);
+  assert.equal(audit, `${a.user.id}|${c.user.id}|${a.user.id}|${b.user.id}|true`);
 
   // A new password session is aal1 again and cannot perform privileged actions.
   const again = await req("/auth/v1/token?grant_type=password", { method: "POST", body: c.creds });

@@ -2,6 +2,7 @@
 
 import {revalidatePath} from "next/cache";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
+import {hasVerifiedAdultEligibility} from "@/lib/learning-eligibility";
 
 export type EvidenceRemovalRequestState={status:"idle"|"success"|"error";message:string};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -33,6 +34,9 @@ export async function requestEvidenceRemoval(
     const {data:{user},error:authError}=await supabase.auth.getUser();
     if(authError || !user || user.is_anonymous){
       return {status:"error",message:"Please sign in to request review."};
+    }
+    if(!await hasVerifiedAdultEligibility(supabase)){
+      return {status:"error",message:"Evidence-removal requests are unavailable for this account."};
     }
     const {error}=await supabase.from("uda_project_evidence_deletion_requests").insert({
       submission_id:id,owner_id:user.id,reason:reason.trim(),status:"pending_review",

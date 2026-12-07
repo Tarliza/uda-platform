@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { useId } from "react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PATHWAY_TITLES, type AccountRow, type ApprovalRow, type AuditRow, type CandidateRow, type CertificateRow, type FlagRow } from "@/lib/uda-rpc";
 import {
   appointStaff, approveApproval, decideAppeal, issueCertificate, raiseCertificateDisputeAsStaff,
-  requestApproval, resolveCertificateDispute, revokeCertificate, revokeStaff, setAccountStatus,
-  setFeatureFlag, verifyAdult,
+  completeMfaRecovery, recordMemberIdentity, requestApproval, resolveCertificateDispute,
+  revokeCertificate, revokeStaff, setAccountStatus, setFeatureFlag, verifyAdult,
 } from "./actions";
+import { EvidenceRemovalReviewQueue } from "./evidence-removal-review-queue";
 
 // Authorization must always reflect the latest database state; never cache.
 export const dynamic = "force-dynamic";
@@ -20,7 +22,7 @@ const grid = { display: "grid", gap: ".6rem", maxWidth: 560 } as const;
 const short = (id: string) => id.slice(0, 8);
 
 function Field({ name, label, area, placeholder }: { name: string; label: string; area?: boolean; placeholder?: string }) {
-  const id = `f-${name}-${label.replace(/\W+/g, "")}`;
+  const id = useId();
   return (
     <div>
       <label htmlFor={id}>{label}</label>
@@ -100,7 +102,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
         <div>
           <label htmlFor="ra-action">Action</label>
           <select id="ra-action" name="action" style={box} required>
-            {["staff_appointment", "staff_revocation", "adult_verification", "account_reactivation", "feature_flag_change", "certificate_issuance", "certificate_revocation", "appeal_decision"].map((a) => <option key={a}>{a}</option>)}
+            {["staff_appointment", "staff_revocation", "adult_verification", "account_reactivation", "feature_flag_change", "certificate_issuance", "certificate_revocation", "appeal_decision", "mfa_recovery", "identity_recording", "evidence_removal_disposition"].map((a) => <option key={a}>{a}</option>)}
           </select>
         </div>
         <Field name="target" label="Exact target" placeholder="e.g. cloud_progress:true, a member ID, member-id:role, an assessment ID" />
@@ -130,7 +132,17 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
       )}
       <details><summary>Change a feature flag</summary>
         <form action={setFeatureFlag} style={grid}>
-          <Field name="flag" label="Flag" /><Field name="enabled" label="Enabled (true or false)" /><Field name="approval" label="Approval ID" />
+          <div>
+            <label htmlFor="flag-name">Flag</label>
+            <select id="flag-name" name="flag" style={box} required>
+              {["learner_sign_in", "cloud_progress", "project_submissions", "assessments", "appeals", "certificates", "certificate_verification", "minor_private_access", "public_registration", "trusted_identity_recording", "evidence_removal_disposition"].map((flag) => <option key={flag}>{flag}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="flag-enabled">Enabled</label>
+            <select id="flag-enabled" name="enabled" style={box} required><option value="false">false</option><option value="true">true</option></select>
+          </div>
+          <Field name="approval" label="Approval ID" />
           <button type="submit" style={btn}>Apply change</button>
         </form>
       </details>
@@ -149,6 +161,21 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
       <details><summary>Verify an adult (manual identity and age evidence recorded by trusted provisioning)</summary>
         <form action={verifyAdult} style={grid}><Field name="target" label="Member ID" /><Field name="approval" label="Approval ID" /><button type="submit" style={btn}>Verify adult</button></form>
       </details>
+      <details>
+        <summary>Record manually verified adult identity</summary>
+        {process.env.UDA_TRUSTED_IDENTITY_RECORDING_PILOT === "1" ? (
+          <>
+            <p>Use only after an approved identity-check procedure. This writes protected identity data and does not activate the pending account.</p>
+            <form action={recordMemberIdentity} style={grid}>
+              <Field name="target" label="Pending member ID" />
+              <Field name="legalName" label="Verified legal name" />
+              <div><label htmlFor="identity-date-of-birth">Verified date of birth</label><input id="identity-date-of-birth" name="dateOfBirth" type="date" required style={box} autoComplete="bday" /></div>
+              <Field name="approval" label="Identity-recording approval ID" />
+              <button type="submit" style={btn}>Record identity privately</button>
+            </form>
+          </>
+        ) : <p role="status">Unavailable. The trusted identity-recording pilot remains disabled.</p>}
+      </details>
       <details><summary>Suspend, restrict or reactivate an account</summary>
         <form action={setAccountStatus} style={grid}>
           <Field name="target" label="Member ID" />
@@ -161,6 +188,13 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
       <details><summary>Appoint or revoke a staff role</summary>
         <form action={appointStaff} style={grid}><Field name="target" label="Member ID" /><Field name="role" label="Role (verified_mentor, safeguarding_officer, security_investigator, leadership_admin)" /><Field name="approval" label="Approval ID" /><button type="submit" style={btn}>Appoint</button></form>
         <form action={revokeStaff} style={grid}><Field name="target" label="Member ID" /><Field name="role" label="Role" /><Field name="approval" label="Approval ID" /><button type="submit" style={btn}>Revoke</button></form>
+      </details>
+      <details><summary>Record MFA recovery</summary>
+        <p>After identity checks, factor removal and global session sign-out, record the completed recovery with its approved two-person authorization.</p>
+        <form action={completeMfaRecovery} style={grid}>
+          <Field name="target" label="Member ID" /><Field name="approval" label="MFA recovery approval ID" />
+          <button type="submit" style={btn}>Record recovery</button>
+        </form>
       </details>
 
       <h2>Assessment appeals</h2>
@@ -177,6 +211,13 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
           <button type="submit" style={btn}>Record decision</button>
         </form>
       </details>
+
+      <EvidenceRemovalReviewQueue
+        enabled={process.env.UDA_EVIDENCE_REMOVAL_DISPOSITION_PILOT === "1" &&
+          process.env.UDA_EVIDENCE_REMOVAL_REQUEST_PILOT === "1" &&
+          process.env.UDA_PRIVATE_STORAGE_PILOT === "1" &&
+          process.env.UDA_PROJECT_SUBMISSIONS_PILOT === "1"}
+      />
 
       <h2>Certificates</h2>
       <p>Certificates are issued only for competency evidence verified as sufficient by an independent verifier, never because lessons were marked complete. UDA certificates are not accredited qualifications.</p>

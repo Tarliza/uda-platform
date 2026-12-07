@@ -42,11 +42,16 @@ SET search_path = ''
 AS $mentor_role$
   SELECT EXISTS (
     SELECT 1 FROM private.role_assignments r
+    JOIN public.member_profiles p ON p.user_id = r.user_id
+    JOIN private.member_identity i ON i.user_id = r.user_id
     WHERE r.user_id = (SELECT auth.uid())
       AND r.role_key = 'verified_mentor'
       AND r.scope_type = 'global'
       AND r.scope_id IS NULL
       AND r.revoked_at IS NULL
+      AND p.account_status = 'active' AND p.is_minor = false
+      AND i.adult_verified_at IS NOT NULL
+      AND public.uda_session_is_current()
   );
 $mentor_role$;
 REVOKE ALL ON FUNCTION private.current_uda_verified_mentor()
@@ -92,7 +97,9 @@ BEGIN
   WHERE s.id=NEW.submission_id;
   IF owner_id IS NULL OR owner_id=NEW.mentor_id OR NOT EXISTS (
     SELECT 1 FROM public.member_profiles p
+    JOIN private.member_identity i ON i.user_id = p.user_id
     WHERE p.user_id=owner_id AND p.account_status='active' AND p.is_minor=false
+      AND i.adult_verified_at IS NOT NULL
   ) THEN
     RAISE EXCEPTION 'Invalid learner review assignment'
       USING ERRCODE='23514';
@@ -100,8 +107,10 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.member_profiles p
     JOIN private.role_assignments r ON r.user_id=p.user_id
+    JOIN private.member_identity i ON i.user_id=p.user_id
     WHERE p.user_id=NEW.mentor_id
       AND p.account_status='active' AND p.is_minor=false
+      AND i.adult_verified_at IS NOT NULL
       AND r.role_key='verified_mentor' AND r.scope_type='global'
       AND r.scope_id IS NULL AND r.revoked_at IS NULL
   ) THEN
@@ -157,29 +166,35 @@ GRANT SELECT ON public.project_review_assignments TO authenticated;
 CREATE POLICY "mentor_read_own_assignment" ON public.project_review_assignments
   FOR SELECT TO authenticated USING (
     mentor_id=(SELECT auth.uid()) AND revoked_at IS NULL
+    AND (SELECT public.uda_session_is_current())
     AND (SELECT private.current_uda_verified_mentor())
     AND EXISTS(
       SELECT 1 FROM public.member_profiles p
       WHERE p.user_id=(SELECT auth.uid())
         AND p.account_status='active' AND p.is_minor=false
     )
+    AND (SELECT public.uda_current_user_is_verified_adult())
   );
 
 CREATE POLICY "adult_learner_reads_own_submission" ON public.learner_project_submissions
   FOR SELECT TO authenticated USING (
-    learner_id=(SELECT auth.uid()) AND EXISTS(
+    learner_id=(SELECT auth.uid())
+    AND (SELECT public.uda_session_is_current()) AND EXISTS(
       SELECT 1 FROM public.member_profiles p
       WHERE p.user_id=(SELECT auth.uid()) AND p.account_status='active' AND p.is_minor=false
     )
+    AND (SELECT public.uda_current_user_is_verified_adult())
   );
 CREATE POLICY "assigned_active_adult_mentor_reads_submission" ON public.learner_project_submissions
   FOR SELECT TO authenticated USING (
     learner_id<>(SELECT auth.uid())
+    AND (SELECT public.uda_session_is_current())
     AND (SELECT private.current_uda_verified_mentor())
     AND EXISTS(
       SELECT 1 FROM public.member_profiles p
       WHERE p.user_id=(SELECT auth.uid()) AND p.account_status='active' AND p.is_minor=false
     )
+    AND (SELECT public.uda_current_user_is_verified_adult())
     AND EXISTS(
       SELECT 1 FROM public.project_review_assignments a
       WHERE a.submission_id=id AND a.mentor_id=(SELECT auth.uid()) AND a.revoked_at IS NULL
@@ -188,10 +203,12 @@ CREATE POLICY "assigned_active_adult_mentor_reads_submission" ON public.learner_
 CREATE POLICY "active_adult_submits_own_project" ON public.learner_project_submissions
   FOR INSERT TO authenticated WITH CHECK (
     learner_id=(SELECT auth.uid()) AND status='submitted'
+    AND (SELECT public.uda_session_is_current())
     AND EXISTS(
       SELECT 1 FROM public.member_profiles p
       WHERE p.user_id=(SELECT auth.uid()) AND p.account_status='active' AND p.is_minor=false
     )
+    AND (SELECT public.uda_current_user_is_verified_adult())
   );
 
 -- Mentor decisions are append-only review records. They DO NOT change the
@@ -215,11 +232,14 @@ GRANT SELECT,INSERT ON public.project_review_feedback TO authenticated;
 -- and reviewer reads additionally require a currently valid assignment.
 CREATE POLICY "adult_owner_or_reviewer_reads_feedback" ON public.project_review_feedback
   FOR SELECT TO authenticated USING (
+    (SELECT public.uda_session_is_current())
+    AND
     EXISTS (
       SELECT 1 FROM public.member_profiles p
       WHERE p.user_id=(SELECT auth.uid())
         AND p.account_status='active' AND p.is_minor=false
     )
+    AND (SELECT public.uda_current_user_is_verified_adult())
     AND EXISTS (
       SELECT 1 FROM public.learner_project_submissions s
       WHERE s.id=submission_id AND (
@@ -241,11 +261,13 @@ CREATE POLICY "adult_owner_or_reviewer_reads_feedback" ON public.project_review_
 CREATE POLICY "assigned_active_mentor_writes_independent_feedback" ON public.project_review_feedback
   FOR INSERT TO authenticated WITH CHECK (
     reviewer_id=(SELECT auth.uid())
+    AND (SELECT public.uda_session_is_current())
     AND (SELECT private.current_uda_verified_mentor())
     AND EXISTS(
       SELECT 1 FROM public.member_profiles p
       WHERE p.user_id=(SELECT auth.uid()) AND p.account_status='active' AND p.is_minor=false
     )
+    AND (SELECT public.uda_current_user_is_verified_adult())
     AND EXISTS(
       SELECT 1 FROM public.learner_project_submissions s
       JOIN public.project_review_assignments a ON a.submission_id=s.id

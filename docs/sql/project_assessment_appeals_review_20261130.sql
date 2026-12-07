@@ -24,20 +24,24 @@ CREATE POLICY "adult_owner_reads_own_appeal"
  ON public.uda_project_assessment_appeals FOR SELECT TO authenticated
  USING(
   owner_id=(SELECT auth.uid())
+  AND (SELECT public.uda_session_is_current())
   AND EXISTS(
    SELECT 1 FROM public.member_profiles p WHERE p.user_id=(SELECT auth.uid())
     AND p.account_status='active' AND p.is_minor=false
   )
+  AND (SELECT public.uda_current_user_is_verified_adult())
  );
 CREATE POLICY "adult_owner_appeals_own_independent_decision"
  ON public.uda_project_assessment_appeals FOR INSERT TO authenticated
  WITH CHECK(
   owner_id=(SELECT auth.uid())
   AND status='awaiting_independent_review'
+  AND (SELECT public.uda_session_is_current())
   AND EXISTS(
    SELECT 1 FROM public.member_profiles p WHERE p.user_id=(SELECT auth.uid())
     AND p.account_status='active' AND p.is_minor=false
   )
+  AND (SELECT public.uda_current_user_is_verified_adult())
   AND EXISTS(
    SELECT 1 FROM public.uda_project_independent_checks d
    JOIN public.uda_project_rubric_assessments rubric ON rubric.id=d.assessment_id
@@ -53,6 +57,8 @@ CREATE POLICY "independent_operator_reads_appeal_queue"
  ON public.uda_project_assessment_appeals FOR SELECT TO authenticated
  USING(
   (SELECT public.current_uda_mentor_operator())
+  AND (SELECT public.uda_session_is_current())
+  AND (SELECT public.uda_current_user_is_verified_adult())
   AND owner_id<>(SELECT auth.uid())
   AND EXISTS(
    SELECT 1 FROM public.uda_project_rubric_assessments r

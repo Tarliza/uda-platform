@@ -4,7 +4,7 @@
 
 ## Why Storage cannot simply be enabled
 
-The existing project submission flow accepts bounded *text evidence*. A separately gated **private .txt file** pilot now has a user-scoped upload action, RLS-limited listing and no-cache authenticated downloads. PDF/images remain unsupported, and malware scanning, retention policies and immutable metadata/audit linking are not yet delivered. The authenticated learner-to-mentor and verified mentor role tests operate against disposable test users. The public UDA Learn courses remain available without accounts.
+The existing project submission flow accepts bounded *text evidence*. A separately gated **private .txt file** pilot now has a user-scoped upload action, RLS-limited listing and no-cache authenticated downloads. PDF/images remain unsupported, and malware scanning and retention policies are not yet delivered. Immutable upload/deletion events link to the submission and object path but do not establish a retention schedule or legal hold. The authenticated learner-to-mentor and verified mentor role tests operate against disposable test users. The public UDA Learn courses remain available without accounts.
 
 ## Proposed v1 constraints for approval
 
@@ -41,7 +41,7 @@ Supabase official docs: [Private bucket access model](https://supabase.com/docs/
 - `scripts/learning/private-storage-auth.integration.mjs`: disposable real Supabase Auth + Storage tests for ownership, size/type, unauthorized reads/list, and revoked mentor access.
 - `tests/integration/project-submission.spec.mjs`: mobile browser upload/download/revocation acceptance.
 
-**Current technical baseline:** one immutable object path per attempt is reserved by a database uniqueness constraint; confirmation and private audit events are recorded. Owner-only removal requests are pending human review only and cannot delete Storage objects. High-confidence secret detection is a narrow safeguard, **not malware scanning or full data-loss prevention**. Retention periods, legal holds, incident-response review and authorized physical deletion remain unimplemented. All features remain off by default.
+**Current technical baseline:** one immutable object path per attempt is reserved by a database uniqueness constraint; confirmation and private audit events are recorded. High-confidence secret detection is a narrow safeguard, **not malware scanning or full data-loss prevention**. Retention periods, legal holds, and incident-response policy remain unapproved. All features remain off by default.
 
 ## Non-destructive evidence-removal review pilot
 
@@ -49,4 +49,9 @@ Supabase official docs: [Private bucket access model](https://supabase.com/docs/
 - `src/app/member/request-evidence-removal.ts` and `evidence-removal-request-form.tsx`: protected, reason-required server action and accessible UI.
 - `UDA_EVIDENCE_REMOVAL_REQUEST_PILOT=1` is needed **in addition to** the other protected pilot flags; never set this in hosted production without release review.
 - Tests require that the file continues to exist after a request and that clients cannot approve requests, overwrite/delete evidence, or target other submissions.
-- No deletion worker, automated retention deadline or administrator deletion action is included. Real retention and erasure must account for independent project verification, user consent, appeals, safeguarding, legal holds, and auditable physical deletion before launch.
+- `docs/sql/project_evidence_removal_operations_review_20261207.sql` and the staff review queue add a two-person, MFA-protected disposition path. Only an exact private Storage object can be removed; a retained submission, file-slot record, owner request, and append-only deletion event preserve the review history.
+- Approval requires an independently authorized, single-use `evidence_removal_disposition` approval and affirmative human checks for retention, appeals, safeguarding, and legal holds. The database also blocks removal while an appeal is unresolved. The checks are not a substitute for an approved retention schedule or legal-hold system.
+- `UDA_EVIDENCE_REMOVAL_DISPOSITION_PILOT=1`, `UDA_EVIDENCE_REMOVAL_REQUEST_PILOT=1`, `UDA_PRIVATE_STORAGE_PILOT=1`, and `UDA_PROJECT_SUBMISSIONS_PILOT=1` must all be set in addition to the disabled database feature flag. Physical removal also requires an elevated server-only `UDA_SUPABASE_ADMIN_KEY`; it is never passed to the browser. Do not set these in hosted production or apply the review SQL without separate release approval.
+- If Storage removal succeeds but the completion audit cannot be recorded, the request stays `approved`; an authorized staff member can safely resume. The action checks exact object absence before recording completion and preserves a retry path.
+- **Scope limit:** this removes a private `.txt` attachment only. The project submission's text evidence, assessment records, file-slot metadata, and audit history are retained. Data-subject erasure of those records is not implemented.
+- Real evidence removal remains blocked until UDA approves its privacy/legal basis, retention schedule, eligible reviewer appointments, and hold/correction procedures. No automatic retention deadline or blanket erasure policy is introduced.

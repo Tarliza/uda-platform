@@ -25,10 +25,13 @@ AS $operator$
  SELECT EXISTS (
   SELECT 1 FROM private.role_assignments r
   JOIN public.member_profiles p ON p.user_id=r.user_id
+  JOIN private.member_identity i ON i.user_id=r.user_id
   WHERE r.user_id=auth.uid()
     AND r.role_key='leadership_admin' AND r.scope_type='global'
     AND r.scope_id IS NULL AND r.revoked_at IS NULL
     AND p.account_status='active' AND p.is_minor=false
+    AND i.adult_verified_at IS NOT NULL
+   AND public.uda_session_is_current()
  );
 $operator$;
 REVOKE ALL ON FUNCTION public.current_uda_mentor_operator()

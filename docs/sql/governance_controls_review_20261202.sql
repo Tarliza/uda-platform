@@ -58,6 +58,7 @@ AS $staff$
       AND r.scope_type = 'global' AND r.scope_id IS NULL AND r.revoked_at IS NULL
       AND p.account_status = 'active' AND p.is_minor = false
       AND i.adult_verified_at IS NOT NULL
+      AND public.uda_session_is_current()
   );
 $staff$;
 REVOKE ALL ON FUNCTION private.uda_is_staff(uuid, text[]) FROM PUBLIC, anon, authenticated, service_role;
@@ -119,7 +120,8 @@ CREATE TABLE private.uda_feature_flags (
 INSERT INTO private.uda_feature_flags (flag_key) VALUES
   ('learner_sign_in'), ('cloud_progress'), ('project_submissions'), ('assessments'),
   ('appeals'), ('certificates'), ('certificate_verification'),
-  ('minor_private_access'), ('public_registration');
+  ('minor_private_access'), ('public_registration'),
+  ('trusted_identity_recording'), ('evidence_removal_disposition');
 REVOKE ALL ON private.uda_feature_flags FROM PUBLIC, anon, authenticated, service_role;
 ALTER TABLE private.uda_feature_flags ENABLE ROW LEVEL SECURITY;
 ALTER TABLE private.uda_feature_flags FORCE ROW LEVEL SECURITY;
@@ -141,7 +143,8 @@ CREATE TABLE private.uda_trusted_approvals (
   action_key text NOT NULL CHECK (action_key IN (
     'staff_appointment', 'staff_revocation', 'adult_verification',
     'account_reactivation', 'feature_flag_change',
-    'certificate_issuance', 'certificate_revocation', 'appeal_decision'
+    'certificate_issuance', 'certificate_revocation', 'appeal_decision',
+    'mfa_recovery', 'identity_recording', 'evidence_removal_disposition'
   )),
   target_id text NOT NULL CHECK (length(target_id) BETWEEN 1 AND 100),
   requested_by uuid NOT NULL REFERENCES auth.users(id),
@@ -272,7 +275,7 @@ $setflag$;
 CREATE FUNCTION public.verify_uda_member_adult(p_target uuid, p_approval uuid) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $verify$
-DECLARE actor uuid := auth.uid(); dob date;
+DECLARE actor uuid := auth.uid(); dob date; current_status text; currently_minor boolean; changed integer;
 BEGIN
   IF actor IS NULL OR NOT private.uda_is_staff(actor, ARRAY['leadership_admin']) THEN
     RAISE EXCEPTION 'Not authorized to verify identity' USING ERRCODE = '42501';
@@ -280,13 +283,21 @@ BEGIN
   IF NOT private.uda_mfa_fresh() THEN
     RAISE EXCEPTION 'Recent TOTP verification required' USING ERRCODE = '42501';
   END IF;
+  IF NOT public.uda_feature_enabled('trusted_identity_recording') THEN
+    RAISE EXCEPTION 'Trusted identity verification is not enabled' USING ERRCODE = '42501';
+  END IF;
   IF p_target IS NULL OR p_target = actor THEN
     RAISE EXCEPTION 'A different staff member must verify this account' USING ERRCODE = '42501';
   END IF;
-  -- Manual identity evidence is entered through trusted provisioning (service role),
-  -- never through this function. It only confirms the recorded date of birth is 18+.
+  SELECT p.account_status, p.is_minor INTO current_status, currently_minor
+  FROM public.member_profiles p WHERE p.user_id = p_target FOR UPDATE;
+  IF current_status IS DISTINCT FROM 'pending' OR currently_minor IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'Only pending, unverified accounts may be adult-verified' USING ERRCODE = '42501';
+  END IF;
   SELECT i.date_of_birth INTO dob FROM private.member_identity i
-  WHERE i.user_id = p_target AND i.legal_name IS NOT NULL;
+  WHERE i.user_id = p_target AND i.legal_name IS NOT NULL
+    AND i.identity_verified_at IS NULL AND i.adult_verified_at IS NULL
+  FOR UPDATE;
   IF dob IS NULL OR dob > (current_date - interval '18 years')::date THEN
     RAISE EXCEPTION 'Recorded identity evidence does not show an adult' USING ERRCODE = '22023';
   END IF;
@@ -294,20 +305,63 @@ BEGIN
   UPDATE private.member_identity
   SET adult_verified_at = now(), identity_verified_at = now(), updated_at = now()
   WHERE user_id = p_target;
+  GET DIAGNOSTICS changed = ROW_COUNT;
+  IF changed <> 1 THEN
+    RAISE EXCEPTION 'Verified identity record is unavailable' USING ERRCODE = '42501';
+  END IF;
   UPDATE public.member_profiles
   SET is_minor = false, account_status = 'active', updated_at = now()
-  WHERE user_id = p_target;
+  WHERE user_id = p_target AND account_status = 'pending' AND is_minor = true;
+  GET DIAGNOSTICS changed = ROW_COUNT;
+  IF changed <> 1 THEN
+    RAISE EXCEPTION 'Account is no longer pending for adult verification' USING ERRCODE = '42501';
+  END IF;
   PERFORM private.uda_audit(actor, 'account.adult_verified', 'member', p_target::text,
                             jsonb_build_object('approval', p_approval));
   RETURN true;
 END;
 $verify$;
 
+CREATE FUNCTION public.record_uda_member_identity(
+  p_target uuid, p_legal_name text, p_date_of_birth date, p_approval uuid
+) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $record_identity$
+DECLARE actor uuid := auth.uid(); current_status text; currently_minor boolean;
+BEGIN
+  IF actor IS NULL OR NOT private.uda_is_staff(actor, ARRAY['leadership_admin']) THEN
+    RAISE EXCEPTION 'Not authorized to record identity' USING ERRCODE = '42501';
+  END IF;
+  IF NOT private.uda_mfa_fresh() THEN
+    RAISE EXCEPTION 'Recent TOTP verification required' USING ERRCODE = '42501';
+  END IF;
+  IF NOT public.uda_feature_enabled('trusted_identity_recording') THEN
+    RAISE EXCEPTION 'Trusted identity recording is not enabled' USING ERRCODE = '42501';
+  END IF;
+  IF p_target IS NULL OR p_target = actor
+     OR p_legal_name IS NULL OR length(trim(p_legal_name)) NOT BETWEEN 1 AND 160
+     OR p_legal_name ~ '[[:cntrl:]]' OR p_date_of_birth IS NULL
+     OR p_date_of_birth > (current_date - interval '18 years')::date THEN
+    RAISE EXCEPTION 'Invalid adult identity record' USING ERRCODE = '22023';
+  END IF;
+  SELECT p.account_status, p.is_minor INTO current_status, currently_minor
+  FROM public.member_profiles p WHERE p.user_id = p_target FOR UPDATE;
+  IF current_status IS DISTINCT FROM 'pending' OR currently_minor IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'Identity may only be recorded for a pending account' USING ERRCODE = '42501';
+  END IF;
+  PERFORM private.consume_uda_approval(p_approval, 'identity_recording', p_target::text, actor);
+  INSERT INTO private.member_identity(user_id, legal_name, date_of_birth)
+  VALUES (p_target, trim(p_legal_name), p_date_of_birth);
+  PERFORM private.uda_audit(actor, 'identity.manual_recorded', 'member', p_target::text,
+                            jsonb_build_object('approval', p_approval));
+  RETURN true;
+END;
+$record_identity$;
+
 CREATE FUNCTION public.set_uda_account_status(p_target uuid, p_status text, p_reason text,
                                               p_approval uuid DEFAULT NULL)
 RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $status$
-DECLARE actor uuid := auth.uid(); minor boolean; changed integer;
+DECLARE actor uuid := auth.uid(); minor boolean; changed integer; revoked_sessions integer := 0;
 BEGIN
   IF actor IS NULL OR NOT private.uda_is_staff(actor, ARRAY['leadership_admin', 'safeguarding_officer']) THEN
     RAISE EXCEPTION 'Not authorized to manage accounts' USING ERRCODE = '42501';
@@ -340,11 +394,49 @@ BEGIN
   WHERE user_id = p_target;
   GET DIAGNOSTICS changed = ROW_COUNT;
   IF changed <> 1 THEN RAISE EXCEPTION 'Unknown account' USING ERRCODE = '22023'; END IF;
+  IF p_status IN ('restricted', 'suspended') THEN
+    DELETE FROM auth.sessions WHERE user_id = p_target;
+    GET DIAGNOSTICS revoked_sessions = ROW_COUNT;
+  END IF;
   PERFORM private.uda_audit(actor, 'account.status_changed', 'member', p_target::text,
-                            jsonb_build_object('status', p_status, 'reason', trim(p_reason)));
+                            jsonb_build_object('status', p_status, 'reason', trim(p_reason),
+                                               'revoked_sessions', revoked_sessions));
   RETURN p_status;
 END;
 $status$;
+
+CREATE FUNCTION public.complete_uda_mfa_recovery(p_target uuid, p_approval uuid)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $recovery$
+DECLARE actor uuid := auth.uid(); approver uuid;
+BEGIN
+  IF actor IS NULL OR NOT private.uda_is_staff(actor, ARRAY['leadership_admin']) THEN
+    RAISE EXCEPTION 'Not authorized to complete MFA recovery' USING ERRCODE = '42501';
+  END IF;
+  IF NOT private.uda_mfa_fresh() THEN
+    RAISE EXCEPTION 'Recent TOTP verification required' USING ERRCODE = '42501';
+  END IF;
+  IF p_target IS NULL OR p_target = actor THEN
+    RAISE EXCEPTION 'A different staff member must complete this recovery' USING ERRCODE = '42501';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.member_profiles WHERE user_id = p_target) THEN
+    RAISE EXCEPTION 'Unknown recovery target account' USING ERRCODE = '22023';
+  END IF;
+  IF EXISTS (SELECT 1 FROM auth.sessions WHERE user_id = p_target) THEN
+    RAISE EXCEPTION 'All target sessions must be ended before recording MFA recovery' USING ERRCODE = '42501';
+  END IF;
+  SELECT a.approved_by INTO approver
+  FROM private.uda_trusted_approvals a
+  WHERE a.id = p_approval AND a.action_key = 'mfa_recovery'
+    AND a.target_id = p_target::text AND a.requested_by = actor;
+  PERFORM private.consume_uda_approval(p_approval, 'mfa_recovery', p_target::text, actor);
+  PERFORM private.uda_audit(
+    actor, 'mfa.recovery_completed', 'member', p_target::text,
+    jsonb_build_object('performed_by', actor, 'approved_by', approver, 'approval', p_approval)
+  );
+  RETURN true;
+END;
+$recovery$;
 
 CREATE FUNCTION public.appoint_uda_staff_role(p_target uuid, p_role text, p_approval uuid)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
@@ -500,7 +592,9 @@ BEGIN
     'public.approve_uda_approval(uuid)',
     'public.set_uda_feature_flag(text,boolean,uuid)',
     'public.verify_uda_member_adult(uuid,uuid)',
+    'public.record_uda_member_identity(uuid,text,date,uuid)',
     'public.set_uda_account_status(uuid,text,text,uuid)',
+    'public.complete_uda_mfa_recovery(uuid,uuid)',
     'public.appoint_uda_staff_role(uuid,text,uuid)',
     'public.revoke_uda_staff_role(uuid,text,uuid)',
     'public.list_uda_accounts(integer)',

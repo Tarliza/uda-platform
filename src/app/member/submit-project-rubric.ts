@@ -1,6 +1,7 @@
 "use server";
 import {revalidatePath} from "next/cache";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
+import {hasVerifiedAdultEligibility} from "@/lib/learning-eligibility";
 
 export type RubricState={status:"idle"|"success"|"error";message:string};
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -31,6 +32,9 @@ export async function submitProjectRubric(
   const {data:{user},error:authError}=await supabase.auth.getUser();
   if(authError||!user||user.is_anonymous){
    return {status:"error",message:"Please sign in as a verified assigned mentor."};
+  }
+  if(!await hasVerifiedAdultEligibility(supabase)){
+   return {status:"error",message:"Rubric assessment is not enabled for this account."};
   }
   const {error}=await supabase.from("uda_project_rubric_assessments").insert({
     submission_id:submissionId,reviewer_id:user.id,

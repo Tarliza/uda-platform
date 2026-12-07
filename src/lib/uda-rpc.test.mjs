@@ -4,12 +4,13 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 // Compile the TypeScript helper with the project's own TypeScript, then test the real code.
 const dir = mkdtempSync(join(tmpdir(), "uda-rpc-"));
-execFileSync("npx", ["tsc", "src/lib/uda-rpc.ts", "--outDir", dir, "--module", "esnext", "--target", "es2022", "--moduleResolution", "bundler", "--skipLibCheck"], { stdio: "pipe" });
+execFileSync(process.execPath, [join(process.cwd(), "node_modules", "typescript", "bin", "tsc"), "src/lib/uda-rpc.ts", "--outDir", dir, "--module", "esnext", "--target", "es2022", "--moduleResolution", "bundler", "--skipLibCheck"], { stdio: "pipe" });
 writeFileSync(join(dir, "package.json"), '{"type":"module"}');
-const { UUID, CERTIFICATE_CODE, safeMessage, parseForm } = await import(join(dir, "uda-rpc.js"));
+const { UUID, CERTIFICATE_CODE, safeMessage, parseForm } = await import(pathToFileURL(join(dir, "uda-rpc.js")));
 void readFileSync;
 
 const form = (o) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return f; };
@@ -51,6 +52,8 @@ test("database text is never echoed to users", () => {
   const leak = "ERROR: relation private.uda_trusted_approvals violates constraint secret_detail_123";
   assert.equal(safeMessage(leak), "That action could not be completed.");
   assert.match(safeMessage("Recent TOTP verification required"), /15 minutes/);
+  assert.match(safeMessage("All retention, appeal, safeguarding and legal-hold checks are required"), /evidence-removal checks/);
+  assert.match(safeMessage("An unresolved appeal prevents evidence removal"), /evidence-removal checks/);
   assert.doesNotMatch(safeMessage("Not authorized to decide appeals; role leadership_admin missing"), /leadership_admin/);
   assert.equal(safeMessage(undefined), "That action could not be completed.");
 });

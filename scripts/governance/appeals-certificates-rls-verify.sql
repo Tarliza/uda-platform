@@ -10,7 +10,9 @@ BEGIN;
 CREATE FUNCTION pg_temp.act(uid uuid, mfa_age integer DEFAULT NULL) RETURNS void LANGUAGE plpgsql AS $$
 DECLARE claims jsonb;
 BEGIN
-  claims := jsonb_build_object('sub', uid::text, 'role', 'authenticated');
+  claims := jsonb_build_object(
+    'sub', uid::text, 'role', 'authenticated', 'session_id', uid::text
+  );
   IF mfa_age IS NOT NULL THEN
     claims := claims || jsonb_build_object('aal','aal2','amr', jsonb_build_array(
       jsonb_build_object('method','totp','timestamp', extract(epoch FROM now())::bigint - mfa_age)));
@@ -61,6 +63,7 @@ END $$;
 -- admins N1..N7, mentors M1..M3, learners L1..L6, minor LM, outsider OUT
 INSERT INTO auth.users(id)
 SELECT ('00000000-0000-4000-8000-0000000000' || lpad(to_hex(n),2,'0'))::uuid FROM generate_series(1,48) n ON CONFLICT DO NOTHING;
+INSERT INTO auth.sessions(id, user_id) SELECT id, id FROM auth.users ON CONFLICT DO NOTHING;
 \set N1 '00000000-0000-4000-8000-000000000001'
 \set N2 '00000000-0000-4000-8000-000000000002'
 \set N3 '00000000-0000-4000-8000-000000000003'

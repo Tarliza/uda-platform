@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { hasVerifiedAdultEligibility } from "@/lib/learning-eligibility";
 import { CERTIFICATE_CODE, PATHWAY_TITLES, type OwnCertificate } from "@/lib/uda-rpc";
 import { siteUrl } from "@/lib/site";
 
@@ -26,6 +27,7 @@ export async function GET(_request: Request, context: { params: Promise<{ code: 
   }
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || user.is_anonymous) return deny(401, "Sign in required");
+  if (!await hasVerifiedAdultEligibility(supabase)) return deny(404, "Not found");
 
   // Returns a row only for the signed-in, active, adult holder of this exact certificate.
   const { data, error } = await supabase.rpc("get_own_uda_certificate", { p_code: code });

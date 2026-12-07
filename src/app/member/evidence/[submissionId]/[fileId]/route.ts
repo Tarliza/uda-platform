@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { hasVerifiedAdultEligibility } from "@/lib/learning-eligibility";
 
 export const dynamic="force-dynamic";
 export const fetchCache="force-no-store";
@@ -19,9 +20,7 @@ export async function GET(
     const supabase=await createSupabaseServerClient();
     const {data:{user},error:authError}=await supabase.auth.getUser();
     if(authError || !user || user.is_anonymous) return denied();
-    const {data:profile,error:profileError}=await supabase.from("member_profiles")
-      .select("account_status,is_minor").eq("user_id",user.id).maybeSingle();
-    if(profileError || profile?.account_status!=="active" || profile.is_minor!==false) return denied();
+    if(!await hasVerifiedAdultEligibility(supabase)) return denied();
     // The Storage GET uses the same user's access token. RLS independently
     // checks ownership or the current verified role AND assignment.
     const {data,error}=await supabase.storage.from("uda-project-evidence-private")

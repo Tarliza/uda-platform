@@ -33,7 +33,8 @@ export async function requestApproval(form: FormData) {
   return run("request_uda_approval", form, [
     { name: "action", arg: "p_action", kind: "enum", values: [
       "staff_appointment", "staff_revocation", "adult_verification", "account_reactivation",
-      "feature_flag_change", "certificate_issuance", "certificate_revocation", "appeal_decision"] },
+      "feature_flag_change", "certificate_issuance", "certificate_revocation", "appeal_decision",
+      "mfa_recovery", "identity_recording", "evidence_removal_disposition"] },
     text("target", "p_target", 1, 100),
   ], "Approval requested. A different staff member must now approve it.");
 }
@@ -44,10 +45,44 @@ export async function setFeatureFlag(form: FormData) {
   return run("set_uda_feature_flag", form, [
     { name: "flag", arg: "p_flag", kind: "enum", values: [
       "learner_sign_in", "cloud_progress", "project_submissions", "assessments", "appeals",
-      "certificates", "certificate_verification", "minor_private_access", "public_registration"] },
+      "certificates", "certificate_verification", "minor_private_access", "public_registration",
+      "trusted_identity_recording", "evidence_removal_disposition"] },
     { name: "enabled", arg: "p_enabled", kind: "boolean" }, uuid("approval", "p_approval"),
   ], "Feature flag updated.");
 }
+
+export async function recordMemberIdentity(form: FormData): Promise<never> {
+  const parsed = parseForm(form, [
+    uuid("target", "p_target"),
+    text("legalName", "p_legal_name", 1, 160),
+    text("dateOfBirth", "p_date_of_birth", 10, 10),
+    uuid("approval", "p_approval"),
+  ]);
+  const dob = parsed.ok ? parsed.args.p_date_of_birth : null;
+  const parsedDob = typeof dob === "string" ? new Date(`${dob}T00:00:00.000Z`) : null;
+  if (!parsed.ok || !parsedDob || Number.isNaN(parsedDob.getTime()) ||
+      parsedDob.toISOString().slice(0, 10) !== dob) {
+    redirect("/staff?error=" + encodeURIComponent("Check the identity details and try again."));
+  }
+  if (process.env.UDA_TRUSTED_IDENTITY_RECORDING_PILOT !== "1") {
+    redirect("/staff?error=" + encodeURIComponent("Trusted identity recording is not enabled."));
+  }
+  let supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>;
+  try {
+    supabase = await createSupabaseServerClient();
+  } catch {
+    redirect("/sign-in");
+  }
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user || user.is_anonymous) redirect("/sign-in");
+  const { error } = await supabase.rpc("record_uda_member_identity", parsed.args);
+  if (error) {
+    console.error("[UDA staff] rpc failed", { rpc: "record_uda_member_identity", code: error.code });
+    redirect("/staff?error=" + encodeURIComponent(safeMessage(error.message)));
+  }
+  redirect("/staff?notice=" + encodeURIComponent("Identity details recorded privately; the account remains pending."));
+}
+
 export async function verifyAdult(form: FormData) {
   return run("verify_uda_member_adult", form, [uuid("target", "p_target"), uuid("approval", "p_approval")], "Adult verification recorded.");
 }
@@ -58,6 +93,11 @@ export async function setAccountStatus(form: FormData) {
     text("reason", "p_reason", 20, 500),
     { name: "approval", arg: "p_approval", kind: "text", min: 36, max: 36, optional: true },
   ], "Account status updated.");
+}
+export async function completeMfaRecovery(form: FormData) {
+  return run("complete_uda_mfa_recovery", form, [
+    uuid("target", "p_target"), uuid("approval", "p_approval"),
+  ], "MFA recovery recorded in the administrative audit history.");
 }
 export async function appointStaff(form: FormData) {
   return run("appoint_uda_staff_role", form, [

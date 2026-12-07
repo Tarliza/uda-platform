@@ -7,6 +7,7 @@ export PGHOST="${PGHOST:-localhost}" PGUSER="${PGUSER:-postgres}" PGDATABASE=uda
 A1=00000000-0000-4000-8000-0000000000a1; A2=00000000-0000-4000-8000-0000000000a2
 psql -X -q -v ON_ERROR_STOP=1 <<SQL
 INSERT INTO auth.users(id) VALUES ('$A1'),('$A2') ON CONFLICT DO NOTHING;
+INSERT INTO auth.sessions(id,user_id) VALUES ('$A1','$A1'),('$A2','$A2') ON CONFLICT DO NOTHING;
 INSERT INTO public.member_profiles(user_id,username,is_minor,account_status) VALUES
  ('$A1','race_admin_a',false,'active'),('$A2','race_admin_b',false,'active');
 INSERT INTO private.member_identity(user_id,legal_name,date_of_birth,adult_verified_at,identity_verified_at) VALUES
@@ -20,7 +21,7 @@ attempt() {
   psql -X -q -t -A -v ON_ERROR_STOP=1 <<SQL 2>&1
 BEGIN;
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', jsonb_build_object('sub','$A1','aal','aal2','amr',
+SELECT set_config('request.jwt.claims', jsonb_build_object('sub','$A1','session_id','$A1','aal','aal2','amr',
   jsonb_build_array(jsonb_build_object('method','totp','timestamp',extract(epoch FROM now())::bigint-30)))::text, true);
 SELECT 'CONSUMED:' || public.set_uda_feature_flag('certificates', true, '99999999-0000-4000-8000-000000000001');
 SELECT pg_sleep($1);
