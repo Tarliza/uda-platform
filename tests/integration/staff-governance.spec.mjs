@@ -58,7 +58,10 @@ test("real staff browsers approve an exact change independently; ordinary learne
     await form.getByLabel("Exact target").fill("appeals:true");
     await form.getByRole("button",{name:"Request approval"}).click();
     await expect(pa.getByRole("status").filter({hasText:"Approval requested"})).toBeVisible();
-    const row=pa.getByRole("row").filter({hasText:"appeals:true"});
+    const ownApproval=sql(`SELECT id FROM private.uda_trusted_approvals WHERE requested_by='${a.id}' AND action_key='feature_flag_change' AND target_id='appeals:true' AND consumed_at IS NULL`);
+    expect(ownApproval).toMatch(/^[a-f0-9-]{36}$/i);
+    const row=pa.getByRole("row").filter({has:pa.getByText(ownApproval,{exact:true})});
+    await expect(row).toHaveCount(1);
     await expect(row.getByRole("button",{name:"Approve",exact:true})).toHaveCount(0);
     const approval=(await row.locator("code").first().textContent()).trim();
     expect(approval).toMatch(/^[a-f0-9-]{36}$/i);
