@@ -27,7 +27,9 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: browserSafetyHeaders },
       { source: "/member/:path*", headers: noStoreHeaders },
-      { source: "/sign-in", headers: noStoreHeaders },
+      { source: "/staff/:path*", headers: noStoreHeaders },
+      { source: "/sign-in/:path*", headers: noStoreHeaders },
+      { source: "/verify", headers: noStoreHeaders },
       { source: "/auth/:path*", headers: noStoreHeaders },
     ];
   },
