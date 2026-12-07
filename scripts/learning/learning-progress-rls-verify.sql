@@ -6,6 +6,13 @@ DO $$ BEGIN
   END IF;
 END $$;
 BEGIN;
+CREATE FUNCTION pg_temp.act(uid uuid) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+ PERFORM set_config('request.jwt.claim.sub','',true);
+ PERFORM set_config('request.jwt.claims',
+   jsonb_build_object('sub',uid::text,'role','authenticated','session_id',uid::text)::text,true);
+END $$;
+INSERT INTO auth.sessions(id,user_id) SELECT id,id FROM auth.users ON CONFLICT DO NOTHING;
 INSERT INTO public.member_profiles (user_id,username,account_status,is_minor)
 VALUES
 ('00000000-0000-4000-8000-000000000001','pending_learner','pending',false),
@@ -23,7 +30,7 @@ DO $$ BEGIN
 END $$;
 
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+SELECT pg_temp.act('00000000-0000-4000-8000-000000000001');
 DO $$ DECLARE n integer;
 BEGIN
  INSERT INTO public.learner_unit_progress (user_id,pathway_key,unit_key,status)
@@ -38,7 +45,7 @@ DO $$ BEGIN
  END IF;
 END $$;
 
-SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',true);
+SELECT pg_temp.act('00000000-0000-4000-8000-000000000003');
 DO $$ BEGIN
  INSERT INTO public.learner_unit_progress (user_id,pathway_key,unit_key,status)
  VALUES ('00000000-0000-4000-8000-000000000003','web-development','intro','completed');
@@ -46,7 +53,7 @@ DO $$ BEGIN
 EXCEPTION WHEN insufficient_privilege THEN NULL; WHEN check_violation THEN NULL;
 END $$;
 
-SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
+SELECT pg_temp.act('00000000-0000-4000-8000-000000000002');
 INSERT INTO public.learner_unit_progress (user_id,pathway_key,unit_key,status)
 VALUES ('00000000-0000-4000-8000-000000000002','web-development','intro','in_progress');
 DO $$ DECLARE n integer;
@@ -86,8 +93,11 @@ END $$;
 RESET ROLE;
 UPDATE public.member_profiles SET account_status='suspended'
 WHERE user_id='00000000-0000-4000-8000-000000000002';
+DELETE FROM auth.sessions WHERE user_id='00000000-0000-4000-8000-000000000002';
+UPDATE public.member_profiles SET account_status='active'
+WHERE user_id='00000000-0000-4000-8000-000000000002';
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
+SELECT pg_temp.act('00000000-0000-4000-8000-000000000002');
 DO $$ DECLARE n integer;
 BEGIN
  SELECT count(*) INTO n FROM public.learner_unit_progress;
@@ -103,7 +113,7 @@ BEGIN
  EXCEPTION WHEN insufficient_privilege THEN NULL; WHEN check_violation THEN NULL; END;
 END $$;
 
-SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',true);
+SELECT pg_temp.act('00000000-0000-4000-8000-000000000004');
 DO $$ DECLARE n integer;
 BEGIN
  SELECT count(*) INTO n FROM public.learner_unit_progress;

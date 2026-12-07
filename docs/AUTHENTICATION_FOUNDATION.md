@@ -7,7 +7,7 @@ This implementation is restricted to developer-controlled, pre-provisioned test 
 - `/sign-in`: email/password login form; **no sign-up link or registration path**.
 - `/member`: server-rendered, verified Auth identity via `auth.getUser()`, then RLS-scoped profile query with `account_status = 'active'` required to expose even the temporary member page.
 - `/member/actions.ts`: server action signs out and redirects.
-- `src/proxy.ts`: synchronizes user-scoped session cookies only on authentication routes; it is **not** an authorization source.
+- `src/proxy.ts`: synchronizes user-scoped session cookies and checks the current GoTrue session plus restricted/suspended status before serving protected member/staff/auth routes. It clears revoked cookies and redirects protected requests; database RLS and RPC checks remain authoritative for data access.
 - `src/lib/supabase/server.ts`: cookie-backed user-scoped SSR client using the public publishable key. It has no secret or service-role privileges.
 
 A test auth identity without a profile, or with a pending/suspended/restricted profile, sees no member functionality. This is deliberate: trusted provisioning and verification do not exist yet.
@@ -29,14 +29,14 @@ Vercel must have `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABL
 9. Expired credentials refresh correctly; after sign-out, protected route redirects.
 10. No signup form or registration API is exposed in the app; Supabase public signup remains disabled at project configuration level.
 
-**Not yet tested** against real Auth sessions. Do not merge this branch or change public registration settings until all tests run.
+Account restriction and suspension revoke all GoTrue sessions. A session is also checked against its current GoTrue session ID, so a previously revoked access JWT cannot regain access after reactivation. Local GoTrue integration and browser tests cover these flows.
 
 ## Known gaps
 
 - The hosted identity schema was applied via SQL Editor and has **unreconciled migration history**. Do not run it again as a fresh migration.
 - There is no trusted account provisioning or approved age/guardian verification process.
 - Username update is allowed only to active owners by RLS; the UI is not exposed yet.
-- Role assignments, MFA, login throttling, service-level audit trails, secure minor-safe directories, privacy requests, and Works confidentiality policies are still incomplete.
+- Login throttling, secure minor-safe directories, privacy requests, and Works confidentiality policies are still incomplete. MFA recovery remains a trusted manual Auth-dashboard operation; completion is recorded in the administrative audit log after session revocation and two-person approval.
 - Production rollout, public registration, and real-user data remain prohibited.
 
 Supabase SSR references: https://supabase.com/docs/guides/auth/server-side/creating-a-client and https://supabase.com/docs/guides/auth/server-side/nextjs.

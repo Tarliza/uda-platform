@@ -21,6 +21,8 @@ REVOKE ALL ON public.uda_project_rubric_assessments FROM PUBLIC,anon,authenticat
 GRANT SELECT,INSERT ON public.uda_project_rubric_assessments TO authenticated;
 CREATE POLICY "eligible_learner_reads_own_rubric" ON public.uda_project_rubric_assessments
  FOR SELECT TO authenticated USING (
+  (SELECT public.uda_session_is_current())
+  AND
   EXISTS(
    SELECT 1 FROM public.learner_project_submissions s
    JOIN public.member_profiles p ON p.user_id=s.learner_id
@@ -30,6 +32,8 @@ CREATE POLICY "eligible_learner_reads_own_rubric" ON public.uda_project_rubric_a
  );
 CREATE POLICY "currently_assigned_mentor_reads_rubric" ON public.uda_project_rubric_assessments
  FOR SELECT TO authenticated USING (
+  (SELECT public.uda_session_is_current())
+  AND
   reviewer_id=(SELECT auth.uid()) AND (SELECT private.current_uda_verified_mentor())
   AND EXISTS(
    SELECT 1 FROM public.project_review_assignments a
@@ -40,6 +44,8 @@ CREATE POLICY "currently_assigned_mentor_reads_rubric" ON public.uda_project_rub
  );
 CREATE POLICY "assigned_verified_mentor_adds_one_independent_rubric" ON public.uda_project_rubric_assessments
  FOR INSERT TO authenticated WITH CHECK (
+  (SELECT public.uda_session_is_current())
+  AND
   reviewer_id=(SELECT auth.uid()) AND (SELECT private.current_uda_verified_mentor())
   AND EXISTS(
    SELECT 1 FROM public.project_review_assignments a
@@ -72,11 +78,15 @@ GRANT EXECUTE ON FUNCTION private.uda_operator_can_review_submission(uuid)
 
 CREATE POLICY "independent_operator_reads_rubric" ON public.uda_project_rubric_assessments
  FOR SELECT TO authenticated USING (
+  (SELECT public.uda_session_is_current())
+  AND
   reviewer_id<>(SELECT auth.uid())
   AND private.uda_operator_can_review_submission(submission_id)
 );
 CREATE POLICY "independent_operator_reads_submission" ON public.learner_project_submissions
  FOR SELECT TO authenticated USING (
+  (SELECT public.uda_session_is_current())
+  AND
   private.uda_operator_can_review_submission(id)
 );
 -- Immutable by design: neither authenticated nor browser roles can UPDATE/DELETE.
@@ -95,6 +105,8 @@ REVOKE ALL ON public.uda_project_independent_checks FROM PUBLIC,anon,authenticat
 GRANT SELECT ON public.uda_project_independent_checks TO authenticated;
 CREATE POLICY "owner_can_read_own_independent_check" ON public.uda_project_independent_checks
  FOR SELECT TO authenticated USING (
+  (SELECT public.uda_session_is_current())
+  AND
   EXISTS(
    SELECT 1 FROM public.uda_project_rubric_assessments a
    JOIN public.learner_project_submissions s ON s.id=a.submission_id
@@ -105,6 +117,8 @@ CREATE POLICY "owner_can_read_own_independent_check" ON public.uda_project_indep
  );
 CREATE POLICY "independent_operator_reads_check" ON public.uda_project_independent_checks
  FOR SELECT TO authenticated USING (
+  (SELECT public.uda_session_is_current())
+  AND
   (SELECT public.current_uda_mentor_operator())
 );
 -- A distinct leadership operator must verify current evidence. This operation

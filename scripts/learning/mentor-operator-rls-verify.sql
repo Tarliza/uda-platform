@@ -5,7 +5,14 @@ DO $$ BEGIN
  END IF;
 END $$;
 BEGIN;
+CREATE FUNCTION pg_temp.act(uid uuid) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+ PERFORM set_config('request.jwt.claim.sub','',true);
+ PERFORM set_config('request.jwt.claims',
+   jsonb_build_object('sub',uid::text,'role','authenticated','session_id',uid::text)::text,true);
+END $$;
 INSERT INTO auth.users(id) VALUES('00000000-0000-4000-8000-000000000005');
+INSERT INTO auth.sessions(id,user_id) SELECT id,id FROM auth.users ON CONFLICT DO NOTHING;
 INSERT INTO public.member_profiles(user_id,username,is_minor,account_status) VALUES
  ('00000000-0000-4000-8000-000000000001','pending_admin',false,'pending'),
  ('00000000-0000-4000-8000-000000000002','review_learner',false,'active'),
@@ -30,7 +37,7 @@ DO $$ BEGIN
 END $$;
 
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
+SELECT pg_temp.act('00000000-0000-4000-8000-000000000002');
 DO $$ BEGIN
  IF public.current_uda_mentor_operator() THEN
   RAISE EXCEPTION 'Ordinary learner identified as operator';
@@ -45,7 +52,7 @@ DO $$ BEGIN
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
 
-SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000005',true);
+SELECT pg_temp.act('00000000-0000-4000-8000-000000000005');
 DO $$ DECLARE outcome text;
 BEGIN
  IF NOT public.current_uda_mentor_operator() THEN
@@ -109,7 +116,7 @@ BEGIN
  IF n<>2 THEN RAISE EXCEPTION 'Assignment event audit incomplete: %',n; END IF;
 END $$;
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000005',true);
+SELECT pg_temp.act('00000000-0000-4000-8000-000000000005');
 DO $$ BEGIN
  BEGIN
   PERFORM public.operate_uda_mentor_assignment(
@@ -125,7 +132,7 @@ UPDATE private.role_assignments SET revoked_at=now()
  WHERE user_id='00000000-0000-4000-8000-000000000005'
  AND role_key='leadership_admin';
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000005',true);
+SELECT pg_temp.act('00000000-0000-4000-8000-000000000005');
 DO $$ BEGIN
  IF public.current_uda_mentor_operator() THEN
   RAISE EXCEPTION 'Revoked operator still authorized';

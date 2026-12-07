@@ -29,6 +29,7 @@ AS $operator$
     AND r.role_key='leadership_admin' AND r.scope_type='global'
     AND r.scope_id IS NULL AND r.revoked_at IS NULL
     AND p.account_status='active' AND p.is_minor=false
+   AND public.uda_session_is_current()
  );
 $operator$;
 REVOKE ALL ON FUNCTION public.current_uda_mentor_operator()

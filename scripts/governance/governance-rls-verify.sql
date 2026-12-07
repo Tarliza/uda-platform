@@ -12,7 +12,9 @@ CREATE FUNCTION pg_temp.act(uid uuid, mfa_age integer DEFAULT NULL) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE claims jsonb;
 BEGIN
-  claims := jsonb_build_object('sub', uid::text, 'role', 'authenticated');
+  claims := jsonb_build_object(
+    'sub', uid::text, 'role', 'authenticated', 'session_id', uid::text
+  );
   IF mfa_age IS NOT NULL THEN
     claims := claims || jsonb_build_object('aal', 'aal2', 'amr', jsonb_build_array(
       jsonb_build_object('method', 'password', 'timestamp', extract(epoch FROM now())::bigint - 100000),
@@ -45,6 +47,7 @@ INSERT INTO auth.users(id) VALUES
  ('00000000-0000-4000-8000-0000000000c1'), ('00000000-0000-4000-8000-0000000000c2'),
  ('00000000-0000-4000-8000-0000000000c3'), ('00000000-0000-4000-8000-0000000000c4'),
  ('00000000-0000-4000-8000-0000000000c5');
+INSERT INTO auth.sessions(id, user_id) SELECT id, id FROM auth.users;
 INSERT INTO public.member_profiles(user_id, username, is_minor, account_status) VALUES
  ('00000000-0000-4000-8000-0000000000a1', 'gov_admin_a',   false, 'active'),
  ('00000000-0000-4000-8000-0000000000a2', 'gov_admin_b',   false, 'active'),
@@ -80,6 +83,8 @@ INSERT INTO private.role_assignments(user_id, role_key, scope_type) VALUES
 \set MINOR '00000000-0000-4000-8000-0000000000c3'
 \set UNDERAGE '00000000-0000-4000-8000-0000000000c4'
 \set UNVERIFIED '00000000-0000-4000-8000-0000000000c5'
+INSERT INTO auth.sessions(id, user_id) VALUES
+ ('00000000-0000-4000-8000-0000000000c9', :'LEARNER');
 
 -- ---- 1. every private feature defaults to disabled; forbidden flags cannot be enabled ----
 DO $$ BEGIN
@@ -126,10 +131,12 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.act(:'A1', NULL);
 SELECT pg_temp.must_fail($q$SELECT public.request_uda_approval('feature_flag_change','certificates:true')$q$,
   'aal1 session rejected', '42501');
-SELECT set_config('request.jwt.claims', jsonb_build_object('sub', :'A1', 'aal', 'aal2')::text, true);
+SELECT set_config('request.jwt.claims', jsonb_build_object(
+  'sub', :'A1', 'session_id', :'A1', 'aal', 'aal2')::text, true);
 SELECT pg_temp.must_fail($q$SELECT public.request_uda_approval('feature_flag_change','certificates:true')$q$,
   'aal2 without amr rejected', '42501');
 SELECT set_config('request.jwt.claims', jsonb_build_object('sub', :'A1', 'aal', 'aal2',
+  'session_id', :'A1',
   'amr', jsonb_build_array(jsonb_build_object('method','password','timestamp', extract(epoch FROM now())::bigint)))::text, true);
 SELECT pg_temp.must_fail($q$SELECT public.request_uda_approval('feature_flag_change','certificates:true')$q$,
   'aal2 with password only rejected', '42501');
@@ -143,6 +150,7 @@ SELECT pg_temp.act(:'A1', 880);
 SELECT public.request_uda_approval('feature_flag_change','boundary:true') IS NOT NULL AS ok_880s \gset
 -- a non-numeric / malformed timestamp is rejected
 SELECT set_config('request.jwt.claims', jsonb_build_object('sub', :'A1', 'aal', 'aal2',
+  'session_id', :'A1',
   'amr', jsonb_build_array(jsonb_build_object('method','totp','timestamp','not-a-number')))::text, true);
 SELECT pg_temp.must_fail($q$SELECT public.request_uda_approval('feature_flag_change','certificates:true')$q$,
   'malformed TOTP timestamp rejected', '42501');
@@ -303,6 +311,34 @@ SELECT public.approve_uda_approval(:'ap12'::uuid) AS a12ok \gset
 SELECT pg_temp.act(:'SG', 60);
 SELECT public.set_uda_account_status(:'LEARNER'::uuid, 'active', 'Concern resolved after independent review SG-0001', :'ap12'::uuid) AS reactivated \gset
 SELECT pg_temp.must_fail(format($q$SELECT public.set_uda_account_status(%L,'active','Concern resolved after independent review SG-0001',%L)$q$, :'LEARNER', :'ap12'), 'reactivation approval cannot be replayed', '42501');
+SELECT pg_temp.act(:'LEARNER', 60);
+DO $$ BEGIN
+  IF public.uda_session_is_current() THEN
+    RAISE EXCEPTION 'A session revoked by suspension became valid after reactivation';
+  END IF;
+  IF public.current_uda_mentor_operator() THEN
+    RAISE EXCEPTION 'A revoked session regained privileged staff access';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.member_profiles WHERE user_id=auth.uid()) THEN
+    RAISE EXCEPTION 'A revoked session can read its profile after reactivation';
+  END IF;
+END $$;
+SELECT pg_temp.act(:'SG', 60);
+RESET ROLE;
+INSERT INTO auth.sessions(id, user_id)
+VALUES ('00000000-0000-4000-8000-0000000000c9', :'LEARNER');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.act(:'SG', 60);
+SELECT public.set_uda_account_status(:'LEARNER'::uuid, 'restricted',
+  'Synthetic restriction test for session invalidation', NULL);
+RESET ROLE;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM auth.sessions WHERE user_id='00000000-0000-4000-8000-0000000000c2') THEN
+    RAISE EXCEPTION 'Restriction did not revoke every GoTrue session';
+  END IF;
+END $$;
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.act(:'SG', 60);
 -- Minor accounts cannot be activated while private minor access is disabled, even with approval.
 SELECT public.request_uda_approval('account_reactivation', :'UNDERAGE') AS ap13 \gset
 SELECT pg_temp.act(:'A1', 60);
@@ -334,11 +370,37 @@ DO $$ DECLARE minors_with_name integer; adults_with_name integer; BEGIN
 END $$;
 
 -- ---- 12. audit history is attributable, complete and immutable ----------------------------
+SELECT pg_temp.act(:'A1', 60);
+SELECT public.request_uda_approval('mfa_recovery', :'UNVERIFIED') AS ap15 \gset
+SELECT pg_temp.act(:'A2', 60);
+SELECT public.approve_uda_approval(:'ap15'::uuid) AS a15ok \gset
+SELECT pg_temp.act(:'A1', 60);
+SELECT pg_temp.must_fail(
+  format($q$SELECT public.complete_uda_mfa_recovery(%L,%L)$q$, :'UNVERIFIED', :'ap15'),
+  'MFA recovery cannot be recorded while target sessions remain', '42501'
+);
+RESET ROLE;
+DELETE FROM auth.sessions WHERE user_id = :'UNVERIFIED'::uuid;
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.act(:'A1', 60);
+SELECT public.complete_uda_mfa_recovery(:'UNVERIFIED'::uuid, :'ap15'::uuid);
 DO $$ DECLARE n integer; BEGIN
   SELECT count(*) INTO n FROM public.list_uda_audit(500) WHERE action = 'feature_flag.changed' AND actor_id = '00000000-0000-4000-8000-0000000000a1';
   IF n <> 1 THEN RAISE EXCEPTION 'Flag change not audited exactly once (%)', n; END IF;
   SELECT count(*) INTO n FROM public.list_uda_audit(500) WHERE action IN ('staff.appointed','staff.revoked','account.adult_verified','account.status_changed','approval.requested','approval.granted');
   IF n < 10 THEN RAISE EXCEPTION 'Privileged actions missing from audit (%)', n; END IF;
+  SELECT count(*) INTO n FROM public.list_uda_audit(500)
+  WHERE action = 'account.status_changed' AND target_id = '00000000-0000-4000-8000-0000000000c2'
+    AND details ->> 'revoked_sessions' = '2';
+  IF n <> 1 THEN RAISE EXCEPTION 'Suspension did not audit all revoked sessions (%)', n; END IF;
+  SELECT count(*) INTO n FROM public.list_uda_audit(500)
+  WHERE action = 'mfa.recovery_completed'
+    AND target_id = '00000000-0000-4000-8000-0000000000c5'
+    AND actor_id = '00000000-0000-4000-8000-0000000000a1'
+    AND details ->> 'performed_by' = '00000000-0000-4000-8000-0000000000a1'
+    AND details ->> 'approved_by' = '00000000-0000-4000-8000-0000000000a2'
+    AND recorded_at IS NOT NULL;
+  IF n <> 1 THEN RAISE EXCEPTION 'MFA recovery is missing its attributable audit entry (%)', n; END IF;
 END $$;
 RESET ROLE;
 SELECT pg_temp.must_fail($q$UPDATE private.uda_admin_audit SET action='account.forged'$q$, 'audit rows cannot be edited even by owner', '42501');

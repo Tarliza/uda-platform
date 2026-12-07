@@ -2,22 +2,28 @@ import { test, expect } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { totp } from "../../scripts/governance/totp.mjs";
-if (process.env.UDA_DISPOSABLE_SUPABASE_AUTH !== "1" || !process.env.UDA_LOCAL_ANON_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_URL !== "http://127.0.0.1:54321") {
+const origin = process.env.NEXT_PUBLIC_SUPABASE_URL;
+if (process.env.UDA_DISPOSABLE_SUPABASE_AUTH !== "1" || !process.env.UDA_LOCAL_SERVICE_KEY ||
+    !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    !/^http:\/\/127\.0\.0\.1:\d+$/.test(origin || "")) {
   throw new Error("Staff acceptance requires disposable loopback Supabase");
 }
-const key = process.env.UDA_LOCAL_ANON_KEY;
-const db = "postgres://postgres:postgres@127.0.0.1:54322/postgres";
+const service = process.env.UDA_LOCAL_SERVICE_KEY;
+const db = process.env.UDA_LOCAL_SUPABASE_DB_URL || "postgres://postgres:postgres@127.0.0.1:54322/postgres";
+if (!/^postgres:\/\/postgres:postgres@127\.0\.0\.1:\d+\/postgres$/.test(db)) {
+  throw new Error("Staff acceptance requires a loopback database URL");
+}
 function sql(statement) {
   return execFileSync("psql", ["-X", "-At", "-v", "ON_ERROR_STOP=1", db, "-c", statement], {encoding:"utf8"}).trim();
 }
 async function account(label, staff) {
   const email = label + "@example.test", password = randomBytes(20).toString("hex");
-  const response = await fetch("http://127.0.0.1:54321/auth/v1/signup", {
-    method:"POST", headers:{apikey:key,"Content-Type":"application/json"}, body:JSON.stringify({email,password})
+  const response = await fetch(origin + "/auth/v1/admin/users", {
+    method:"POST", headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},
+    body:JSON.stringify({email,password,email_confirm:true})
   });
   expect(response.status).toBe(200);
-  const {user} = await response.json();
+  const user = await response.json();
   expect(user.id).toMatch(/^[0-9a-f-]{36}$/i);
   sql(`INSERT INTO public.member_profiles(user_id,username,is_minor,account_status) VALUES ('${user.id}','${label}',false,'active');
        INSERT INTO private.member_identity(user_id,legal_name,date_of_birth,adult_verified_at,identity_verified_at) VALUES ('${user.id}','Synthetic Browser User','1980-01-01',now(),now());
@@ -80,5 +86,16 @@ test("real staff browsers approve an exact change independently; ordinary learne
     await login(pl,learner); await verify(pl);
     await expect(pl.getByText(/You are not authorized to use staff tools/)).toBeVisible();
     await expect(pl.getByRole("heading",{name:"UDA staff dashboard"})).toHaveCount(0);
+    await pa.goto("/staff");
+    await pa.getByText("Suspend, restrict or reactivate an account").click();
+    const statusForm=pa.locator("form").filter({has:pa.getByRole("button",{name:"Apply status"})});
+    await statusForm.getByLabel("Member ID").fill(learner.id);
+    await statusForm.getByLabel("New status").selectOption("suspended");
+    await statusForm.getByLabel(/Recorded reason/).fill("Synthetic browser suspension test for session revocation");
+    await statusForm.getByRole("button",{name:"Apply status"}).click();
+    await expect(pa.getByRole("status").filter({hasText:"Account status updated"})).toBeVisible();
+    await pl.goto("/member");
+    await expect(pl).toHaveURL(/\/sign-in\/?$/);
+    await expect(pl.getByRole("button",{name:"Sign in",exact:true})).toBeVisible();
   } finally { await ca.close(); await cb.close(); await cl.close(); }
 });

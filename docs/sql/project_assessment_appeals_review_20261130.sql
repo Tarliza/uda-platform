@@ -24,6 +24,7 @@ CREATE POLICY "adult_owner_reads_own_appeal"
  ON public.uda_project_assessment_appeals FOR SELECT TO authenticated
  USING(
   owner_id=(SELECT auth.uid())
+  AND (SELECT public.uda_session_is_current())
   AND EXISTS(
    SELECT 1 FROM public.member_profiles p WHERE p.user_id=(SELECT auth.uid())
     AND p.account_status='active' AND p.is_minor=false
@@ -34,6 +35,7 @@ CREATE POLICY "adult_owner_appeals_own_independent_decision"
  WITH CHECK(
   owner_id=(SELECT auth.uid())
   AND status='awaiting_independent_review'
+  AND (SELECT public.uda_session_is_current())
   AND EXISTS(
    SELECT 1 FROM public.member_profiles p WHERE p.user_id=(SELECT auth.uid())
     AND p.account_status='active' AND p.is_minor=false
@@ -53,6 +55,7 @@ CREATE POLICY "independent_operator_reads_appeal_queue"
  ON public.uda_project_assessment_appeals FOR SELECT TO authenticated
  USING(
   (SELECT public.current_uda_mentor_operator())
+  AND (SELECT public.uda_session_is_current())
   AND owner_id<>(SELECT auth.uid())
   AND EXISTS(
    SELECT 1 FROM public.uda_project_rubric_assessments r

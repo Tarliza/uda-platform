@@ -31,8 +31,32 @@ export async function proxy(request: NextRequest) {
   });
 
   // getUser verifies with Auth and refreshes expired credentials when needed.
-  // Never use the session object alone to decide account-level authorization.
-  await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return response;
+
+  // This database check rejects inactive accounts and JWTs whose GoTrue session
+  // was revoked, including old access tokens that remain cryptographically valid.
+  const { data: currentSession, error: sessionError } = await supabase.rpc("uda_session_is_current");
+  if (!sessionError && currentSession === true) return response;
+  if (sessionError) {
+    console.error("[UDA auth] session validation failed", { code: sessionError.code });
+  }
+
+  const { error: signOutError } = await supabase.auth.signOut({ scope: "global" });
+  if (signOutError) {
+    console.error("[UDA auth] revoked session sign-out failed", { code: signOutError.code });
+  }
+
+  const isSignInPage = request.nextUrl.pathname === "/sign-in"
+    || request.nextUrl.pathname.startsWith("/sign-in/");
+  if (!isSignInPage) {
+    const redirectResponse = NextResponse.redirect(new URL("/sign-in", request.url));
+    response.cookies.getAll().forEach((cookie) => redirectResponse.cookies.set(cookie));
+    response = redirectResponse;
+  }
+  request.cookies.getAll()
+    .filter(({ name }) => /^sb-.+-auth-token(?:\.\d+)?$/.test(name))
+    .forEach(({ name }) => response.cookies.delete(name));
   return response;
 }
 

@@ -162,9 +162,10 @@ records real identity evidence does **not** exist yet and needs owner approval b
 
 ### 9.4 MFA recovery (lost authenticator)
 1. Two other staff independently verify the person's identity (live video + a document seen by both). Record both names in the incident log.
-2. A database owner removes the lost TOTP factor and ends all of that user's sessions (Supabase dashboard → Authentication → Users → the user → remove factor, then *Sign out* all sessions).
-3. The user signs in (aal1 only: privileged actions are refused), re-enrolls at `/staff/mfa`, verifies.
-4. **Limitation:** this dashboard action is not written to `private.uda_admin_audit`; the incident log is the record.
+2. In `/staff`, request `mfa_recovery` approval for the exact member UUID; a different staff member approves it.
+3. The performing leadership administrator removes the lost TOTP factor and ends all of that user's sessions (Supabase dashboard → Authentication → Users → the user → remove factor, then *Sign out* all sessions).
+4. While signed in as the performing administrator, submit the member UUID and approved request ID under **Record MFA recovery**. This consumes the approval and records `mfa.recovery_completed` in `private.uda_admin_audit` with performer, approver, target, approval ID and timestamp. It refuses completion while any target session remains.
+5. The user signs in (aal1 only: privileged actions are refused), re-enrolls at `/staff/mfa`, verifies.
 
 ## 10. Minors
 

@@ -47,6 +47,7 @@ AS $mentor_role$
       AND r.scope_type = 'global'
       AND r.scope_id IS NULL
       AND r.revoked_at IS NULL
+      AND public.uda_session_is_current()
   );
 $mentor_role$;
 REVOKE ALL ON FUNCTION private.current_uda_verified_mentor()
@@ -157,6 +158,7 @@ GRANT SELECT ON public.project_review_assignments TO authenticated;
 CREATE POLICY "mentor_read_own_assignment" ON public.project_review_assignments
   FOR SELECT TO authenticated USING (
     mentor_id=(SELECT auth.uid()) AND revoked_at IS NULL
+    AND (SELECT public.uda_session_is_current())
     AND (SELECT private.current_uda_verified_mentor())
     AND EXISTS(
       SELECT 1 FROM public.member_profiles p
@@ -167,7 +169,8 @@ CREATE POLICY "mentor_read_own_assignment" ON public.project_review_assignments
 
 CREATE POLICY "adult_learner_reads_own_submission" ON public.learner_project_submissions
   FOR SELECT TO authenticated USING (
-    learner_id=(SELECT auth.uid()) AND EXISTS(
+    learner_id=(SELECT auth.uid())
+    AND (SELECT public.uda_session_is_current()) AND EXISTS(
       SELECT 1 FROM public.member_profiles p
       WHERE p.user_id=(SELECT auth.uid()) AND p.account_status='active' AND p.is_minor=false
     )
@@ -175,6 +178,7 @@ CREATE POLICY "adult_learner_reads_own_submission" ON public.learner_project_sub
 CREATE POLICY "assigned_active_adult_mentor_reads_submission" ON public.learner_project_submissions
   FOR SELECT TO authenticated USING (
     learner_id<>(SELECT auth.uid())
+    AND (SELECT public.uda_session_is_current())
     AND (SELECT private.current_uda_verified_mentor())
     AND EXISTS(
       SELECT 1 FROM public.member_profiles p
@@ -188,6 +192,7 @@ CREATE POLICY "assigned_active_adult_mentor_reads_submission" ON public.learner_
 CREATE POLICY "active_adult_submits_own_project" ON public.learner_project_submissions
   FOR INSERT TO authenticated WITH CHECK (
     learner_id=(SELECT auth.uid()) AND status='submitted'
+    AND (SELECT public.uda_session_is_current())
     AND EXISTS(
       SELECT 1 FROM public.member_profiles p
       WHERE p.user_id=(SELECT auth.uid()) AND p.account_status='active' AND p.is_minor=false
@@ -215,6 +220,8 @@ GRANT SELECT,INSERT ON public.project_review_feedback TO authenticated;
 -- and reviewer reads additionally require a currently valid assignment.
 CREATE POLICY "adult_owner_or_reviewer_reads_feedback" ON public.project_review_feedback
   FOR SELECT TO authenticated USING (
+    (SELECT public.uda_session_is_current())
+    AND
     EXISTS (
       SELECT 1 FROM public.member_profiles p
       WHERE p.user_id=(SELECT auth.uid())
@@ -241,6 +248,7 @@ CREATE POLICY "adult_owner_or_reviewer_reads_feedback" ON public.project_review_
 CREATE POLICY "assigned_active_mentor_writes_independent_feedback" ON public.project_review_feedback
   FOR INSERT TO authenticated WITH CHECK (
     reviewer_id=(SELECT auth.uid())
+    AND (SELECT public.uda_session_is_current())
     AND (SELECT private.current_uda_verified_mentor())
     AND EXISTS(
       SELECT 1 FROM public.member_profiles p

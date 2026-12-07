@@ -58,6 +58,7 @@ AS $staff$
       AND r.scope_type = 'global' AND r.scope_id IS NULL AND r.revoked_at IS NULL
       AND p.account_status = 'active' AND p.is_minor = false
       AND i.adult_verified_at IS NOT NULL
+      AND public.uda_session_is_current()
   );
 $staff$;
 REVOKE ALL ON FUNCTION private.uda_is_staff(uuid, text[]) FROM PUBLIC, anon, authenticated, service_role;
@@ -141,7 +142,8 @@ CREATE TABLE private.uda_trusted_approvals (
   action_key text NOT NULL CHECK (action_key IN (
     'staff_appointment', 'staff_revocation', 'adult_verification',
     'account_reactivation', 'feature_flag_change',
-    'certificate_issuance', 'certificate_revocation', 'appeal_decision'
+    'certificate_issuance', 'certificate_revocation', 'appeal_decision',
+    'mfa_recovery'
   )),
   target_id text NOT NULL CHECK (length(target_id) BETWEEN 1 AND 100),
   requested_by uuid NOT NULL REFERENCES auth.users(id),
@@ -307,7 +309,7 @@ CREATE FUNCTION public.set_uda_account_status(p_target uuid, p_status text, p_re
                                               p_approval uuid DEFAULT NULL)
 RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $status$
-DECLARE actor uuid := auth.uid(); minor boolean; changed integer;
+DECLARE actor uuid := auth.uid(); minor boolean; changed integer; revoked_sessions integer := 0;
 BEGIN
   IF actor IS NULL OR NOT private.uda_is_staff(actor, ARRAY['leadership_admin', 'safeguarding_officer']) THEN
     RAISE EXCEPTION 'Not authorized to manage accounts' USING ERRCODE = '42501';
@@ -340,11 +342,49 @@ BEGIN
   WHERE user_id = p_target;
   GET DIAGNOSTICS changed = ROW_COUNT;
   IF changed <> 1 THEN RAISE EXCEPTION 'Unknown account' USING ERRCODE = '22023'; END IF;
+  IF p_status IN ('restricted', 'suspended') THEN
+    DELETE FROM auth.sessions WHERE user_id = p_target;
+    GET DIAGNOSTICS revoked_sessions = ROW_COUNT;
+  END IF;
   PERFORM private.uda_audit(actor, 'account.status_changed', 'member', p_target::text,
-                            jsonb_build_object('status', p_status, 'reason', trim(p_reason)));
+                            jsonb_build_object('status', p_status, 'reason', trim(p_reason),
+                                               'revoked_sessions', revoked_sessions));
   RETURN p_status;
 END;
 $status$;
+
+CREATE FUNCTION public.complete_uda_mfa_recovery(p_target uuid, p_approval uuid)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $recovery$
+DECLARE actor uuid := auth.uid(); approver uuid;
+BEGIN
+  IF actor IS NULL OR NOT private.uda_is_staff(actor, ARRAY['leadership_admin']) THEN
+    RAISE EXCEPTION 'Not authorized to complete MFA recovery' USING ERRCODE = '42501';
+  END IF;
+  IF NOT private.uda_mfa_fresh() THEN
+    RAISE EXCEPTION 'Recent TOTP verification required' USING ERRCODE = '42501';
+  END IF;
+  IF p_target IS NULL OR p_target = actor THEN
+    RAISE EXCEPTION 'A different staff member must complete this recovery' USING ERRCODE = '42501';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.member_profiles WHERE user_id = p_target) THEN
+    RAISE EXCEPTION 'Unknown recovery target account' USING ERRCODE = '22023';
+  END IF;
+  IF EXISTS (SELECT 1 FROM auth.sessions WHERE user_id = p_target) THEN
+    RAISE EXCEPTION 'All target sessions must be ended before recording MFA recovery' USING ERRCODE = '42501';
+  END IF;
+  SELECT a.approved_by INTO approver
+  FROM private.uda_trusted_approvals a
+  WHERE a.id = p_approval AND a.action_key = 'mfa_recovery'
+    AND a.target_id = p_target::text AND a.requested_by = actor;
+  PERFORM private.consume_uda_approval(p_approval, 'mfa_recovery', p_target::text, actor);
+  PERFORM private.uda_audit(
+    actor, 'mfa.recovery_completed', 'member', p_target::text,
+    jsonb_build_object('performed_by', actor, 'approved_by', approver, 'approval', p_approval)
+  );
+  RETURN true;
+END;
+$recovery$;
 
 CREATE FUNCTION public.appoint_uda_staff_role(p_target uuid, p_role text, p_approval uuid)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
@@ -501,6 +541,7 @@ BEGIN
     'public.set_uda_feature_flag(text,boolean,uuid)',
     'public.verify_uda_member_adult(uuid,uuid)',
     'public.set_uda_account_status(uuid,text,text,uuid)',
+    'public.complete_uda_mfa_recovery(uuid,uuid)',
     'public.appoint_uda_staff_role(uuid,text,uuid)',
     'public.revoke_uda_staff_role(uuid,text,uuid)',
     'public.list_uda_accounts(integer)',

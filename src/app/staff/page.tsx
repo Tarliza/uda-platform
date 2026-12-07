@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { useId } from "react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PATHWAY_TITLES, type AccountRow, type ApprovalRow, type AuditRow, type CandidateRow, type CertificateRow, type FlagRow } from "@/lib/uda-rpc";
 import {
   appointStaff, approveApproval, decideAppeal, issueCertificate, raiseCertificateDisputeAsStaff,
-  requestApproval, resolveCertificateDispute, revokeCertificate, revokeStaff, setAccountStatus,
+  completeMfaRecovery, requestApproval, resolveCertificateDispute, revokeCertificate, revokeStaff, setAccountStatus,
   setFeatureFlag, verifyAdult,
 } from "./actions";
 
@@ -20,7 +21,7 @@ const grid = { display: "grid", gap: ".6rem", maxWidth: 560 } as const;
 const short = (id: string) => id.slice(0, 8);
 
 function Field({ name, label, area, placeholder }: { name: string; label: string; area?: boolean; placeholder?: string }) {
-  const id = `f-${name}-${label.replace(/\W+/g, "")}`;
+  const id = useId();
   return (
     <div>
       <label htmlFor={id}>{label}</label>
@@ -100,7 +101,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
         <div>
           <label htmlFor="ra-action">Action</label>
           <select id="ra-action" name="action" style={box} required>
-            {["staff_appointment", "staff_revocation", "adult_verification", "account_reactivation", "feature_flag_change", "certificate_issuance", "certificate_revocation", "appeal_decision"].map((a) => <option key={a}>{a}</option>)}
+            {["staff_appointment", "staff_revocation", "adult_verification", "account_reactivation", "feature_flag_change", "certificate_issuance", "certificate_revocation", "appeal_decision", "mfa_recovery"].map((a) => <option key={a}>{a}</option>)}
           </select>
         </div>
         <Field name="target" label="Exact target" placeholder="e.g. cloud_progress:true, a member ID, member-id:role, an assessment ID" />
@@ -161,6 +162,13 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
       <details><summary>Appoint or revoke a staff role</summary>
         <form action={appointStaff} style={grid}><Field name="target" label="Member ID" /><Field name="role" label="Role (verified_mentor, safeguarding_officer, security_investigator, leadership_admin)" /><Field name="approval" label="Approval ID" /><button type="submit" style={btn}>Appoint</button></form>
         <form action={revokeStaff} style={grid}><Field name="target" label="Member ID" /><Field name="role" label="Role" /><Field name="approval" label="Approval ID" /><button type="submit" style={btn}>Revoke</button></form>
+      </details>
+      <details><summary>Record MFA recovery</summary>
+        <p>After identity checks, factor removal and global session sign-out, record the completed recovery with its approved two-person authorization.</p>
+        <form action={completeMfaRecovery} style={grid}>
+          <Field name="target" label="Member ID" /><Field name="approval" label="MFA recovery approval ID" />
+          <button type="submit" style={btn}>Record recovery</button>
+        </form>
       </details>
 
       <h2>Assessment appeals</h2>

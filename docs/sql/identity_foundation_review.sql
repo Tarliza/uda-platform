@@ -23,6 +23,37 @@ create table public.member_profiles (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- A JWT is current only while its GoTrue session still exists. Account
+-- restrictions are checked here as well as by each protected data policy.
+create function public.uda_session_is_current() returns boolean
+language plpgsql stable security definer set search_path = ''
+as $session$
+declare
+  auth_user_id uuid := auth.uid();
+  claims jsonb;
+  session_id uuid;
+begin
+  if auth_user_id is null then return false; end if;
+  begin
+    claims := nullif(current_setting('request.jwt.claims', true), '')::jsonb;
+    session_id := nullif(claims ->> 'session_id', '')::uuid;
+  exception when others then
+    return false;
+  end;
+  if session_id is null then return false; end if;
+  return exists (
+    select 1 from auth.sessions s
+    where s.id = session_id and s.user_id = auth_user_id
+  ) and not exists (
+    select 1 from public.member_profiles p
+    where p.user_id = auth_user_id and p.account_status in ('restricted', 'suspended')
+  );
+end;
+$session$;
+revoke all on function public.uda_session_is_current() from public, anon, authenticated, service_role;
+grant execute on function public.uda_session_is_current() to authenticated;
+
 alter table public.member_profiles enable row level security;
 revoke all on public.member_profiles from public, anon, authenticated;
 grant select on public.member_profiles to authenticated;
@@ -33,12 +64,21 @@ grant update (username) on public.member_profiles to authenticated;
 -- safe member-directory projection.
 create policy "member_read_own_profile"
 on public.member_profiles for select to authenticated
-using (user_id = (select auth.uid()));
+using (
+  user_id = (select auth.uid())
+  and (select public.uda_session_is_current())
+);
 
 create policy "active_member_update_own_username"
 on public.member_profiles for update to authenticated
-using (user_id = (select auth.uid()) and account_status = 'active')
-with check (user_id = (select auth.uid()) and account_status = 'active');
+using (
+  user_id = (select auth.uid()) and account_status = 'active'
+  and (select public.uda_session_is_current())
+)
+with check (
+  user_id = (select auth.uid()) and account_status = 'active'
+  and (select public.uda_session_is_current())
+);
 
 -- Sensitive personal information: never in a member-readable table.
 create table private.member_identity (

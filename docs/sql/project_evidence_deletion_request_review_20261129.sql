@@ -25,7 +25,8 @@ GRANT SELECT,INSERT ON public.uda_project_evidence_deletion_requests TO authenti
 CREATE POLICY "owner_reads_own_evidence_removal_request"
  ON public.uda_project_evidence_deletion_requests FOR SELECT TO authenticated
  USING(
-  owner_id=(SELECT auth.uid()) AND EXISTS(
+  owner_id=(SELECT auth.uid())
+  AND (SELECT public.uda_session_is_current()) AND EXISTS(
    SELECT 1 FROM public.member_profiles p
    WHERE p.user_id=(SELECT auth.uid()) AND p.account_status='active'
     AND p.is_minor=false
@@ -35,6 +36,7 @@ CREATE POLICY "owner_requests_human_review_of_own_confirmed_file"
  ON public.uda_project_evidence_deletion_requests FOR INSERT TO authenticated
  WITH CHECK(
   owner_id=(SELECT auth.uid()) AND status='pending_review'
+  AND (SELECT public.uda_session_is_current())
   AND EXISTS (
    SELECT 1 FROM public.member_profiles p
    WHERE p.user_id=(SELECT auth.uid()) AND p.account_status='active'

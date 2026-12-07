@@ -33,7 +33,8 @@ export async function requestApproval(form: FormData) {
   return run("request_uda_approval", form, [
     { name: "action", arg: "p_action", kind: "enum", values: [
       "staff_appointment", "staff_revocation", "adult_verification", "account_reactivation",
-      "feature_flag_change", "certificate_issuance", "certificate_revocation", "appeal_decision"] },
+      "feature_flag_change", "certificate_issuance", "certificate_revocation", "appeal_decision",
+      "mfa_recovery"] },
     text("target", "p_target", 1, 100),
   ], "Approval requested. A different staff member must now approve it.");
 }
@@ -58,6 +59,11 @@ export async function setAccountStatus(form: FormData) {
     text("reason", "p_reason", 20, 500),
     { name: "approval", arg: "p_approval", kind: "text", min: 36, max: 36, optional: true },
   ], "Account status updated.");
+}
+export async function completeMfaRecovery(form: FormData) {
+  return run("complete_uda_mfa_recovery", form, [
+    uuid("target", "p_target"), uuid("approval", "p_approval"),
+  ], "MFA recovery recorded in the administrative audit history.");
 }
 export async function appointStaff(form: FormData) {
   return run("appoint_uda_staff_role", form, [
